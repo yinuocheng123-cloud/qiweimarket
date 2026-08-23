@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { PrismaClient } = require("@prisma/client");
-const { businessPackId, enterpriseId, testCustomers } = require("../lib/cnas/cnas-business-assets");
+const { businessPackId, enterpriseId, customers, testCustomers } = require("../lib/cnas/cnas-business-assets");
 
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
@@ -12,6 +12,102 @@ const storeSource = read("lib/battle-store.ts");
 const analyzeRouteSource = read("app/api/battle/analyze/route.ts");
 const browserAcceptanceSource = read("scripts/deep-product-browser-acceptance.js");
 const pageRoutes = ["advisor", "customer-sandbox", "arsenal", "action-log"];
+const fixture = {
+  localBusinessPackId: "bp-local-default",
+  foreignCustomerId: "customer-deep",
+  salesUserId: "customer-context-acceptance-sales"
+};
+const createdFixtureIds = { customers: [], users: [], businessPacks: [], enterprises: [] };
+
+function customerData(item, packId) {
+  return {
+    id: item.id,
+    enterpriseId,
+    businessPackId: packId,
+    name: item.name,
+    contact: item.contact,
+    stage: item.stage,
+    coreNeed: item.coreNeed,
+    obstacle: item.obstacle,
+    stakeholderRead: item.stakeholderRead,
+    lastCommunication: item.lastCommunication,
+    risk: item.risk,
+    opportunity: item.opportunity,
+    nextAction: item.nextAction
+  };
+}
+
+async function prepareIsolatedCustomerContextFixtures(prisma) {
+  const lead001Fixture = customers.find(item => item.id === "lead-001");
+  const lead002Fixture = testCustomers.find(item => item.id === "lead-002");
+  assert.ok(lead001Fixture && lead002Fixture, "canonical customer fixtures are unavailable");
+
+  const existingEnterprise = await prisma.enterprise.findUnique({ where: { id: enterpriseId } });
+  if (!existingEnterprise) {
+    await prisma.enterprise.create({ data: { id: enterpriseId, name: "Customer Context Acceptance Enterprise" } });
+    createdFixtureIds.enterprises.push(enterpriseId);
+  }
+
+  for (const pack of [
+    { id: businessPackId, name: "Customer Context CNAS Pack" },
+    { id: fixture.localBusinessPackId, name: "Customer Context Local Pack" }
+  ]) {
+    const existing = await prisma.businessPack.findUnique({ where: { id: pack.id } });
+    if (existing) {
+      assert.equal(existing.enterpriseId, enterpriseId, `${pack.id} belongs to an unexpected enterprise`);
+    } else {
+      await prisma.businessPack.create({ data: { ...pack, enterpriseId, enabled: true } });
+      createdFixtureIds.businessPacks.push(pack.id);
+    }
+  }
+
+  const existingSales = await prisma.user.findUnique({ where: { email: "test-sales@marketclaw.local" } });
+  if (!existingSales) {
+    await prisma.user.create({
+      data: { id: fixture.salesUserId, enterpriseId, name: "test-sales", email: "test-sales@marketclaw.local", role: "sales", enabled: true }
+    });
+    createdFixtureIds.users.push(fixture.salesUserId);
+  }
+
+  const fixtureCustomers = [
+    customerData(lead001Fixture, businessPackId),
+    customerData(lead002Fixture, businessPackId),
+    customerData({
+      id: fixture.foreignCustomerId,
+      name: "Customer Context Foreign Pack Customer",
+      contact: "Acceptance Contact",
+      stage: "deep_following",
+      coreNeed: "验证跨 BusinessPack 客户上下文被拒绝",
+      obstacle: "BusinessPack 边界必须保持不可跨越",
+      stakeholderRead: "测试身份",
+      lastCommunication: "隔离验收",
+      risk: "跨包访问",
+      opportunity: "验证失败关闭",
+      nextAction: "拒绝跨包上下文"
+    }, fixture.localBusinessPackId)
+  ];
+  for (const customer of fixtureCustomers) {
+    const existing = await prisma.customer.findUnique({ where: { id: customer.id } });
+    if (!existing) {
+      await prisma.customer.create({ data: customer });
+      createdFixtureIds.customers.push(customer.id);
+    }
+  }
+}
+
+async function cleanupIsolatedCustomerContextFixtures(prisma) {
+  if (createdFixtureIds.customers.length) await prisma.customer.deleteMany({ where: { id: { in: createdFixtureIds.customers } } });
+  if (createdFixtureIds.users.length) await prisma.user.deleteMany({ where: { id: { in: createdFixtureIds.users } } });
+  if (createdFixtureIds.businessPacks.length) await prisma.businessPack.deleteMany({ where: { id: { in: createdFixtureIds.businessPacks } } });
+  if (createdFixtureIds.enterprises.length) await prisma.enterprise.deleteMany({ where: { id: { in: createdFixtureIds.enterprises } } });
+
+  const residual = await prisma.customer.count({ where: { id: { in: createdFixtureIds.customers } } })
+    + await prisma.user.count({ where: { id: { in: createdFixtureIds.users } } })
+    + await prisma.businessPack.count({ where: { id: { in: createdFixtureIds.businessPacks } } })
+    + await prisma.enterprise.count({ where: { id: { in: createdFixtureIds.enterprises } } });
+  assert.equal(residual, 0, "customer-context acceptance fixtures were not fully cleaned");
+  console.log(`CUSTOMER_CONTEXT_FIXTURE_RESIDUAL=${residual}`);
+}
 
 for (const route of pageRoutes) {
   const source = read(`app/wecom-sidebar/${route}/page.tsx`);
@@ -99,6 +195,7 @@ assert.ok(storeSource.includes("advisorDomainForBusinessPack"), "analysis must s
 async function main() {
   const prisma = new PrismaClient();
   try {
+    await prepareIsolatedCustomerContextFixtures(prisma);
     const fixture = testCustomers.find(item => item.id === "lead-002");
     assert.ok(fixture, "lead-002 must exist in the canonical CNAS test fixture source");
     const [lead001, lead002, foreignCustomer, testSales] = await Promise.all([
@@ -166,7 +263,11 @@ async function main() {
       databaseSchemaChanged: false
     }, null, 2));
   } finally {
-    await prisma.$disconnect();
+    try {
+      await cleanupIsolatedCustomerContextFixtures(prisma);
+    } finally {
+      await prisma.$disconnect();
+    }
   }
 }
 
