@@ -13,10 +13,55 @@ const salesFixtureLoaderSource = fs.readFileSync(path.join(root, "prisma", "sale
 const businessPackLoaderSource = fs.readFileSync(path.join(root, "lib", "business-pack-loader.js"), "utf8");
 const cnasPayload = require("../lib/cnas/cnas-business-assets");
 const salesPayload = require("../lib/sales/sales-business-assets");
+const { loadBusinessPack } = require("../lib/business-pack-loader");
+const { loadCnasTestFixtures } = require("../prisma/cnas-test-fixtures");
+const { loadSalesTestFixtures } = require("../prisma/sales-test-fixtures");
 const fixtureId = "test-cnas-sales-http-loop";
 const prisma = new PrismaClient();
+let isolatedFixturesCreated = false;
+
+async function prepareIsolatedFixtures() {
+  const targetIds = [cnasPayload.businessPackId, salesPayload.businessPackId];
+  const existingTargets = await prisma.businessPack.count({ where: { id: { in: targetIds } } });
+  const existingEnterprise = await prisma.enterprise.findUnique({ where: { id: cnasPayload.enterpriseId } });
+  if (existingTargets || existingEnterprise) return;
+
+  await prisma.enterprise.create({ data: { id: cnasPayload.enterpriseId, name: "Fixture Isolation Acceptance Enterprise" } });
+  isolatedFixturesCreated = true;
+  await loadBusinessPack(prisma, cnasPayload);
+  const originalAuthMode = process.env.AUTH_MODE;
+  process.env.AUTH_MODE = "test";
+  try {
+    await loadCnasTestFixtures(prisma);
+    await loadSalesTestFixtures(prisma);
+  } finally {
+    if (originalAuthMode === undefined) delete process.env.AUTH_MODE;
+    else process.env.AUTH_MODE = originalAuthMode;
+  }
+}
+
+async function cleanupIsolatedFixtures() {
+  if (!isolatedFixturesCreated) return;
+  const businessPackIds = [cnasPayload.businessPackId, salesPayload.businessPackId];
+  await prisma.$transaction([
+    prisma.battleRecord.deleteMany({ where: { businessPackId: { in: businessPackIds } } }),
+    prisma.customer.deleteMany({ where: { businessPackId: { in: businessPackIds } } }),
+    prisma.arsenalItem.deleteMany({ where: { businessPackId: { in: businessPackIds } } }),
+    prisma.replyPhrase.deleteMany({ where: { businessPackId: { in: businessPackIds } } }),
+    prisma.businessPack.deleteMany({ where: { id: { in: businessPackIds } } }),
+    prisma.enterprise.deleteMany({ where: { id: cnasPayload.enterpriseId } })
+  ]);
+  const residual = await prisma.businessPack.count({ where: { id: { in: businessPackIds } } })
+    + await prisma.customer.count({ where: { businessPackId: { in: businessPackIds } } })
+    + await prisma.arsenalItem.count({ where: { businessPackId: { in: businessPackIds } } })
+    + await prisma.replyPhrase.count({ where: { businessPackId: { in: businessPackIds } } })
+    + await prisma.enterprise.count({ where: { id: cnasPayload.enterpriseId } });
+  assert.equal(residual, 0, "fixture-isolation acceptance data was not fully cleaned");
+  console.log(`FIXTURE_ISOLATION_RESIDUAL=${residual}`);
+}
 
 async function main() {
+  await prepareIsolatedFixtures();
   assert.match(source, /fixtureCustomerId\s*=\s*"test-cnas-sales-http-loop"/);
   assert.match(source, /initial\.customers\.find\(item=>item\.id===fixtureCustomerId\)/);
   assert.doesNotMatch(source, /const customer=initial\.customers\[0\]/);
@@ -51,4 +96,10 @@ async function main() {
   console.log(JSON.stringify({ status: "PASS", fixtureId, fixtureCustomerCount, fixtureRecordCount, persistentFixtureId: persistentTestCustomer.id, persistentFixtureBusinessPackId: persistentTestCustomer.businessPackId, salesBusinessPackId: salesPack.id, salesFixtureCustomerIds: salesCustomers.map(item => item.id), salesFixtureAssetIds: salesAssets.map(item => item.id), productionAutoFixtureBlocked: true, productionSeedBlocked: true, productionTestIdentityResetBlocked: true, productionBusinessPackPayloadExcludesLead002: true, salesFixtureLocalOnly: true, lead001WritePathRemoved: true, unusedActionLogFormHardcodeRemoved: true }));
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => prisma.$disconnect());
+main().catch(error => { console.error(error); process.exitCode = 1; }).finally(async () => {
+  try {
+    await cleanupIsolatedFixtures();
+  } finally {
+    await prisma.$disconnect();
+  }
+});
