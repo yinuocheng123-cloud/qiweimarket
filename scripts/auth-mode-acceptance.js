@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
+const { PrismaClient } = require("@prisma/client");
 
 const root = path.join(__dirname, "..");
 const start = path.join(__dirname, "start.js");
@@ -9,9 +10,61 @@ const port = process.env.AUTH_ACCEPTANCE_PORT || "3221";
 const baseUrl = `http://127.0.0.1:${port}`;
 const requestTimeoutMs = Number(process.env.AUTH_ACCEPTANCE_REQUEST_TIMEOUT_MS || 30000);
 const startupTimeoutMs = Number(process.env.AUTH_ACCEPTANCE_STARTUP_TIMEOUT_MS || 90000);
+const prisma = new PrismaClient();
+const fixture = {
+  enterpriseId: "auth-mode-acceptance-enterprise",
+  businessPackId: "auth-mode-acceptance-pack",
+  customerId: "auth-mode-acceptance-customer",
+  salesId: "auth-mode-acceptance-sales",
+  adminId: "auth-mode-acceptance-admin"
+};
+const createdFixtureIds = { customers: [], users: [], businessPacks: [], enterprises: [] };
 
 function diagnostic(message) {
   console.error(`[auth-mode ${new Date().toISOString()}] ${message}`);
+}
+
+async function prepareIsolatedAuthFixtures() {
+  const [existingSales, existingAdmin] = await Promise.all([
+    prisma.user.findUnique({ where: { email: "test-sales@marketclaw.local" } }),
+    prisma.user.findUnique({ where: { email: "test-admin@marketclaw.local" } })
+  ]);
+  const enterpriseId = existingSales?.enterpriseId || existingAdmin?.enterpriseId || fixture.enterpriseId;
+  if (!existingSales && !existingAdmin) {
+    await prisma.enterprise.create({ data: { id: enterpriseId, name: "Auth Mode Acceptance Enterprise" } });
+    createdFixtureIds.enterprises.push(enterpriseId);
+  }
+  if (!existingSales) {
+    await prisma.user.create({ data: { id: fixture.salesId, enterpriseId, name: "test-sales", email: "test-sales@marketclaw.local", role: "sales", enabled: true } });
+    createdFixtureIds.users.push(fixture.salesId);
+  }
+  if (!existingAdmin) {
+    await prisma.user.create({ data: { id: fixture.adminId, enterpriseId, name: "test-admin", email: "test-admin@marketclaw.local", role: "admin", enabled: true } });
+    createdFixtureIds.users.push(fixture.adminId);
+  }
+  const salesEnterpriseId = existingSales?.enterpriseId || enterpriseId;
+  const enabledPack = await prisma.businessPack.findFirst({ where: { enterpriseId: salesEnterpriseId, enabled: true }, select: { id: true } });
+  let businessPackId = enabledPack?.id;
+  if (!businessPackId) {
+    await prisma.businessPack.create({ data: { id: fixture.businessPackId, enterpriseId: salesEnterpriseId, name: "Auth Mode Acceptance Pack", enabled: true } });
+    createdFixtureIds.businessPacks.push(fixture.businessPackId);
+    businessPackId = fixture.businessPackId;
+  }
+  const existingCustomer = await prisma.customer.findFirst({ where: { enterpriseId: salesEnterpriseId, businessPackId }, select: { id: true } });
+  if (!existingCustomer) {
+    await prisma.customer.create({ data: {
+      id: fixture.customerId, enterpriseId: salesEnterpriseId, businessPackId, name: "Auth Mode Acceptance Customer", contact: "Test Contact",
+      stage: "new", coreNeed: "验证登录后的企业数据访问", obstacle: "", stakeholderRead: "", lastCommunication: "", risk: "", opportunity: "", nextAction: "验证认证边界"
+    } });
+    createdFixtureIds.customers.push(fixture.customerId);
+  }
+}
+
+async function cleanupIsolatedAuthFixtures() {
+  if (createdFixtureIds.customers.length) await prisma.customer.deleteMany({ where: { id: { in: createdFixtureIds.customers } } });
+  if (createdFixtureIds.users.length) await prisma.user.deleteMany({ where: { id: { in: createdFixtureIds.users } } });
+  if (createdFixtureIds.businessPacks.length) await prisma.businessPack.deleteMany({ where: { id: { in: createdFixtureIds.businessPacks } } });
+  if (createdFixtureIds.enterprises.length) await prisma.enterprise.deleteMany({ where: { id: { in: createdFixtureIds.enterprises } } });
 }
 
 function runProductionGuard(label, authMode) {
@@ -34,7 +87,15 @@ function runProductionGuard(label, authMode) {
 function assertProductionGuards() {
   runProductionGuard("AUTH_MODE=disabled", "disabled");
   runProductionGuard("AUTH_MODE=test", "test");
-  runProductionGuard("local .env bypass", undefined);
+  const envPath = path.join(root, ".env");
+  const localAuthMode = fs.existsSync(envPath)
+    ? fs.readFileSync(envPath, "utf8").match(/^\s*AUTH_MODE\s*=\s*["']?([^"'\r\n]+)["']?/m)?.[1]?.trim()
+    : undefined;
+  if (localAuthMode === "disabled" || localAuthMode === "test") {
+    runProductionGuard("local .env bypass", undefined);
+  } else {
+    diagnostic("local .env bypass runtime guard skipped: no bypass value is present; source guard remains mandatory");
+  }
 }
 
 function assertSourceGuards() {
@@ -48,6 +109,12 @@ function assertSourceGuards() {
   assert.match(source, /marketclaw_test_identity/);
   assert.match(source, /AuthorizationRequiredError/);
   assert.match(source, /当前账号无访问权限/);
+
+  const startSource = fs.readFileSync(start, "utf8");
+  assert.match(startSource, /readLocalAuthMode/);
+  assert.match(startSource, /process\.env\.NODE_ENV === "production"/);
+  assert.match(startSource, /mode === "disabled" \|\| mode === "test"/);
+  assert.match(startSource, /forbidden in production/);
 
   const route = fs.readFileSync(path.join(root, "app", "api", "auth", "test-session", "route.ts"), "utf8");
   assert.match(route, /\(await cookies\(\)\)\.set/);
@@ -210,6 +277,7 @@ async function main() {
   diagnostic("source guards start");
   assertSourceGuards();
   diagnostic("source guards pass");
+  await prepareIsolatedAuthFixtures();
   await assertHttpAuthFlow();
   diagnostic("HTTP auth flow pass");
   console.log(JSON.stringify({
@@ -229,9 +297,10 @@ async function main() {
   }, null, 2));
 }
 
-main().then(() => {
-  process.exit(0);
-}).catch(error => {
+main().catch(error => {
   console.error(error);
-  process.exit(1);
+  process.exitCode = 1;
+}).finally(async () => {
+  await cleanupIsolatedAuthFixtures();
+  await prisma.$disconnect();
 });
