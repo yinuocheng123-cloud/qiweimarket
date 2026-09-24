@@ -12,6 +12,8 @@ class BusinessPackUnavailableError extends Error {
   }
 }
 
+class AuthenticationRequiredError extends Error {}
+
 let scenario = "ok";
 const syntheticState = { marker: "same-tenant-state" };
 const logs = [];
@@ -31,8 +33,9 @@ const route = loadTypescriptModule(path.join(root, "app/api/state/route.ts"), {
     }
   },
   "@/lib/auth-mode": {
+    AuthenticationRequiredError,
     async requireApplicationIdentity() {
-      if (scenario === "invalid-session") throw new Error("Authentication is required");
+      if (scenario === "invalid-session") throw new AuthenticationRequiredError("Authentication is required");
       return { enterpriseId: "qa-tenant-a", role: "admin" };
     }
   },
@@ -59,7 +62,9 @@ async function main() {
     assert.deepEqual(await ok.json(), syntheticState);
 
     scenario = "invalid-session";
-    await assert.rejects(invoke("qa-pack-a"), /Authentication is required/);
+    const invalidSession = await invoke("qa-pack-a");
+    assert.equal(invalidSession.status, 401);
+    assert.deepEqual(await invalidSession.json(), { error: "Authentication required" });
 
     scenario = "cross-tenant";
     const crossTenant = await invoke("qa-pack-b");

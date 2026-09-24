@@ -49,6 +49,7 @@
     "test:wecom-third-party": "node scripts/wecom-third-party-acceptance.js",
     "test:v1-auth-boundary": "node scripts/v1-auth-boundary-acceptance.js",
     "test:auth-mode": "node scripts/auth-mode-acceptance.js",
+    "test:root-stale-session": "node scripts/root-stale-session-acceptance.js",
     "test:customer-context": "node scripts/customer-context-acceptance.js",
     "test:business-pack-grounding": "node scripts/business-pack-grounding-acceptance.js",
     "test:pilot-p0-factual-grounding": "node scripts/pilot-p0-factual-grounding-acceptance.js",

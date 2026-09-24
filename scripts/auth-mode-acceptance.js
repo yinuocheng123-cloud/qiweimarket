@@ -109,6 +109,10 @@ function assertSourceGuards() {
   assert.match(source, /marketclaw_test_identity/);
   assert.match(source, /AuthorizationRequiredError/);
   assert.match(source, /当前账号无访问权限/);
+  assert.match(source, /if \(!user \|\| !user\.enabled\) throw new AuthenticationRequiredError\(\)/, "missing and disabled users must remain unauthenticated");
+  assert.match(source, /mode === "required" && user\.authVersion !== authVersion/, "revoked session versions must remain unauthenticated");
+  assert.match(source, /user\.role !== "sales" && user\.role !== "admin"/, "unsupported enterprise roles must remain unauthenticated");
+  assert.match(source, /!session \|\| session\.subject !== "enterprise"/, "application identity must reject missing and non-enterprise sessions");
 
   const startSource = fs.readFileSync(start, "utf8");
   assert.match(startSource, /readLocalAuthMode/);
@@ -130,7 +134,7 @@ function assertSourceGuards() {
   const productionLogin = fs.readFileSync(path.join(root, "app", "api", "auth", "login", "route.ts"), "utf8");
   assert.match(productionLogin, /\["sales", "admin"\]\.includes\(user\.role\)/, "production login must reject unsupported roles");
   assert.match(productionLogin, /const role = validPlatformAdministrator \? "platform_admin" : user!\.role === "admin" \? "admin" : "sales"/, "production login must return one of the three bounded roles for entry routing");
-  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject\)/, "the signed session must distinguish platform and enterprise subjects");
+  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject, Date\.now\(\), validPlatformAdministrator \? 0 : user!\.authVersion\)/, "the signed session must bind subject and the current enterprise authVersion");
 
   const adminRoute = fs.readFileSync(path.join(root, "app", "api", "admin", "route.ts"), "utf8");
   assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");
