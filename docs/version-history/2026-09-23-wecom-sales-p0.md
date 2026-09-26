@@ -311,3 +311,52 @@ Automatic-context next-stage actions would expand data authorization and involve
 DEVIATION_VALUE=2_UNRESOLVED_PRODUCT_TARGETS (native four-entry real acceptance; automatic chat context). This is a count, not a computed quality score. Customer A/B real-client verification is also pending. Correction applied: no reuse of the Hangyu screenshot as third-party proof; no request to accept manual paste as final target.
 
 CHAT_CONTEXT=BLOCKED; FALLBACK_MANUAL_CONTEXT=AVAILABLE; PR_58_STATUS=DRAFT_UNMERGED; PRODUCTION_CHANGED=false. Current root cause for auto-context: missing application datazone permission (direct 48002 evidence) and absent zone processing integration; native PoC remains limited by unverified toolbar/client entry. Stop here before unapproved settings/permissions/payment. NEXT_SINGLE_ACTION=read-only inspect the installed MarketClaw option/custom-page controls in 整木智库's chat-toolbar configuration, then determine the single-entry PoC configuration, not another scan.
+
+## 2026-09-23 独立交付分支更新
+
+独立 Draft PR #59（base=#58）：补本地单命令隔离部署、官方客户联系范围内成员首次登录开通、会话撤销及 change/cancel 竞态。固定候选应用提交 0404ffbfc5d603aca9826c20578db1a42f3530bd；本地制品/真实密码登录四页面/重复执行/隔离恢复通过，真实企微仍 PENDING_REAL。#58 未变更或合并。完整范围门禁仍失败，GitHub 不记 PASS；详见同一 Master 最新独立交付段落和 docs/acceptance/20260923-isolated-delivery-results.json。
+
+最终本地候选更新为 fbe7e719d35d71ce889c66af5a6883185f53b3c1（OAuth 取消/签发竞态修复），固定镜像单命令验收通过；12项开通数据库用例通过。真实入口与完整范围门禁仍阻塞，详见 Master 最终候选段落。
+
+### 2026-09-24 连续执行收尾：候选锁定与范围门禁
+
+- 沿用本轮已消耗时间；保守按 2026-09-23 22:50 CST 作为执行起点，最迟 03:50 收尾，03:20 后不启动代码修改。该起点只作为更严格的时间上限，不宣称精确起始日志。
+- 唯一应用候选仍为 fbe7e719d35d71ce889c66af5a6883185f53b3c1 / v1.1.3-p0-test；本机 RepoDigest 为 marketclaw-isolated-local@sha256:4193901f815f598572cb6f776ebe3762500b34986880fea35d1a12c54f7120f2，与本地 OCI 索引及运行镜像身份一致；没有 GHCR 发布或远端 registry 验证。
+- PR58 HEAD 197f08670383950a0f7b48426a5c33424f3de98a，PR59 修订前 HEAD e275ecd75ab0d6341887e07ea230a9ac47f3f763，均为 Draft；PR59 依赖 PR58。公网仍为已核实的 v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d，v1.1.2 仅保留容器。
+- 根因：rc8 shared-host gate 将最新工作目录从历史平台基线产生的全部差异及 untracked 文件，套入历史 recovery rc3 的精确29文件范围；当前 P0、正式后续治理及运维草稿均不属于该旧版本。
+- 最小修订：增加显式 --scope-version v1.1.3-p0-test，使用固定 main 612403ce36784db758926ba2d80d080e603f65fa 与已提交 HEAD 的完整精确文件集合；每个路径及用途写在 scripts/wecom-p0-release-scope.js。旧版本规则与负向检查保留；全部其他 shared-host 检查继续执行。两处 CI 调用明确版本，不更改触发器/required checks。
+- 本次范围是 committed Git archive，而不是任意本地目录；受跟踪改动必须先提交，后续运行时/构建输入不得偏离固定应用提交。历史 untracked 不进入 git archive，不加入允许集合。正式构建禁止使用脏目录 docker build . 代替此证据。
+- 针对性负向单测 PASS_LOCAL；完整链待本次提交后执行，不预记通过。生产、服务器测试资源与企微配置均未修改。
+- Related Versions：复读 2026-09-23-wecom-sales-p0（固定候选与已通过证据）、2026-09-21-v113-production-release（公网/回滚与发布边界）、2026-09-20-wecom-install-recovery-v1（授权落库/恢复与租户规则）；沿用本轮先前已读首次授权记录，不改变其约束。
+
+### 2026-09-24 发布门禁与一键链补齐（本地验证完成）
+
+- 应用候选及镜像不变：fbe7e719d35d71ce889c66af5a6883185f53b3c1；本机容器只读核对 healthy、health ok、内嵌提交及版本一致。没有重建镜像。
+- 版本化范围已从历史 rc3 规则中独立：80 个手工审查精确路径（含本轮必要治理文件），负向拒绝额外路径、迁移、错误版本/基线、脏受跟踪文件及固定应用变化。禁止把本机 untracked 运维文件带入制品。
+- 第二个历史契约缺口是 package.json 中已存在的四条 P0 测试命令；仅在明确 P0 版本下逐条匹配，依赖锁定及原有规则不变；18 个负向用例和图片编解码通过。
+- 完整 shared-host 运行已越过拓扑状态转换、恢复链、安全/执行/fixture 检查，在 package provenance 的未知运行依赖处失败。具体包含 main 已有 APPLICATION_AUTH_APPROVED 和当前一键入口五项显式输入。现增加六个精确消费者声明与验证要求，不增加通配规则；近似未知名称仍被拒绝。哈希清单重新生成，按语义核对无删除：新增条目只对应本轮入口、既有 main 应用认证代码和相关参数/端点。声明不代表真实生产事实已经验证。
+- 一键入口：sh deployment/shared-host/scripts/deploy.sh one-click。复用现有 backup/restore probe、Compose、不可变制品/拓扑检查、verify、切流与应用回滚；prepare/start 分段均保持身份校验。只支持已批准的当前共享主机模式，不新建平台。
+- 新增生产编排测试6组 PASS_SIMULATION/本地契约：阶段顺序、重复复核、不重复迁移、每阶段失败停止、回滚前后正确状态、回滚失败保留主因、禁止测试版本用于生产；实际 verify.sh 对本机 HTTP 双重模拟的重定向、缺少标签、员工越权、知识库失败均拒绝。不是生产验收，也没有操作生产。
+- 固定 Docker 制品的本地真实密码登录、四功能、租户权限、首次/重复部署、备份另库恢复证据复用。应用、schema、认证业务与模型没有新增修改。
+- 最终完整 shared-host 门禁于 2026-09-24 01:51 CST 在已推送的 93063eaad8b576b03d68a9aadb6140133a6abf1e 上退出 0：rc8SharedHostGate=PASS，scopeVersion=v1.1.3-p0-test，migrationCount=17；拓扑/认证边界/双源快照/离线制品/迁移集合/版本身份及完整打包链通过。package provenance 的19项故障用例及六组编排测试通过。该结果为 PASS_LOCAL，不是生产或真实企微验收。历史 Gitleaks 两处非凭据命中仍保留原始 FAIL，GitHub 未执行状态不变，完整发布条件仍未全部满足。
+- 真实入口、可信域/回调/独立合法授权及撤销路径未核实；今晚不请求扫码、截图、密码、额外授权或人工确认。PR58/59 继续 Draft；无生产/服务器测试资源/企微配置变更。
+
+### 本轮安全收尾（2026-09-24 01:51 CST）
+
+- 唯一应用候选 fbe7e719d35d71ce889c66af5a6883185f53b3c1 的隔离 Docker 验收复用；完整门禁测试提交 93063eaad8b576b03d68a9aadb6140133a6abf1e。收尾提交仅更新本记录、P0记录、索引和已有结果 JSON，不改变测试过的代码，不重建制品。镜像 RepoDigest 为本地 OCI 身份，不冒充 GHCR digest。
+- PR58=197f08670383950a0f7b48426a5c33424f3de98a；PR59 叠加其上，两者保留 Draft。P0 未进入生产，公网沿用已核实 v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d。补充约束后没有再次连接生产、复制凭据或建立服务器测试资源。
+- LOCAL_RELEASE_GATE=PARTIAL：本次范围及完整 shared-host 链 PASS_LOCAL；全历史扫描 FAIL 未豁免。GitHub：#58 BLOCKED_QUOTA，#59 NOT_RUN_BASE_BRANCH_FILTER。早期无数据库的 fixture 失败有后续数据库套件通过证据，旧原始报告保留；不把本地结果写成 GitHub PASS。
+- ONE_CLICK_DEPLOY_IMPLEMENTATION=IMPLEMENTED_DRAFT；独立 Compose 固定制品首次/重复、备份另库恢复、真实密码角色登录、四功能与租户隔离 PASS_LOCAL，复用已有证据；新增共享主机编排/故障注入 PASS_SIMULATION。生产一键链未实际执行，测试版本仍被正式版本门禁拒绝。
+- REAL_ENTRY_STATUS=BLOCKED_CONFIG_UNVERIFIED；REAL_ACCEPTANCE_READY=false；RELEASE_READY=false。独立合法授权、可信域/回调作用范围与撤销路径尚未核实；禁止复制生产永久码、借生产库或覆盖正式入口。真实 A→B→A、新候选扫码开通及成员登录继续 PENDING_REAL。
+- PRODUCTION_APP_CHANGED=false；SERVER_TEST_RESOURCES_CHANGED=false；WECOM_CONFIG_CHANGED=false。现有本地环境及审查资产保留，不清理历史资产，今晚不请求 Owner 配合。
+- DEVIATION_VALUE=3，原三组计数不变：①生产一键链及完整门禁缺真实执行/扫描与 GitHub 条件；②真实企微入口及 A→B→A 未完成；③新候选真实扫码开通未完成。工程实现/模拟通过不代表交付组归零。
+- 还有不依赖扫码但尚未完成的工作：独立公网 HTTPS/合法测试配置建立，受配置影响范围、撤销与外部授权证据阻塞；GitHub 受额度/触发条件限制；历史扫描两处命中的正式处置未获批准；生产一键执行不在本轮授权内。当前边界内无剩余可独立完成的代码任务，不扩展范围等待人工。
+- NEXT_SINGLE_ACTION=取得可用的只读服务商配置证据后，一次核实独立测试可信域、回调、合法授权和撤销方案，必要外部配置统一审批；入口技术就绪后才安排手机验收。今晚安全停止，不要求盲目扫码。
+
+### 2026-09-24 正式检查发现的并发草稿缺陷（尚未发布）
+
+- GitHub CI 35972453174 attempt 2 / job 107594879290 的原定跨进程测试实际失败：三个进程同时生成同一来源草稿时，Prisma empty-update upsert 可能先读后建，触发 userId/customerId/sourceHash 唯一键 P2002。不是 runner 或账单问题。旧候选检查停止，保留失败日志。
+- 最小修复仅在 stageFollowup 捕获该三个字段的真实 Prisma P2002，使用原用户、客户、来源摘要且附加 enterpriseId/businessPackId 重新读取已存在草稿；不重写其内容，不复活 ignored/confirmed。其他数据库错误、其他唯一键、找不到同范围赢家均原样抛出。无界面、认证、迁移或 PR60 改动。
+- 本地现有隔离库只读确认 PostgreSQL 17.4 / 127.0.0.1:55441 / sales_p0，使用合成数据；不是 CI 指定 PostgreSQL 16.10 的替代结果。node --test scripts/wecom-sales-p0-faults.test.js：7/7；npm run test:wecom-sales-p0：29/29；显式本地 DATABASE_URL 下 node scripts/wecom-sales-p0-database.js：14/14（包括三进程生成/确认、跨租户拒绝、持久化、事务失败及恢复）；npx tsc --noEmit：exit 0。
+- 需将修复提交设为最终范围的应用 pin，随后由 GitHub 对最终候选执行十项检查；未生成正式制品、未迁移、未修改生产。旧截图与身份回归仅覆盖未改变部分，不能冒充此修复已在生产验收。
+- Related Versions：2026-09-24-identity-entry-routing（当前身份与临时 runner 授权）；本记录原 P0 事务/租户合约；2026-09-21-v113-production-release（生产及回滚基线）。不扩展功能或部署体系。

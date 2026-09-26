@@ -1,6 +1,12 @@
 #!/usr/bin/env sh
 set -eu
 . "$(dirname -- "$0")/common.sh"
+mode=${1:-all}
+case "$mode" in
+  one-click) exec sh "$profile_dir/scripts/deploy-one-click.sh" ;;
+  all|prepare|start) ;;
+  *) printf '%s\n' 'usage: deploy.sh [all|prepare|start|one-click]' >&2; exit 2 ;;
+esac
 
 for variable in MARKETCLAW_RELEASE_ID MARKETCLAW_IMAGE MARKETCLAW_CADDY_IMAGE MARKETCLAW_RELEASE_TAG MARKETCLAW_IMAGE_DIGEST MARKETCLAW_EXPECTED_REVISION MARKETCLAW_NGINX_VHOST_PATH MARKETCLAW_SHARED_STORAGE_VOLUME; do require_value "$variable"; done
 require_release_contract
@@ -22,6 +28,7 @@ require_shared_database_topology
 docker volume inspect "$MARKETCLAW_SHARED_STORAGE_VOLUME" >/dev/null
 [ "$MARKETCLAW_SHARED_STORAGE_VOLUME" = "$MARKETCLAW_ACTIVE_STORAGE_VOLUME" ] || { printf '%s\n' 'storageGate=FAIL candidate must reuse the sealed active MarketClaw storage volume' >&2; exit 1; }
 compose config --quiet
+if [ "$mode" != start ]; then
 case "$image_source" in
   direct)
     pull_with_retry "$MARKETCLAW_IMAGE"
@@ -38,10 +45,12 @@ case "$image_source" in
     cleanup_offline_transfer=true
     ;;
 esac
+fi
 verify_repo_digest "$MARKETCLAW_IMAGE"
 verify_repo_digest "$MARKETCLAW_CADDY_IMAGE"
 verify_release_image_identity
 if [ "${cleanup_offline_transfer:-false}" = true ]; then rm -f -- "$MARKETCLAW_OFFLINE_IMAGE_ARCHIVE" "$MARKETCLAW_OFFLINE_IMAGE_SHA256" "$MARKETCLAW_OFFLINE_IMAGE_MANIFEST"; fi
+if [ "$mode" = prepare ]; then printf 'artifactPreparation=PASS image=%s applicationStarted=false\n' "$MARKETCLAW_IMAGE"; exit 0; fi
 compose up -d --no-build app caddy
 verify_candidate_topology
 verify_topology_vhost candidate-started "$MARKETCLAW_ACTIVE_PORT"

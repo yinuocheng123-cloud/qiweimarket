@@ -39,3 +39,42 @@ test("imported material cannot bypass its existing live authorization and copy w
   const result = await (await route.POST(request())).json();
   assert.equal(result.materials[0].script, ""); assert.equal(result.materials[0].url, ""); assert.equal(result.materials[0].sourceAssetId, "upstream-asset"); assert.equal(result.materials[0].contentJson, undefined);
 });
+
+test("staging recovers only the exact scoped deduplication race without reviving or swallowing faults", async () => {
+  const { Prisma } = require("@prisma/client");
+  const { createHash } = require("node:crypto");
+  const actor = { enterpriseId: "tenant-a", userId: "sales-a", userName: "Synthetic" };
+  const source = "客户需要木门，明天报价。";
+  const target = ["userId", "customerId", "sourceHash"];
+  const conflict = (code = "P2002", fields = target) => new Prisma.PrismaClientKnownRequestError("synthetic database error", { code, clientVersion: Prisma.prismaVersion.client, meta: { target: fields } });
+  let problem = conflict(), winner = null, reads = 0;
+  const store = loadTypescriptModule(path.join(__dirname, "../lib/sales/followup-store.ts"), {
+    "@/lib/prisma": { prisma: {
+      customer: { findFirst: async ({ where }) => {
+        assert.deepEqual(where, { id: "customer-a", enterpriseId: "tenant-a", businessPack: { enabled: true } });
+        return { id: "customer-a", businessPackId: "pack-a" };
+      } },
+      salesFollowupDraft: {
+        upsert: async ({ update }) => { assert.deepEqual(update, {}); throw problem; },
+        findFirst: async ({ where }) => {
+          reads++;
+          assert.deepEqual(where, { userId: actor.userId, customerId: "customer-a", sourceHash: createHash("sha256").update(source).digest("hex"), enterpriseId: actor.enterpriseId, businessPackId: "pack-a" });
+          return winner;
+        }
+      }
+    } }
+  });
+  for (const status of ["pending", "ignored", "confirmed"]) {
+    winner = { id: "same-draft", status, fieldsJson: '{"summary":"existing confirmed content"}', createdAt: new Date(0) };
+    const result = await store.stageFollowup(actor, "customer-a", source);
+    assert.equal(result.id, winner.id); assert.equal(result.status, status); assert.equal(result.fields.summary, "existing confirmed content");
+  }
+  winner = null;
+  await assert.rejects(store.stageFollowup(actor, "customer-a", source), error => error === problem);
+  const before = reads;
+  for (const unexpected of [conflict("P2002", ["id"]), conflict("P2002", []), conflict("P2002", "userId_customerId_sourceHash"), conflict("P2024"), new Error("database unavailable")]) {
+    problem = unexpected;
+    await assert.rejects(store.stageFollowup(actor, "customer-a", source), error => error === unexpected);
+  }
+  assert.equal(reads, before, "unrelated faults must not trigger a fallback read");
+});

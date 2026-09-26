@@ -25,6 +25,8 @@ model Enterprise {
   wecomAuthorizations WecomAuthorization[]
   wecomEmployeeBindings WecomEmployeeBinding[]
   websiteProvisioning EnterpriseWebsiteProvisioning?
+  platformImpersonationSessions PlatformImpersonationSession[]
+  platformImpersonationAudits PlatformImpersonationAudit[]
   createdAt     DateTime       @default(now())
 }
 
@@ -37,6 +39,8 @@ model PlatformAdmin {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
   enterpriseProvisionings EnterpriseWebsiteProvisioning[]
+  impersonationSessions PlatformImpersonationSession[]
+  impersonationAudits PlatformImpersonationAudit[]
 }
 
 model EnterpriseWebsiteProvisioning {
@@ -47,6 +51,39 @@ model EnterpriseWebsiteProvisioning {
   platformAdmin   PlatformAdmin @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
 
   @@index([platformAdminId, createdAt])
+}
+
+model PlatformImpersonationSession {
+  id              String        @id @default(cuid())
+  platformAdminId String
+  enterpriseId    String
+  startedAt       DateTime      @default(now())
+  endedAt         DateTime?
+  platformAdmin   PlatformAdmin @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
+  enterprise      Enterprise    @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  audits          PlatformImpersonationAudit[]
+
+  @@index([platformAdminId, startedAt])
+  @@index([enterpriseId, startedAt])
+  @@index([endedAt])
+}
+
+model PlatformImpersonationAudit {
+  id              String                       @id @default(cuid())
+  impersonationId String
+  platformAdminId String
+  enterpriseId    String
+  action          String
+  targetType      String?
+  targetId        String?
+  occurredAt      DateTime                     @default(now())
+  impersonation   PlatformImpersonationSession @relation(fields: [impersonationId], references: [id], onDelete: Restrict)
+  platformAdmin   PlatformAdmin                @relation(fields: [platformAdminId], references: [id], onDelete: Restrict)
+  enterprise      Enterprise                   @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+
+  @@index([impersonationId, occurredAt])
+  @@index([platformAdminId, occurredAt])
+  @@index([enterpriseId, occurredAt])
 }
 
 model BusinessPack {

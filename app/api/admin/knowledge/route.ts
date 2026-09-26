@@ -11,6 +11,7 @@ import {
   prepareKnowledgeSource,
   type KnowledgeStore
 } from "@/lib/knowledge/knowledge-mvp";
+import { PLATFORM_IMPERSONATION_ACTIONS, recordPlatformImpersonationOperation } from "@/lib/platform/impersonation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
       ? { name, bytes: new Uint8Array(await file.arrayBuffer()), fileName: file.name }
       : { name, text: pastedText });
     const item = await createKnowledgeSource(prisma as unknown as KnowledgeStore, identity.enterpriseId, source);
+    await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.knowledgeCreate, { type: "KnowledgeSource", id: item.id });
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {
     if (accessError(error)) return NextResponse.json({ error: "当前账号无访问权限" }, { status: 403 });

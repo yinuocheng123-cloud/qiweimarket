@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { PrismaClient } = require("@prisma/client");
+const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.join(__dirname, "..");
 const start = path.join(__dirname, "start.js");
@@ -124,13 +125,28 @@ function assertSourceGuards() {
 
   const loginPage = fs.readFileSync(path.join(root, "app", "login", "page.tsx"), "utf8");
   assert.match(loginPage, /window\.location\.href = redirectTarget\(result\?\.role \|\| "sales"\)/, "production entry routing must use the bounded server role");
-  assert.match(loginPage, /role === "platform_admin" \? "\/platform" : role === "admin" \? "\/admin" : "\/"/, "platform, enterprise-admin and employee roles must have explicit entry routes");
-  assert.match(loginPage, /requested\?\.startsWith\("\/"\)/, "an explicit safe redirect must remain available for protected deep links");
+  assert.match(loginPage, /import \{ loginTarget \} from "@\/lib\/auth\/login-target"/, "the page must use the reviewed role-aware navigation boundary");
+  assert.match(loginPage, /return loginTarget\(role, requested\)/, "the bounded server role and requested deep link must both reach that boundary");
+  const { loginTarget } = loadTypescriptModule(path.join(root, "lib/auth/login-target.ts"));
+  for (const [role, fallback] of [["platform_admin", "/platform"], ["admin", "/admin"], ["sales", "/"]]) {
+    assert.equal(loginTarget(role, null), fallback, "each server role must retain its explicit identity home");
+    for (const requested of ["//external.invalid", "https://external.invalid", "/\\external.invalid", "/login?redirect=/", "/api/auth/login"]) {
+      assert.equal(loginTarget(role, requested), fallback, "unsafe, API and login-loop targets must be rejected");
+    }
+  }
+  const workspace = "/wecom-sidebar/customer-sandbox?customerId=synthetic";
+  assert.equal(loginTarget("platform_admin", workspace), "/platform", "an old enterprise redirect must not send platform identity into enterprise data");
+  for (const role of ["admin", "sales"]) assert.equal(loginTarget(role, workspace), workspace, "legal enterprise deep links must remain usable");
+  assert.equal(loginTarget("admin", "/platform"), "/admin", "enterprise admin must not become platform admin");
+  assert.equal(loginTarget("sales", "/platform"), "/", "sales must not become platform admin");
+  assert.equal(loginTarget("sales", "/admin"), "/", "sales must not become enterprise admin");
+  assert.equal(loginTarget("sales", "/wecom-sidebar/../admin"), "/", "normalization must not bypass the role boundary");
+  assert.equal(loginTarget("unknown", workspace), "/login", "an unrecognized role must fail closed");
 
   const productionLogin = fs.readFileSync(path.join(root, "app", "api", "auth", "login", "route.ts"), "utf8");
   assert.match(productionLogin, /\["sales", "admin"\]\.includes\(user\.role\)/, "production login must reject unsupported roles");
   assert.match(productionLogin, /const role = validPlatformAdministrator \? "platform_admin" : user!\.role === "admin" \? "admin" : "sales"/, "production login must return one of the three bounded roles for entry routing");
-  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject\)/, "the signed session must distinguish platform and enterprise subjects");
+  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject, Date\.now\(\), validPlatformAdministrator \? 0 : user!\.authVersion\)/, "the signed session must retain subject isolation and current enterprise authentication version");
 
   const adminRoute = fs.readFileSync(path.join(root, "app", "api", "admin", "route.ts"), "utf8");
   assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");

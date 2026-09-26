@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { loginTarget } from "@/lib/auth/login-target";
 
 async function choose(identity: "test-sales" | "test-admin") {
   await fetch("/api/auth/test-session", {
@@ -18,8 +19,7 @@ async function clearSession() {
 
 function redirectTarget(role: string) {
   const requested = new URLSearchParams(window.location.search).get("redirect");
-  if (requested?.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\")) return requested;
-  return role === "platform_admin" ? "/platform" : role === "admin" ? "/admin" : "/";
+  return loginTarget(role, requested);
 }
 
 export default function LoginPage() {

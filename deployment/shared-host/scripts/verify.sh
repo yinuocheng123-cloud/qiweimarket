@@ -37,7 +37,17 @@ printf '%s' "$build_info" | grep -Fq "\"releaseTag\":\"$MARKETCLAW_EXPECTED_RELE
 MARKETCLAW_VERIFY_WRONG_PASSWORD=marketclaw-intentionally-wrong-password create_body MARKETCLAW_VERIFY_ADMIN_EMAIL MARKETCLAW_VERIFY_WRONG_PASSWORD "$work_dir/wrong.json"
 [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -H 'content-type: application/json' --data-binary "@$work_dir/wrong.json" "${base_url%/}/api/auth/login")" = 401 ]
 curl -fsS --max-time 15 -b "$work_dir/admin.cookies" "${base_url%/}/admin" >/dev/null
-curl -fsS --max-time 15 -b "$work_dir/sales.cookies" "${base_url%/}/wecom-sidebar/cnas-sales" >/dev/null
+if [ "${MARKETCLAW_VERIFY_WECOM_SALES_P0:-false}" = true ]; then
+  for page in reply advisor arsenal action-log; do
+    page_body=$(curl -fsS --max-time 15 -b "$work_dir/sales.cookies" "${base_url%/}/wecom-sidebar/$page")
+    for label in 智能回复 参谋部 武器库 跟进记录; do printf '%s' "$page_body" | grep -Fq "$label"; done
+  done
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -b "$work_dir/admin.cookies" "${base_url%/}/api/admin")" = 200 ]
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -b "$work_dir/admin.cookies" "${base_url%/}/api/admin/knowledge")" = 200 ]
+  [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -b "$work_dir/sales.cookies" "${base_url%/}/api/admin")" = 403 ]
+else
+  curl -fsS --max-time 15 -b "$work_dir/sales.cookies" "${base_url%/}/wecom-sidebar/cnas-sales" >/dev/null
+fi
 curl -fsS --max-time 15 -b "$work_dir/admin.cookies" "${base_url%/}/api/state" >/dev/null
 isolation_status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -b "$work_dir/sales.cookies" "${base_url%/}$MARKETCLAW_VERIFY_CROSS_TENANT_PATH")
 case "$isolation_status" in 403|404) ;; *) exit 1 ;; esac

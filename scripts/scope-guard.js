@@ -27,6 +27,8 @@ const declarationFiles = new Set([
 ]);
 const sharedHostNginxExceptionFiles = new Set([
   "docs/version-history/2026-09-21-v113-production-release.md",
+  "docs/version-history/2026-09-24-identity-entry-routing.md",
+  "docs/version-history/2026-09-24-four-function-release-closeout.md",
   "deployment/shared-host/scripts/nginx-application-auth.sh",
   "deployment/shared-host/tools/nginx-application-auth.js",
   "deployment/shared-host/tests/nginx-application-auth.test.js",

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
 import { createWecomBrowserState, WECOM_OAUTH_STATE_COOKIE } from "@/lib/wecom/browser-state";
+import { logWecomOAuth, wecomOAuthCorrelation } from "@/lib/wecom/oauth-observability";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +16,16 @@ export async function GET() {
     target.searchParams.set("scope", "snsapi_base");
     target.searchParams.set("state", state);
     target.hash = "wechat_redirect";
+    logWecomOAuth("WECOM_OAUTH_STARTED", {
+      correlation: await wecomOAuthCorrelation(state),
+      callbackOriginMatches: target.searchParams.get("redirect_uri") === `${appOrigin}/api/wecom/oauth/callback`,
+      oauthScope: "snsapi_base"
+    });
     const response = NextResponse.redirect(target, 302);
     response.cookies.set(WECOM_OAUTH_STATE_COOKIE, state, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 600, path: "/api/wecom/oauth/callback" });
     return response;
   } catch {
+    logWecomOAuth("WECOM_OAUTH_START_FAILED");
     return NextResponse.json({ status: "WECOM_OAUTH_UNAVAILABLE" }, { status: 503 });
   }
 }

@@ -5,6 +5,15 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
+const scopeArgs = process.argv.slice(2);
+assert.ok(scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'unsupported scope version');
+if (scopeArgs.length) require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]);
+const p0Scripts = scopeArgs.length ? Object.freeze({
+  'test:wecom-sales-p0': 'node --test scripts/wecom-sales-p0-unit.test.js scripts/wecom-sales-p0-context.test.js scripts/wecom-sales-p0-faults.test.js scripts/wecom-sales-p0-provider.test.js scripts/wecom-sales-p0-signature.test.js scripts/wecom-sales-diagnostics.test.js scripts/wecom-sales-sdk-client.test.js',
+  'test:wecom-sales-p0:database': 'node scripts/wecom-sales-p0-database.js',
+  'test:wecom-sales-p0:browser': 'node scripts/wecom-sales-p0-browser.js',
+  'test:wecom-sales-p0:context': 'node scripts/wecom-sales-context-database.js && node scripts/wecom-sales-p0-browser.js --context-only'
+}) : {};
 const baseline = "ec578a8e9c6d1a21254806e12e01525a4e806ef1";
 const readBaseline = name => JSON.parse(execFileSync("git", ["show", `${baseline}:${name}`], {cwd: root, encoding: "utf8"}));
 const previousPackage = readBaseline("package.json");
@@ -48,6 +57,7 @@ function verify(pkg, lock) {
   expectedPackage.scripts[wecomSdk.scriptName] = wecomSdk.scriptCommand;
   for (const [name, command] of Object.entries(knowledgeV1Scripts)) expectedPackage.scripts[name] = command;
   for (const [name, command] of Object.entries(platformEnterpriseV114Scripts)) expectedPackage.scripts[name] = command;
+  for (const [name, command] of Object.entries(p0Scripts)) expectedPackage.scripts[name] = command;
   expectedPackage.overrides = {sharp: "0.35.4"};
   assert.deepEqual(pkg, expectedPackage, "only the exact security pins and audited release scripts may change the package manifest");
   assert.equal(lock.lockfileVersion, previousLock.lockfileVersion);
@@ -91,6 +101,8 @@ function verify(pkg, lock) {
 async function main() {
   verify(currentPackage, currentLock);
   const mutations = [
+    ...Object.keys(p0Scripts).map(name => pkg => { pkg.scripts[name] = 'node scripts/unapproved.js'; }),
+    pkg => { pkg.scripts['test:unapproved'] = 'echo PASS'; },
     (pkg) => {pkg.dependencies.next = "16.3.1";},
     (pkg) => {pkg.overrides.sharp = "^0.35.4";},
     (pkg) => {pkg.dependencies[wecomSdk.name] = "2.4.3";},

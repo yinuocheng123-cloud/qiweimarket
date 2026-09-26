@@ -35,6 +35,8 @@ services:
     image: ${MARKETCLAW_CADDY_IMAGE:?MARKETCLAW_CADDY_IMAGE must be an immutable digest}
     environment:
       MARKETCLAW_RELEASE_ID: ${MARKETCLAW_RELEASE_ID:?MARKETCLAW_RELEASE_ID is required}
+      NO_PROXY: app,localhost,127.0.0.1
+      no_proxy: app,localhost,127.0.0.1
     depends_on:
       app:
         condition: service_healthy

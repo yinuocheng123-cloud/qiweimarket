@@ -1,0 +1,13 @@
+{
+  "environment": "test",
+  "project": "marketclaw-test-p0",
+  "commit": "REPLACE_WITH_REVIEWED_40_CHARACTER_COMMIT",
+  "version": "p0-isolated-test",
+  "image": "REPLACE_WITH_LOCAL_IMAGE_ID_OR_REGISTRY_DIGEST",
+  "postgresImage": "postgres@sha256:029660641a0cfc575b14f336ba448fb8a75fd595d42e1fa316b9fb4378742297",
+  "caddyImage": "caddy@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d",
+  "port": 34447,
+  "envFile": "REPLACE_WITH_ABSOLUTE_PRIVATE_ENV_FILE",
+  "stateDirectory": "REPLACE_WITH_ABSOLUTE_PRIVATE_STATE_DIRECTORY",
+  "minimumFreeBytes": 2147483648
+}

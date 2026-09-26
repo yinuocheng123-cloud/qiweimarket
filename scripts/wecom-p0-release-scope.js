@@ -1,0 +1,105 @@
+// Versioned Draft scope. These are reviewed paths, not a list generated from git diff.
+const assert = require('node:assert/strict');
+const VERSION = 'v1.1.3-p0-test';
+const BASELINE = '612403ce36784db758926ba2d80d080e603f65fa';
+const APPLICATION = 'fbe7e719d35d71ce889c66af5a6883185f53b3c1';
+// Each group states why its exact files belong to this delivery. No directory grants.
+const GROUPS = {
+  'Four internal pages, shared customer context and server-authorized Sales APIs': [
+    'app/api/sales/analyze/route.ts', 'app/api/sales/context/route.ts', 'app/api/sales/followups/route.ts',
+    'app/wecom-sidebar/action-log/page.tsx', 'app/wecom-sidebar/advisor/page.tsx',
+    'app/wecom-sidebar/arsenal/page.tsx', 'app/wecom-sidebar/customer-sandbox/page.tsx',
+    'app/wecom-sidebar/reply/page.tsx', 'components/wecom-sales-page.tsx',
+    'components/wecom-sales-workspace.module.css', 'components/wecom-sales-workspace.tsx',
+    'lib/battle-store.ts', 'lib/sales/api-error.ts', 'lib/sales/context-diagnostics.ts',
+    'lib/sales/conversation.ts', 'lib/sales/customer-context.ts', 'lib/sales/followup-store.ts',
+    'lib/sales/request.ts', 'lib/sales/wecom-context-client.ts'
+  ],
+  'Trusted SDK signature, scoped member onboarding and cancellation/session race fixes': [
+    'app/api/wecom/js-sdk-signature/route.ts', 'app/api/wecom/oauth/callback/route.ts',
+    'lib/wecom/authorization-service.ts', 'lib/wecom/employee-onboarding.ts', 'lib/wecom/provider-client.ts'
+  ],
+  'Only the reviewed customer-origin and followup-draft schema increments': [
+    'prisma/schema.prisma', 'prisma/migrations/20260923110000_sales_followup_drafts/migration.sql',
+    'prisma/migrations/20260923140000_wecom_customer_origin/migration.sql'
+  ],
+  'Local isolated delivery entry, existing Compose integration and targeted tests': [
+    'deployment/ISOLATED_ENTRY.md', 'deployment/isolated-entry.example.json',
+    'scripts/deploy-isolated.js', 'scripts/deploy-isolated.test.js', 'scripts/isolated-artifact-acceptance.js'
+  ],
+  'Existing shared-host deployment stages, role/page probes and exact dependency declarations': [
+    'deployment/shared-host/scripts/deploy.sh', 'deployment/shared-host/scripts/deploy-one-click.sh',
+    'deployment/shared-host/scripts/verify.sh', 'deployment/shared-host/tests/deploy-one-click.test.js',
+    'deployment/shared-host/tools/runtime-dependency-lock.js', 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties'
+  ],
+  'P0 test commands and existing CI integration; version-bound scope dispatch': [
+    'package.json', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'scripts/rc8-shared-host-gate.js', 'scripts/wecom-p0-release-scope.js',
+    'scripts/wecom-p0-release-scope.test.js', 'scripts/security-patch-contract.test.js'
+  ],
+  'Acceptance for context, signatures, onboarding, tenant boundaries and existing auth contracts': [
+    'scripts/auth-mode-acceptance.js', 'scripts/customer-context-acceptance.js',
+    'scripts/rc11-api-state-tenant-contract-acceptance.js', 'scripts/wecom-onboarding-database.js',
+    'scripts/wecom-sales-context-browser.js', 'scripts/wecom-sales-context-database.js',
+    'scripts/wecom-sales-diagnostics.test.js', 'scripts/wecom-sales-p0-browser.js',
+    'scripts/wecom-sales-p0-context.test.js', 'scripts/wecom-sales-p0-database.js',
+    'scripts/wecom-sales-p0-faults.test.js', 'scripts/wecom-sales-p0-provider.test.js',
+    'scripts/wecom-sales-p0-signature.test.js', 'scripts/wecom-sales-p0-unit.test.js',
+    'scripts/wecom-sales-sdk-client.test.js', 'scripts/wecom-third-party-acceptance.js'
+  ],
+  'Existing redacted local evidence, screenshots, capability probe and the same status records': [
+    'docs/acceptance/20260923-context-matched-local.png', 'docs/acceptance/20260923-context-new-local.png',
+    'docs/acceptance/20260923-delivery-gitleaks.json', 'docs/acceptance/20260923-isolated-delivery-results.json',
+    'docs/acceptance/20260923-native-capability-live.jsonl', 'docs/acceptance/20260923-native-capability-readonly.cjs',
+    'docs/acceptance/20260923-p0-changes-gitleaks.json', 'docs/acceptance/20260923-p0-ci-core.json',
+    'docs/acceptance/20260923-p0-ci-database.json', 'docs/acceptance/20260923-p0-ci-provider.json',
+    'docs/acceptance/20260923-p0-customer-context-baseline.txt', 'docs/acceptance/20260923-p0-npm-audit.json',
+    'docs/acceptance/20260923-sales-p0-desktop.png', 'docs/acceptance/20260923-sales-p0-mobile.png',
+    'docs/acceptance/20260923-wecom-sales-p0-results.json', 'docs/acceptance/REAL_WECOM_ACCEPTANCE.md',
+    'docs/version-history/2026-09-21-v113-production-release.md',
+    'docs/version-history/2026-09-23-wecom-sales-p0.md', 'docs/version-history/INDEX.md'
+  ]
+};
+const FILES = Object.values(GROUPS).flat().sort();
+// Final application is the owner-approved four-function UI plus the locally accepted
+// identity-entry patch. Keep the older test profile and its negatives unchanged.
+const FINAL_VERSION = 'v1.1.4';
+const FINAL_APPLICATION = 'f12ff2cfd8c61963d69c1334ea13b6e2210f525a';
+const FINAL_IDENTITY_FILES = [
+  '.gitleaksignore', 'deployment/shared-host/compose.yml',
+  'docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md',
+  'scripts/scope-guard.js',
+  'app/login/page.tsx', 'app/page.tsx', 'app/platform/layout.tsx',
+  'lib/auth/login-target.ts', 'lib/auth/workspace-page-identity.ts',
+  'scripts/identity-entry.test.js', 'docs/version-history/2026-09-24-identity-entry-routing.md',
+  'docs/version-history/2026-09-24-four-function-release-closeout.md'
+];
+const FINAL_FILES = [...FILES, ...FINAL_IDENTITY_FILES].sort();
+function profileForVersion(version) {
+  if (version === VERSION) return { version, application: APPLICATION, files: FILES };
+  if (version === FINAL_VERSION) return { version, application: FINAL_APPLICATION, files: FINAL_FILES };
+  assert.fail('unsupported scope version');
+}
+function assertScope(actual, version, baseline) {
+  const selected = profileForVersion(version);
+  assert.equal(baseline, BASELINE, 'incorrect reviewed baseline');
+  assert.equal(new Set(selected.files).size, selected.files.length, 'duplicate scope path');
+  for (const file of selected.files) assert.ok(!/[?*]/.test(file) && !file.endsWith('/'), 'exact files only');
+  assert.deepEqual([...actual].sort(), selected.files, 'candidate requires the exact reviewed P0 file set');
+}
+function verifyCommittedCandidate(run, version) {
+  const selected = profileForVersion(version);
+  // This profile verifies the committed Git archive, never an arbitrary Docker build directory.
+  // Untracked operator files are not inputs to that archive. Tracked edits may not substitute code.
+  assert.equal(run('git', ['diff', '--name-only', 'HEAD']).trim(), '', 'commit tracked changes before artifact scope validation');
+  run('git', ['merge-base', '--is-ancestor', BASELINE, 'HEAD']);
+  run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
+  const names = run('git', ['diff', '--name-only', BASELINE, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+  assertScope(names, version, BASELINE);
+  // The fixed app image remains usable only while its runtime/build inputs are unchanged.
+  assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
+    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'proxy.ts', 'tsconfig.json']).trim(), '',
+  'fixed application changed: review and build a new candidate');
+  return { version, baseline: BASELINE, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
+}
+module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, profileForVersion, assertScope, verifyCommittedCandidate };

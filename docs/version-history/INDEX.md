@@ -19,8 +19,14 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-09-23 | WECOM_SALES_P0 | Draft；14类矩阵本地通过；真实入口未建立 | 焦点恢复清旧客户、默认关闭脱敏诊断、五分钟清单；CI非全绿；真实A→B→A待验收 | [原始记录](2026-09-23-wecom-sales-p0.md) |
-| 2026-09-21 | `V113_PRODUCTION_RELEASE` | V114_RC3_ROLLED_BACK_PUBLIC_ENTRY_AUTH_BLOCKED | v1.1.3-session-recovery.1 public and healthy; rc3 fixed candidate verified; migration 15/15; two pinned users recovered and real login passed; public pages blocked by existing site Basic Auth | [原始记录](./2026-09-21-v113-production-release.md) |
+| 2026-09-26 | WECOM_SMART_REPLY_OAUTH_V1 | PRODUCTION_V1_1_9_DEPLOYED_PENDING_REAL_WECOM_RECLICK | 企微直达智能回复时回到既有成员 OAuth；增加脱敏阶段事件与 Cookie 失败显式状态；旧 market 已删除；不改授权/其余三入口/数据库 | [原始记录](2026-09-26-wecom-smart-reply-oauth-v1.md) |
+| 2026-09-26 | PLATFORM_ENTERPRISE_IMPERSONATION_V1 | LOCAL_BUILD_BROWSER_AND_TENANT_ISOLATION_PASS_PENDING_RELEASE | 平台管理员选择企业、独立代管会话、复用企业后台、持续状态栏、退出与关键写审计；不授予永久企业角色 | [原始记录](2026-09-26-platform-enterprise-impersonation-v1.md) |
+| 2026-09-26 | PLATFORM_WECOM_TOOLBAR_ACCESS_V1 | PRODUCTION_RELEASED_AND_PLATFORM_ACCESS_VERIFIED | 平台管理员只读企微工具栏配置入口、共享平台导航；不改租户数据权限/账号/数据库/企微授权 | [原始记录](2026-09-26-platform-wecom-toolbar-access-v1.md) |
+| 2026-09-25 | WECOM_TOOLBAR_CONFIGURATION_HELPER_V1 | LOCAL_BROWSER_AND_BUILD_PASS_NOT_DEPLOYED | 管理后台企微工具栏配置助手、环境Origin生成URL及复制交互；不改企微配置/授权/四功能 | [原始记录](2026-09-25-wecom-toolbar-configuration-helper-v1.md) |
+| 2026-09-24 | FOUR_FUNCTION_RELEASE_CLOSEOUT_V1 | LOCAL_EQUIVALENT_VALIDATION_PENDING_ACTIONS_BLOCKED_EXTERNAL | Compose 代理旁路、精确历史误报处置、SARIF 根目录对齐及普通风险本地等价发布口径；不改应用运行时代码 | [原始记录](2026-09-24-four-function-release-closeout.md) |
+| 2026-09-24 | IDENTITY_ENTRY_ROUTING_V1 | LOCAL_BROWSER_PASS_TEMP_RUNNER_CHECKS_PENDING_NOT_DEPLOYED | 三角色及四入口浏览器回归通过；负责人批准临时runner真实检查；最终范围固定至已验收身份补丁，生产未改 | [原始记录](2026-09-24-identity-entry-routing.md) |
+| 2026-09-23 | WECOM_SALES_P0 | Draft；GitHub发现并发草稿缺陷，最小修复本地14项数据库回归通过 | 界面不变；最终候选GitHub检查与制品待完成，未发布；真实A→B→A待验收 | [原始记录](2026-09-23-wecom-sales-p0.md) |
+| 2026-09-21 | `V113_PRODUCTION_RELEASE` | PUBLIC_V114_RC3_UNCHANGED | 本轮只读核实公网 v1.1.4-rc3 / 4ba254e；fbe7e71仅本地独立测试，未切流或更改正式企微配置 | [原始记录](./2026-09-21-v113-production-release.md) |
 | 2026-09-20 | `WECOM_INSTALL_RECOVERY_V1` | LOCAL_PASS_CI_PENDING | WeCom install paths, staged authorization recovery, redacted diagnostics | [原始记录](./2026-09-20-wecom-install-recovery-v1.md) |
 | 2026-09-15 | V112_RELEASE_PREPARATION | IN_PROGRESS | Locked admin UI release preparation and fixed artifact acceptance | [原始记录](./2026-09-15-v112-release-preparation.md) |
 | 2026-09-15 | `ADMIN_CONSOLE_V112` | LOCAL_CHECKS_PASS_BROWSER_ACCEPTANCE_PENDING | Desktop admin routes, session-derived identity, scoped read-only summary, isolated static preview | [原始记录](./2026-09-15-admin-console-v112.md) |
@@ -69,3 +75,5 @@
 - 2026-09-23：整木智库测试安装active后OAuth核验：当前成员授权列表为空、真实登录受阻；保留原授权，详情见[同一Master](2026-09-21-v113-production-release.md)，不以未上线提示直接要求上架。
 
 - 2026-09-23 18:25：官方重新核验整木智库现为管理员授权、可见5人，安装者可见且具有应用管理权限；基础版试用至9月27日21:01:11，真实OAuth待验收。以[同一Master最新节](2026-09-21-v113-production-release.md)覆盖此前当前状态判断。
+
+2026-09-24 补充：P0 唯一应用候选仍为 fbe7e71；PR59 增加精确版本范围与现有一键链整合，完整 shared-host 门禁在 93063ea 上 PASS_LOCAL；历史扫描/GitHub/真实入口仍阻塞，生产和企微配置不变。详见同一 Master 和 P0 记录。

@@ -38,3 +38,18 @@ test("cancelled authorization is rechecked even when access token is cached", as
   inactive = true;
   await assert.rejects(provider.getVerifiedExternalContact("corp-a", "member-a", "external-a", async () => { throw new Error("must not call provider"); }), error => error.code === "AUTHORIZATION_INACTIVE");
 });
+test("automatic sales onboarding requires an exact official scope member; malformed replies deny", async () => {
+  inactive = false;
+  provider.clearWecomProviderCaches();
+  const reply = value => async input => {
+    const pathname = new URL(input).pathname;
+    if (pathname.endsWith("get_suite_token")) return new Response(JSON.stringify({ suite_access_token: "synthetic-scope-suite", expires_in: 7200 }));
+    if (pathname.endsWith("get_corp_token")) return new Response(JSON.stringify({ access_token: "synthetic-scope-corp", expires_in: 7200 }));
+    assert.equal(pathname, "/cgi-bin/externalcontact/get_follow_user_list");
+    return new Response(JSON.stringify(value));
+  };
+  assert.equal(await provider.isAuthorizedSalesMember("corp-a", "member-a", reply({ follow_user: ["member-a"] })), true);
+  assert.equal(await provider.isAuthorizedSalesMember("corp-a", "member-a", reply({ follow_user: ["other", { name: "member-a" }] })), false);
+  assert.equal(await provider.isAuthorizedSalesMember("corp-a", "member-a", reply({})), false);
+  await assert.rejects(provider.isAuthorizedSalesMember("corp-a", "member-a", reply({ errcode: 48002, errmsg: "private" })), error => error.code === "WECOM_48002");
+});

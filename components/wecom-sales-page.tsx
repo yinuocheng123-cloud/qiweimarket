@@ -1,11 +1,11 @@
-import { requireApplicationIdentity } from "@/lib/auth-mode";
+import { requireWorkspacePageIdentity } from "@/lib/auth/workspace-page-identity";
 import { WecomSalesWorkspace } from "./wecom-sales-workspace";
 import type { SalesTab } from "@/lib/sales/conversation";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 export type SalesPageQuery = Promise<{ customerId?: string; businessPackId?: string; context?: string }>;
 export async function WecomSalesPage({ tab, searchParams }: { tab: SalesTab; searchParams?: SalesPageQuery }) {
-  const identity = await requireApplicationIdentity();
+  const identity = await requireWorkspacePageIdentity(`/wecom-sidebar/${tab === "followup" ? "action-log" : tab}`);
   const query = await searchParams;
   let initialCustomer: { id: string; name: string } | undefined;
   if (query?.context !== "unavailable" && (query?.customerId || query?.businessPackId)) {

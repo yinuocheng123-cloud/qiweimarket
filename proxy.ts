@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/session";
+import { logWecomOAuth } from "@/lib/wecom/oauth-observability";
 
 const EXACT_PUBLIC_PATHS = new Set([
   "/api/integrations/content-supply/v1/assets", // Dedicated server signature authentication; never session auth.
@@ -31,6 +32,11 @@ function testModeAvailable() {
   return process.env.NODE_ENV !== "production" && ["test", "disabled"].includes(process.env.AUTH_MODE ?? "");
 }
 
+function isWecomClient(request: NextRequest) {
+  const userAgent = request.headers.get("user-agent") || "";
+  return /\bwxwork\b/i.test(userAgent);
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/_next/") || pathname === "/favicon.ico" || EXACT_PUBLIC_PATHS.has(pathname)) {
@@ -41,9 +47,30 @@ export async function proxy(request: NextRequest) {
     return noStore(NextResponse.json({ error: "Authentication configuration is unavailable" }, { status: 503 }));
   }
   const session = await verifyMarketClawSession(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value);
-  if (session) return noStore(NextResponse.next());
+  if (session) {
+    if (pathname === "/wecom-sidebar/reply" && request.nextUrl.searchParams.get("wecomOauth") === "1") {
+      logWecomOAuth("SESSION_COOKIE_RETURNED", { subjectEnterprise: session.subject === "enterprise" });
+      logWecomOAuth("SMART_REPLY_SESSION_ACCEPTED", { subjectEnterprise: session.subject === "enterprise" });
+    }
+    return noStore(NextResponse.next());
+  }
   if (pathname.startsWith("/api/")) {
     return noStore(NextResponse.json({ error: "Authentication required" }, { status: 401 }));
+  }
+  if (pathname === "/wecom-sidebar/reply" && request.nextUrl.searchParams.get("wecomOauth") === "1") {
+    logWecomOAuth("SESSION_COOKIE_MISSING", { cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value) });
+    const status = request.nextUrl.clone();
+    status.pathname = "/wecom/status";
+    status.search = "";
+    status.searchParams.set("code", "SESSION_COOKIE_MISSING");
+    return noStore(NextResponse.redirect(status, 307));
+  }
+  if (pathname === "/wecom-sidebar/reply" && isWecomClient(request)) {
+    logWecomOAuth("SMART_REPLY_OAUTH_FALLBACK", { cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value) });
+    const entry = request.nextUrl.clone();
+    entry.pathname = "/wecom";
+    entry.search = "";
+    return noStore(NextResponse.redirect(entry, 307));
   }
   const login = request.nextUrl.clone();
   login.pathname = "/login";

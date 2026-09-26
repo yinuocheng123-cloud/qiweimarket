@@ -51,7 +51,10 @@ function sourceContracts() {
     assert.ok(source.includes(`<WecomSalesPage tab="${tab}" searchParams={searchParams}`));
   }
   const page = read("components/wecom-sales-page.tsx");
-  assert.match(page, /await requireApplicationIdentity\(\)/);
+  assert.match(page, /await requireWorkspacePageIdentity\(/);
+  const pageIdentity = fs.readFileSync(path.join(root, "lib/auth/workspace-page-identity.ts"), "utf8");
+  assert.match(pageIdentity, /await requireApplicationIdentity\(\)/);
+  assert.match(pageIdentity, /error instanceof AuthenticationRequiredError/);
   assert.match(page, /id: query\.businessPackId, enterpriseId: identity\.enterpriseId, enabled: true/);
   assert.match(page, /id: query\.customerId, enterpriseId: identity\.enterpriseId/);
   assert.match(page, /businessPack: \{ enabled: true \}/);

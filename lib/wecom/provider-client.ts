@@ -196,6 +196,15 @@ export function clearWecomProviderCaches() {
   pending.clear();
 }
 
+// Only enable automatic sales access for members explicitly returned by the
+// application's official customer-contact scope. An OAuth identity alone is not scope proof.
+export async function isAuthorizedSalesMember(corpId: string, userId: string, fetcher: Fetcher = fetch) {
+  const boundedFetch: Fetcher = (url, init) => fetcher(url, { ...init, signal: AbortSignal.timeout(10_000) });
+  const token = await getCorpAccessToken(corpId, boundedFetch);
+  const reply = await get(`/cgi-bin/externalcontact/get_follow_user_list?access_token=${encodeURIComponent(token)}`, boundedFetch);
+  return Array.isArray(reply.follow_user) && reply.follow_user.some(id => typeof id === "string" && id === userId);
+}
+
 // Read only the name and verify that this bound member follows the contact. Never return provider credentials.
 export async function getVerifiedExternalContact(corpId: string, memberId: string, externalId: string, fetcher: Fetcher = fetch) {
   const boundedFetch: Fetcher = (url, init) => fetcher(url, { ...init, signal: AbortSignal.timeout(10_000) });

@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      temporary_self_hosted:
+        description: Use the authorized one-time qiweimarket release runner
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +26,7 @@ env:
 jobs:
   build:
     name: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -32,8 +37,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Generate Prisma client
@@ -46,12 +51,12 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.0.0-rc11
+          MARKETCLAW_RELEASE_TAG: v1.1.4
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
     name: typecheck
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -62,8 +67,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Generate Prisma client
@@ -74,12 +79,14 @@ jobs:
         run: npx next typegen
       - name: Verify WeCom sales context and confirmation boundaries
         run: npm run test:wecom-sales-p0
+      - name: Verify accepted website identity routing
+        run: node --test scripts/identity-entry.test.js
       - name: Run TypeScript typecheck
         run: npx tsc --noEmit
 
   lint:
     name: lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -90,8 +97,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Run lint and scope guard
@@ -103,7 +110,7 @@ jobs:
 
   shared-host-release-chain:
     name: shared-host release chain
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - name: Checkout full history
@@ -115,12 +122,12 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        run: npm run test:rc8-shared-host
+        run: npm run test:rc8-shared-host -- --scope-version v1.1.4
       - name: Verify Prisma singleton, pool budget, and request fanout regression
         run: npm run test:prisma-connection-exhaustion
       - name: Verify scope guard regressions
@@ -132,7 +139,7 @@ jobs:
 
   prisma-validate:
     name: prisma validate
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -143,8 +150,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Validate Prisma schema
@@ -154,7 +161,7 @@ jobs:
 
   database-tenant-isolation:
     name: database tenant isolation
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     services:
       postgres:
@@ -164,7 +171,7 @@ jobs:
           POSTGRES_USER: marketclaw_ci
           POSTGRES_PASSWORD: marketclaw_ci
         ports:
-          - 5432:5432
+          - 127.0.0.1:5432:5432
         options: >-
           --health-cmd "pg_isready -U marketclaw_ci -d marketclaw_ci"
           --health-interval 10s
@@ -179,8 +186,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Validate and generate Prisma client
@@ -222,7 +229,7 @@ jobs:
 
   security-scan:
     name: security scan
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - name: Checkout full history
@@ -234,12 +241,13 @@ jobs:
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOME: ${{ github.workspace }}
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Audit production dependencies
@@ -247,7 +255,7 @@ jobs:
 
   fast-sales-acceptance:
     name: Fast Sales acceptance
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -258,8 +266,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Run Fast Sales offline acceptance
@@ -269,7 +277,7 @@ jobs:
 
   deep-contract-safety:
     name: Deep contract safety
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - name: Checkout
@@ -280,8 +288,8 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          package-manager-cache: true
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
         run: npm ci
       - name: Commercial readiness contracts

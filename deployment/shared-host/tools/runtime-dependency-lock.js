@@ -26,7 +26,17 @@ function walk(directory) {
   });
 }
 
+// Exact consumer declarations; neither these names nor their classifications grant approval.
+const deliveryInputs = Object.freeze({
+  MARKETCLAW_APPLICATION_AUTH_APPROVED: 'existing_application_auth_entry_exact_owner_approval_token',
+  MARKETCLAW_OWNER_ACCEPTANCE: 'fixed_artifact_real_owner_acceptance_required_before_execution',
+  MARKETCLAW_PRODUCTION_DEPLOY_APPROVED: 'exact_owner_deployment_approval_token_required_before_execution',
+  MARKETCLAW_PUBLIC_HOST: 'one_click_entry_requires_exact_market_zhengmu_cn_host',
+  MARKETCLAW_SCHEMA_ROLLBACK_VERIFIED: 'schema_compatible_application_rollback_evidence_required_before_execution',
+  MARKETCLAW_TARGET_ENVIRONMENT: 'one_click_entry_requires_explicit_production_target'
+});
 function classificationForEnvironment(name) {
+  if (Object.hasOwn(deliveryInputs, name)) return 'VERIFIED_PRODUCTION_FACT';
   if (name === "MARKETCLAW_DEPLOYMENT_PHASE") return "VERIFIED_PRODUCTION_FACT";
   if (/^(?:PATH|ProgramFiles|SYSTEMROOT|COMSPEC|MSYSTEM|NODE_PATH)$/.test(name)) return "VERIFIED_HOST_PREREQUISITE";
   if (name === "MARKETCLAW_WINDOW_STATE_ROOT") return "GENERATED_WITHIN_WINDOW";
@@ -47,6 +57,7 @@ function classificationForEnvironment(name) {
 }
 
 function verificationFor(classification, name) {
+  if (Object.hasOwn(deliveryInputs, name)) return deliveryInputs[name];
   if (name === "MARKETCLAW_FIXTURE_SOURCE") return "production_resolves_embedded_authority_path_and_rejects_caller_override";
   if (classification === "EMBEDDED_SEALED") return "archive_manifest_hash_and_package_contract";
   if (classification === "GENERATED_WITHIN_WINDOW") return "window_bound_generation_redaction_and_cleanup_contract";

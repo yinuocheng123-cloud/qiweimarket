@@ -66,8 +66,17 @@ async function loadIdentityByEmail(email: string, mode: AuthenticationMode, auth
     userEmail: user.email,
     role: user.role as ApplicationRole,
     enterpriseId: user.enterpriseId,
-    enterpriseName: user.enterprise.name
+    enterpriseName: user.enterprise.name,
+    identitySource: "enterprise" as const
   };
+}
+
+async function requiredSession() {
+  const mode = assertAuthenticationModeAllowed();
+  if (mode !== "required") throw new AuthenticationRequiredError();
+  const session = await verifyMarketClawSession((await cookies()).get(MARKETCLAW_SESSION_COOKIE)?.value);
+  if (!session) throw new AuthenticationRequiredError();
+  return { mode, session };
 }
 
 export async function requireApplicationIdentity() {
@@ -85,9 +94,7 @@ export async function requireApplicationIdentity() {
 }
 
 export async function requirePlatformAdminIdentity() {
-  const mode = assertAuthenticationModeAllowed();
-  if (mode !== "required") throw new AuthenticationRequiredError();
-  const session = await verifyMarketClawSession((await cookies()).get(MARKETCLAW_SESSION_COOKIE)?.value);
+  const { mode, session } = await requiredSession();
   if (!session || session.subject !== "platform") throw new AuthenticationRequiredError();
   const administrator = await prisma.platformAdmin.findUnique({
     where: { email: session.email },
@@ -99,12 +106,56 @@ export async function requirePlatformAdminIdentity() {
     platformAdminId: administrator.id,
     userName: administrator.name,
     userEmail: administrator.email,
-    role: "platform_admin" as const
+    role: "platform_admin" as const,
+    identitySource: "platform" as const
+  };
+}
+
+export async function requirePlatformImpersonationIdentity() {
+  const { mode, session } = await requiredSession();
+  if (session.subject !== "platform_impersonation"
+    || !session.impersonationId
+    || !session.enterpriseId
+    || !session.impersonationStartedAt) throw new AuthenticationRequiredError();
+  const administrator = await prisma.platformAdmin.findUnique({
+    where: { email: session.email },
+    select: { id: true, name: true, email: true, enabled: true }
+  });
+  if (!administrator?.enabled) throw new AuthenticationRequiredError();
+  const impersonation = await prisma.platformImpersonationSession.findFirst({
+    where: {
+      id: session.impersonationId,
+      platformAdminId: administrator.id,
+      enterpriseId: session.enterpriseId,
+      endedAt: null
+    },
+    include: { enterprise: { select: { id: true, name: true } } }
+  });
+  if (!impersonation || impersonation.startedAt.getTime() !== session.impersonationStartedAt) {
+    throw new AuthenticationRequiredError();
+  }
+  return {
+    mode,
+    userId: null,
+    userName: administrator.name,
+    userEmail: administrator.email,
+    role: "admin" as const,
+    enterpriseId: impersonation.enterprise.id,
+    enterpriseName: impersonation.enterprise.name,
+    identitySource: "platform_impersonation" as const,
+    platformAdminId: administrator.id,
+    impersonationId: impersonation.id,
+    impersonationStartedAt: impersonation.startedAt
   };
 }
 
 export async function requireAdminIdentity() {
-  const identity = await requireApplicationIdentity();
-  if (identity.role !== "admin") throw new AuthorizationRequiredError();
-  return identity;
+  try {
+    const identity = await requireApplicationIdentity();
+    if (identity.role !== "admin") throw new AuthorizationRequiredError();
+    return identity;
+  } catch (error) {
+    if (!(error instanceof AuthenticationRequiredError)) throw error;
+  }
+  return requirePlatformImpersonationIdentity();
 }

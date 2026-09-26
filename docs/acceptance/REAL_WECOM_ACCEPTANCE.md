@@ -57,3 +57,26 @@ READY_TO_EXECUTE=false（真实入口）；本地自动化=true
 - GitHub 额度恢复及完整 release-gate、安全扫描通过是后续发布事项，本地通过不能替代。
 - 本分支两项增量迁移只在隔离库验证；真实环境开通前核对迁移兼容、独立备份与恢复。没有本轮新增 schema 变更。
 - 回退开发应用到已验证提交时保留新增客户来源字段、草稿和新写入，不通过旧库覆盖数据。未来生产回滚必须保留已撤销会话状态，不能直接回到不支持撤销校验的旧版本。
+
+## 2026-09-23 独立真实企微测试入口：最小只读门禁
+
+Owner 已授权为 PR #58 建立隔离真实测试入口，取代此前“未授权环境建立”的状态；不授权切换生产、共享生产库或改变正式授权。检查的分支 HEAD 为 197f08670383950a0f7b48426a5c33424f3de98a。
+
+本轮通过既有严格 host-key SSH 只读核实：主机 ecs-197424，根盘可用 31G，MemAvailable 约 1274MB；market.zhengmu.cn 的 active upstream 仍为 127.0.0.1:3227，应用镜像 ID sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0，与现有 v1.1.4-rc3 记录一致，容器 healthy，公网 /api/health 返回 {"status":"ok"}。v1.1.2 的 3222 容器以及支持会话撤销的 3228 回滚容器均 healthy。未重新做业务验收，未将旧 v1.1.2 误认作当前公网版本。
+
+入口门禁仍未通过：已核实的 MarketClaw HTTPS vhost、OAuth/SDK origin 与当前应用入口属于生产。未核实可独立指定测试地址且不改变现有生产聊天入口的企微配置。一次浏览器连接检查返回 apps=[]、browsers=[]、nodeRepl.fetch request failed；没有重试连接、扫码或改配置。此结果不证明企业微信不支持独立入口，仅表示本次无法核实其安全配置及撤销路径。不得用直接替换现有应用主页绕过此项。
+
+PRODUCTION_IMPACT=NOT_PROVEN（拟建立入口的影响尚未证明；本轮实际操作只读）
+PRODUCTION_DATABASE_SHARED=false（本轮未建立测试库或连接生产库作为测试库）
+ROLLBACK_READY=NOT_VERIFIED_FOR_TEST_ENTRY（现有生产回滚容器健康不替代入口配置撤销验证）
+REAL_ACCEPTANCE_READY=false
+PRODUCTION_CHANGED=false
+
+未创建容器、域名、数据库或镜像，未复制凭据或授权记录；未停止容器、修改代理、切流、合并或发布 PR。下一步只需核实服务商后台对当前 Suite 的独立测试 URL/可信域和聊天入口配置及恢复方法；在此之前不安排手机 A→B→A。现有本地验收证据继续保留，不重复跑完整流程。
+
+
+### 独立交付分支本地演练已完成
+
+Draft PR #59 依赖 #58；本机固定应用 0404ffb 已在独立 Docker 项目 marketclaw-test-p0 / http://127.0.0.1:34447 通过登录、四页面和隔离部署恢复验收。该地址仅本机 HTTP，不是手机入口。生产和正式企微配置未改，真实授权未复制。真实入口条件仍未满足，REAL_ACCEPTANCE_READY=false；负责人不需要扫码。完整结果在同一 Master 最新段落和 20260923-isolated-delivery-results.json。
+
+最终本地应用已升级为 fbe7e719d35d71ce889c66af5a6883185f53b3c1，复验通过；上文0404ffb为中间制品。手机入口仍未建立。

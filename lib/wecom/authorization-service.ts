@@ -312,7 +312,11 @@ export async function refreshAuthorization(message: string) {
   if (!authorization) throw new Error("WECOM_REAUTHORIZATION_REQUIRED");
   if (authorization.authorizationStatus !== "active") throw new Error("WECOM_AUTHORIZATION_NOT_ACTIVE");
   const info = await getAuthInfo(corpId, decryptWecomCredential(authorization.permanentCodeCiphertext));
-  await prisma.wecomAuthorization.update({ where: { suiteId_corpId: { suiteId, corpId } }, data: { agentId: info.agentId, authorizationStatus: "active" } });
+  const refreshed = await prisma.wecomAuthorization.updateMany({
+    where: { suiteId, corpId, authorizationStatus: "active", cancelledAt: null, permanentCodeCiphertext: authorization.permanentCodeCiphertext },
+    data: { agentId: info.agentId }
+  });
+  if (refreshed.count !== 1) throw new Error("WECOM_AUTHORIZATION_NOT_ACTIVE");
   return "change_auth" as const;
 }
 
@@ -320,9 +324,17 @@ export async function cancelAuthorization(message: string) {
   const suiteId = assertSuite(message);
   const corpId = xmlValue(message, "AuthCorpId");
   if (!corpId) throw new Error("WECOM_CORP_MISSING");
-  await prisma.wecomAuthorization.updateMany({
-    where: { suiteId, corpId, authorizationStatus: { not: "cancelled" } },
-    data: { authorizationStatus: "cancelled", cancelledAt: new Date() }
+  await prisma.$transaction(async tx => {
+    const changed = await tx.wecomAuthorization.updateMany({
+      where: { suiteId, corpId, authorizationStatus: { not: "cancelled" } },
+      data: { authorizationStatus: "cancelled", cancelledAt: new Date() }
+    });
+    // Reuse the existing revocation field; duplicate cancellation must not revoke
+    // sessions created later by an independently permitted website login.
+    if (changed.count) await tx.user.updateMany({
+      where: { wecomBindings: { some: { suiteId, corpId } } },
+      data: { authVersion: { increment: 1 } }
+    });
   });
   clearWecomProviderCaches();
   return "cancel_auth" as const;

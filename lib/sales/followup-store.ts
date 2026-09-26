@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { confirmedText, emptyFollowupAnalysis, proposeFollowup, validateFollowupFields } from "@/lib/sales/conversation";
 import { SalesFlowError } from "@/lib/sales/api-error";
@@ -21,11 +22,23 @@ export async function stageFollowup(actor: Actor, customerId: string, sourceText
   }
   const sourceHash = createHash("sha256").update(source.replace(/\s+/g, " ")).digest("hex");
   // Do not revive ignored/confirmed suggestions when the same source is analyzed again.
-  const draft = await prisma.salesFollowupDraft.upsert({
-    where: { userId_customerId_sourceHash: { userId: actor.userId, customerId, sourceHash } },
-    update: {}, create: { enterpriseId: actor.enterpriseId, businessPackId: customer.businessPackId, customerId,
-      userId: actor.userId, sourceHash, sourceText: source, fieldsJson: JSON.stringify(fields) }
-  });
+  const key = { userId: actor.userId, customerId, sourceHash };
+  let draft;
+  try {
+    draft = await prisma.salesFollowupDraft.upsert({
+      where: { userId_customerId_sourceHash: key },
+      update: {}, create: { enterpriseId: actor.enterpriseId, businessPackId: customer.businessPackId, customerId,
+        userId: actor.userId, sourceHash, sourceText: source, fieldsJson: JSON.stringify(fields) }
+    });
+  } catch (error) {
+    // An empty-update upsert may race across processes. Only recover this exact
+    // deduplication conflict, without rewriting an ignored or confirmed winner.
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
+    const target = error.meta?.target;
+    if (!Array.isArray(target) || target.length !== 3 || !["userId", "customerId", "sourceHash"].every(field => target.includes(field))) throw error;
+    draft = await prisma.salesFollowupDraft.findFirst({ where: { ...key, enterpriseId: actor.enterpriseId, businessPackId: customer.businessPackId } });
+    if (!draft) throw error;
+  }
   return { id: draft.id, status: draft.status, fields: JSON.parse(draft.fieldsJson), createdAt: draft.createdAt };
 }
 
