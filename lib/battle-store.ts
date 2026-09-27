@@ -11,6 +11,7 @@ import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 import { availableArsenalWhere, rejectSuppliedSendRecord } from "@/lib/integration/arsenal-access";
 import { groundAnalysisWithKnowledge, retrieveKnowledgeSources, type KnowledgeStore } from "@/lib/knowledge/knowledge-mvp";
+import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
 
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
@@ -185,7 +186,7 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
     prisma.businessPack.findFirstOrThrow({ where: { id: businessPackId, enterpriseId, enabled: true } }),
     prisma.customer.findMany({ where: { enterpriseId }, orderBy: { name: "asc" } }),
-    prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, orderBy: { title: "asc" } }),
+    prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, include: { relatedStage: { select: { label: true } } }, orderBy: { title: "asc" } }),
     prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" } })
   ]);
   return {
@@ -202,6 +203,8 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
       recommendedScript: isCustomerSendableScript(item.script) ? item.script : "",
       url: arsenalResourceUrl(item.contentJson),
       stage: normalizeStage(item.category),
+      applicableStage: item.relatedStage?.label ?? "",
+      ...parseArsenalSolutionContent(item.contentJson),
       ...(item.sourceAssetId ? { sourceAssetId: item.sourceAssetId } : {})
     })),
     records: records.map(item => ({

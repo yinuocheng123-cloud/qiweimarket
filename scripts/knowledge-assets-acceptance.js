@@ -61,7 +61,7 @@ class MemoryStore {
   assert.match(upload, /256KB/);
   assert.match(home, /KnowledgeOverview/);
   assert.doesNotMatch(adminShell, /\["\/admin\/materials",\s*"销售资料"\]/);
-  assert.match(adminShell, /\["\/admin\/materials",\s*"销售配置"\]/);
+  assert.match(adminShell, /\["\/admin\/materials",\s*"企业经营配置"\]/);
   assert.match(route, /requireAdminIdentity\(\)/);
   assert.match(route, /enterpriseId:\s*identity\.enterpriseId/);
   assert.match(route, /lifecycle:\s*"deleted"/);

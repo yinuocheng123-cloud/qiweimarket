@@ -71,7 +71,7 @@ async function main() {
   if (process.argv.includes("--admin-only")) {
     await page.goto(base + "/login?redirect=/admin"); await page.getByLabel("邮箱", { exact: true }).fill(users["a-admin"].email); await page.getByLabel("密码", { exact: true }).fill(password);
     await page.getByRole("button", { name: "登录", exact: true }).click(); await page.getByRole("heading", { name: "企业概览", exact: true }).waitFor();
-    for (const [url, label] of [["/admin", "企业概览"], ["/admin/members", "企业成员"], ["/admin/knowledge", "企业知识库"], ["/admin/materials", "销售配置"]]) {
+    for (const [url, label] of [["/admin", "企业概览"], ["/admin/members", "企业成员"], ["/admin/knowledge", "企业知识库"], ["/admin/materials", "企业经营配置"]]) {
       if (new URL(page.url()).pathname !== url) await page.goto(base + url);
       await page.getByRole("heading", { name: label, exact: true }).waitFor(); await page.getByText("本地验收企业A", { exact: true }).first().waitFor();
     }
@@ -109,7 +109,7 @@ async function main() {
     await page.goto(base + "/wecom-sidebar/customer-sandbox?customerId=" + customers[0].id); await page.getByText("当前客户：测试客户1", { exact: true }).waitFor(); pass("legacy deep link retains own customer and rejects foreign IDs");
     await page.goto(base + "/login?redirect=/admin"); await page.getByLabel("邮箱", { exact: true }).fill(users["a-admin"].email); await page.getByLabel("密码", { exact: true }).fill(password); await Promise.all([page.waitForURL("**/admin"), page.getByRole("button", { name: "登录", exact: true }).click()]);
     await page.getByRole("heading", { name: "企业概览", exact: true }).waitFor();
-    for (const [url, label] of [["/admin", "企业概览"], ["/admin/members", "企业成员"], ["/admin/knowledge", "企业知识库"], ["/admin/materials", "销售配置"]]) {
+    for (const [url, label] of [["/admin", "企业概览"], ["/admin/members", "企业成员"], ["/admin/knowledge", "企业知识库"], ["/admin/materials", "企业经营配置"]]) {
       if (new URL(page.url()).pathname !== url) await page.goto(base + url); await page.getByRole("heading", { name: label, exact: true }).waitFor(); assert.ok((await page.locator("body").innerText()).includes("本地验收企业A"));
     }
     pass("existing admin four pages and enterprise identity remain usable");

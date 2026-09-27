@@ -422,6 +422,11 @@ export type ArsenalItem = {
   recommendedScript: string;
   url: string;
   stage: CustomerStage;
+  applicableStage?: string;
+  audience?: string;
+  useScenario?: string;
+  nextAction?: string;
+  knowledgeReference?: string;
 };
 
 export type BusinessPackSummary = { id: string; name: string; enabled: boolean };

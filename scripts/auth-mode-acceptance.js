@@ -157,7 +157,7 @@ function assertSourceGuards() {
   assert.match(memberPage, /新增成员/, "administrator member page must support member creation");
   assert.match(adminPage, /<h2>企业成员<\/h2>/);
   assert.match(adminPage, /<h2>AI 服务<\/h2>/);
-  assert.match(materialPage, /title="销售配置"/);
+  assert.match(materialPage, /title="企业经营配置"/);
   assert.match(adminShell, /response.status === 403/);
   assert.match(adminShell, /请使用企业管理员账号访问管理后台/);
 }

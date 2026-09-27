@@ -17,6 +17,9 @@ model Enterprise {
   phrases       ReplyPhrase[]
   stages        StageOption[]
   actions       ActionOption[]
+  customerCategories CustomerCategory[]
+  customerTags CustomerTag[]
+  salesRules SalesRule[]
   businessPacks BusinessPack[]
   projects      Project[]
   contentDeliveries ContentSupplyDelivery[]
@@ -333,16 +336,19 @@ model ArsenalItem {
   sourceState String?
   reviewedBy String?
   reviewedAt DateTime?
+  relatedStageId String?
   contentDeliveries ContentSupplyDelivery[]
   contentAudits ContentSupplyAudit[]
   sourceReviewer User? @relation("SourceAssetReviewer", fields: [reviewedBy, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
   enterprise     Enterprise   @relation(fields: [enterpriseId], references: [id])
   businessPack   BusinessPack @relation(fields: [businessPackId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  relatedStage   StageOption?  @relation("ArsenalRelatedStage", fields: [relatedStageId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([businessPackId, enterpriseId])
   @@unique([id, enterpriseId, businessPackId])
   @@unique([id, enterpriseId])
   @@unique([enterpriseId, sourceTenantId, sourceAssetId, sourceVersion])
+  @@index([enterpriseId, relatedStageId])
 }
 
 // Transport history for existing Arsenal items, never a parallel content library.
@@ -421,10 +427,62 @@ model StageOption {
   enterpriseId String
   value        String
   label        String
+  description  String     @default("")
+  goal         String     @default("")
+  recommendedActions String @default("")
+  aiRules      String     @default("")
+  sortOrder    Int        @default(0)
   enabled      Boolean    @default(true)
   enterprise   Enterprise @relation(fields: [enterpriseId], references: [id])
+  relatedArsenal ArsenalItem[] @relation("ArsenalRelatedStage")
 
   @@unique([enterpriseId, value])
+  @@unique([id, enterpriseId])
+  @@index([enterpriseId, sortOrder])
+}
+
+model CustomerCategory {
+  id           String     @id @default(cuid())
+  enterpriseId String
+  name         String
+  description  String     @default("")
+  focusPoints  String     @default("")
+  enabled      Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @default(now()) @updatedAt
+  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([enterpriseId, name])
+  @@index([enterpriseId, enabled])
+}
+
+model CustomerTag {
+  id           String     @id @default(cuid())
+  enterpriseId String
+  name         String
+  description  String     @default("")
+  enabled      Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @default(now()) @updatedAt
+  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([enterpriseId, name])
+  @@index([enterpriseId, enabled])
+}
+
+model SalesRule {
+  id           String     @id @default(cuid())
+  enterpriseId String
+  ruleType     String
+  content      String
+  priority     Int        @default(100)
+  enabled      Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @default(now()) @updatedAt
+  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([enterpriseId, ruleType, priority])
+  @@index([enterpriseId, enabled])
 }
 
 model ActionOption {

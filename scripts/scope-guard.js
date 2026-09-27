@@ -27,6 +27,12 @@ const declarationFiles = new Set([
 ]);
 const sharedHostNginxExceptionFiles = new Set([
   "docs/version-history/2026-09-21-v113-production-release.md",
+  "docs/version-history/2026-09-26-platform-enterprise-impersonation-v1.md",
+  "docs/version-history/2026-09-26-platform-wecom-toolbar-access-v1.md",
+  "docs/version-history/2026-09-26-wecom-smart-reply-oauth-v1.md",
+  "docs/version-history/2026-09-27-enterprise-ai-operations-v1.md",
+  "docs/version-history/2026-09-27-enterprise-operation-config-v1.md",
+  "docs/version-history/2026-09-27-enterprise-operation-config-v11-whole-wood-businesspack-v1.md",
   "docs/version-history/2026-09-24-identity-entry-routing.md",
   "docs/version-history/2026-09-24-four-function-release-closeout.md",
   "deployment/shared-host/scripts/nginx-application-auth.sh",

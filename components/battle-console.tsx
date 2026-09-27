@@ -188,6 +188,7 @@ function weaponScenario(item: ArsenalItem): ArsenalScenario {
 }
 
 function weaponUseCase(item: ArsenalItem) {
+  if (item.useScenario) return item.useScenario;
   if (item.sourceAssetId) return "按已批准事实与当前客户问题核对，不扩大能力或效果承诺。";
   const scenario = weaponScenario(item);
   if (scenario === "价格解释") return "客户质疑费用或投入时，用来拆清报价依据、范围和隐性工作量。";
@@ -223,6 +224,7 @@ function arsenalProblemKeywords(item: ArsenalItem) {
 }
 
 function arsenalUseMoment(item: ArsenalItem) {
+  if (item.useScenario) return item.useScenario;
   if (item.sourceAssetId) return "当前客户的问题与已批准事实匹配，并经人工核对授权时。";
   const scenario = weaponScenario(item);
   if (scenario === "价格解释") return "客户觉得价格高、想先知道费用或拿其他方案比价时。";
@@ -240,6 +242,7 @@ function arsenalProblemSolved(item: ArsenalItem) {
 }
 
 function arsenalHowToUse(item: ArsenalItem) {
+  if (item.recommendedScript.trim()) return item.recommendedScript;
   if (item.sourceAssetId) return "在来源资产区核对原事实、证据和授权，人工确认后复制；不会自动发送。";
   const scenario = weaponScenario(item);
   if (scenario === "成交工具") return "先让客户按清单补齐关键信息，再约定评估或报价节奏。";
@@ -588,7 +591,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       .filter(entry => arsenalScenario === "全部" || entry.scenario === arsenalScenario)
       .filter(entry => {
         if (!query) return true;
-        const searchable = `${entry.displayName} ${entry.item.title} ${entry.item.category} ${entry.item.description} ${entry.item.script} ${entry.scenario} ${entry.useCase} ${entry.useMoment} ${entry.problemSolved} ${entry.howToUse} ${entry.problemKeywords.join(" ")}`.toLowerCase();
+        const searchable = `${entry.displayName} ${entry.item.title} ${entry.item.category} ${entry.item.description} ${entry.item.script} ${entry.item.applicableStage || ""} ${entry.item.audience || ""} ${entry.item.useScenario || ""} ${entry.item.nextAction || ""} ${entry.item.knowledgeReference || ""} ${entry.scenario} ${entry.useCase} ${entry.useMoment} ${entry.problemSolved} ${entry.howToUse} ${entry.problemKeywords.join(" ")}`.toLowerCase();
         return searchable.includes(query);
       });
   }, [arsenalQuery, arsenalScenario, customer, state.arsenal]);
@@ -1150,9 +1153,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 {expanded ? <div className="weapon-detail">
                   <strong>这份资料怎么用</strong>
                   <p><b>这是什么：</b>{displayName}</p>
-                  <p><b>什么时候用：</b>{useMoment}</p>
-                  <p><b>解决客户什么问题：</b>{problemSolved}</p>
-                  <p><b>应该怎么用：</b>{howToUse}</p>
+                  <p><b>适用阶段：</b>{item.applicableStage || "不限定阶段"}</p>
+                  <p><b>适用客户：</b>{item.audience || "当前企业授权销售可用"}</p>
+                  <p><b>使用场景：</b>{useMoment}</p>
+                  <p><b>客户资料：</b>{problemSolved}</p>
+                  <p><b>配套讲解话术：</b>{howToUse}</p>
+                  <p><b>下一步动作：</b>{item.nextAction || "结合客户反馈确认下一步"}</p>
+                  {item.knowledgeReference ? <p><b>关联知识库内容：</b>{item.knowledgeReference}</p> : null}
                   <small>原始资料名：{item.title}</small>
                 </div> : null}
                 <div className="weapon-actions">

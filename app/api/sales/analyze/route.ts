@@ -9,6 +9,7 @@ import { salesError, SalesFlowError } from "@/lib/sales/api-error";
 import { availableArsenalWhere } from "@/lib/integration/arsenal-access";
 import { prisma } from "@/lib/prisma";
 import { runWithAiUsageContext } from "@/lib/ai/usage-ledger";
+import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
@@ -29,8 +30,10 @@ export async function POST(request: Request) {
     } catch { throw new SalesFlowError("AI_UNAVAILABLE", 503, "AI建议暂时无法生成，客户档案和跟进记录仍可使用"); }
     const materials = await prisma.arsenalItem.findMany({ where: { id: { in: analysis.recommendedArsenalIds },
       enterpriseId: actor.enterpriseId, businessPackId: customer.businessPackId, ...availableArsenalWhere() },
-      select: { id: true, title: true, category: true, description: true, script: true, sourceAssetId: true, contentJson: true } });
-    return NextResponse.json({ analysis, materials: materials.map(({ contentJson, script, ...item }) => ({ ...item,
+      select: { id: true, title: true, category: true, description: true, script: true, sourceAssetId: true, contentJson: true,
+        relatedStage: { select: { value: true, label: true } } } });
+    return NextResponse.json({ analysis, materials: materials.map(({ contentJson, script, relatedStage, ...item }) => ({ ...item,
+      ...parseArsenalSolutionContent(contentJson), applicableStage: relatedStage?.label ?? "", applicableStageCode: relatedStage?.value ?? "",
       // Imported assets retain their existing live authorization + human-copy workflow.
       script: !item.sourceAssetId && isCustomerSendableScript(script) ? script : "", url: item.sourceAssetId ? "" : arsenalResourceUrl(contentJson)
     })), warning: knowledgeUnavailable ? "KNOWLEDGE_UNAVAILABLE" : null }, { headers: { "Cache-Control": "no-store" } });

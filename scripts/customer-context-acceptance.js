@@ -81,7 +81,7 @@ function sourceContracts() {
   assert.match(adminRoute, /requireAdminIdentity/);
   assert.match(adminPage, /<h2>企业成员<\/h2>/);
   assert.match(adminPage, /<h2>AI 服务<\/h2>/);
-  assert.match(read("app/admin/materials/page.tsx"), /title="销售配置"/);
+  assert.match(read("app/admin/materials/page.tsx"), /title="企业经营配置"/);
   assert.doesNotMatch(adminPage, /TEST_ONLY=true|example\.invalid|Provider：|Runtime：|试点基础配置/);
   assert.doesNotMatch(loginPage, /result\?\.role === "admin" \? "\/admin"/);
   assert.match(wecomAdapter, /不会读取聊天原文/);
