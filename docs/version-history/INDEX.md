@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-09-29 | TODAY_BATTLE_V130 | PRODUCTION_RELEASED_ACCEPTED | v1.3.0 已上线；经明确授权移除正式站点根路径旧 sandbox 302，Workspace/今日作战与既定生产回归全部通过；migration 23/23、AI 批扫 0、v1.2.9 N-1 健康 | [原始记录](2026-09-29-today-battle-v130.md) |
 | 2026-09-28 | CUSTOMER_ADVICE_ACTION_CYCLE_V129 | PRODUCTION_RELEASED_ACCEPTED | v1.2.9 已上线；建议采用、下一步/计划时间/武器关联、执行结果、BattleRecord、最新上下文下一轮与过期建议退出当前态全部通过；无 migration，AI 调用 2 且无循环，v1.2.8 N-1 健康 | [原始记录](2026-09-28-customer-advice-action-cycle-v129.md) |
 | 2026-09-28 | CUSTOMER_AI_ACTIVE_ADVICE_V128 | PRODUCTION_RELEASED_ACCEPTED | v1.2.8 已上线；八字段主动建议、单次受控 AI 表达、规则回退、2—3 个租户武器、无调用循环及完整生产回归通过；无 migration，v1.2.7 N-1 健康 | [原始记录](2026-09-28-customer-ai-active-advice-v128.md) |
 | 2026-09-28 | WEAPON_LIBRARY_SCENARIO_V127 | PRODUCTION_RELEASED_ACCEPTED | v1.2.7 已切换生产并稳定运行；8 场景、3—5 条可解释推荐与正式 20 武器直接使用契约通过；无 migration、AI 调用 0、v1.2.6 N-1 健康 | [原始记录](2026-09-28-weapon-library-scenario-v127.md) |

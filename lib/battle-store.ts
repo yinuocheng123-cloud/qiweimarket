@@ -191,7 +191,7 @@ export function arsenalResourceUrl(contentJson: string) {
   }
 }
 
-async function readBattleState(enterpriseId: string, businessPackId: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
+async function readBattleState(enterpriseId: string, businessPackId: string, options: { enterpriseArsenal?: boolean; recordLimit?: number } = {}): Promise<BattleState> {
   const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records] = await Promise.all([
     prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
@@ -205,7 +205,7 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
       orderBy: { name: "asc" }
     }),
     prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, include: { relatedStage: { select: { label: true } } }, orderBy: { title: "asc" } }),
-    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" } })
+    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) })
   ]);
   return {
     enterprise: { id: enterprise.id, name: productionDisplayName(enterprise.name, "企业工作空间") },
@@ -241,7 +241,7 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
   };
 }
 
-export async function getBattleState(enterpriseId: string, requested?: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
+export async function getBattleState(enterpriseId: string, requested?: string, options: { enterpriseArsenal?: boolean; recordLimit?: number } = {}): Promise<BattleState> {
   return readBattleState(enterpriseId, await resolveBusinessPackId(enterpriseId, requested), options);
 }
 
@@ -679,7 +679,7 @@ export type ResolvedBattleContext = {
   failure: "invalid_customer" | "invalid_business_pack" | "customer_business_pack_mismatch" | null;
 };
 
-export async function resolveBattleContext(input: { enterpriseId: string; businessPackId?: string; customerId?: string; enterpriseArsenal?: boolean; autoSelectSingleCustomer?: boolean }): Promise<ResolvedBattleContext> {
+export async function resolveBattleContext(input: { enterpriseId: string; businessPackId?: string; customerId?: string; enterpriseArsenal?: boolean; autoSelectSingleCustomer?: boolean; recordLimit?: number }): Promise<ResolvedBattleContext> {
   const requestedCustomerId = input.customerId?.trim() || "";
   const requestedBusinessPackId = input.businessPackId?.trim() || "";
   const requestedBusinessPack = requestedBusinessPackId
@@ -705,7 +705,7 @@ export async function resolveBattleContext(input: { enterpriseId: string; busine
   const resolvedBusinessPackId = failure === "customer_business_pack_mismatch"
     ? requestedBusinessPack!.id
     : requestedCustomer?.businessPackId ?? requestedBusinessPack?.id ?? await resolveBusinessPackId(input.enterpriseId);
-  const state = await readBattleState(input.enterpriseId, resolvedBusinessPackId, { enterpriseArsenal: input.enterpriseArsenal });
+  const state = await readBattleState(input.enterpriseId, resolvedBusinessPackId, { enterpriseArsenal: input.enterpriseArsenal, recordLimit: input.recordLimit });
   const resolvedCustomerId = failure ? "" : requestedCustomer?.id ?? (input.autoSelectSingleCustomer !== false && state.customers.length === 1 ? state.customers[0].id : "");
   return {
     state,

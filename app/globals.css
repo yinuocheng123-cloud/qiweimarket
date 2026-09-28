@@ -918,6 +918,37 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 .operations-empty h2, .operations-empty p { margin: 0; }
 .operations-empty p { color: var(--muted); }
 
+/* v1.3.0: task-first daily battle list, with no score or dashboard chrome. */
+.today-battle { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.today-battle-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; padding: 20px 22px 16px; border-bottom: 1px solid var(--line); }
+.today-battle-heading small { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
+.today-battle-heading h2 { margin: 0; font-size: 22px; letter-spacing: -.025em; }
+.today-battle-summary { margin: 0; padding: 13px 22px; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 13px; }
+.today-battle-list { display: grid; }
+.today-battle-card { display: grid; gap: 15px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+.today-battle-card:last-child { border-bottom: 0; }
+.today-battle-card > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.today-battle-card > header > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.today-battle-card > header strong { font-size: 17px; }
+.today-battle-card > header span { padding: 3px 8px; color: var(--muted); background: var(--paper); border-radius: 999px; font-size: 11px; }
+.today-battle-card > header em { flex: 0 0 auto; padding: 4px 9px; color: #73511c; background: #fff5dc; border-radius: 999px; font-size: 12px; font-style: normal; font-weight: 700; }
+.today-battle-card[data-priority="立即处理"] > header em { color: #913d31; background: #fff0ed; }
+.today-battle-card[data-priority="建议关注"] > header em { color: #4c5d55; background: #eef4f0; }
+.today-battle-card dl { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 24px; margin: 0; }
+.today-battle-card dl > div { min-width: 0; }
+.today-battle-card dt { margin-bottom: 4px; color: var(--muted); font-size: 11px; }
+.today-battle-card dd { margin: 0; line-height: 1.6; }
+.today-battle-card .today-battle-reason dd { color: var(--brand-2); font-weight: 700; }
+.today-battle-card .today-battle-action { grid-column: 1 / -1; padding: 11px 13px; background: var(--soft); border-radius: 8px; }
+.today-battle-card > footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.today-battle-card > footer > span { color: var(--muted); font-size: 12px; }
+.today-battle-card > footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.today-battle-card > footer a { min-height: 38px; text-decoration: none; }
+.today-battle-empty { padding: 20px 22px; border-bottom: 1px solid var(--line); }
+.today-battle-empty strong { font-size: 17px; }
+.today-battle-empty p { margin: 7px 0 0; color: var(--muted); }
+.today-battle-status { margin: 0; padding: 11px 22px; color: var(--muted); border-top: 1px solid var(--line); font-size: 12px; }
+
 @media (max-width: 900px) {
   .customer-entry-shell .customer-entry-main { padding-top: 20px; }
   .operations-customer-row { grid-template-columns: minmax(140px,.8fr) minmax(220px,1.2fr) minmax(120px,.55fr); }
@@ -934,6 +965,15 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
   .operations-customer-row > button { grid-column: 2; grid-row: 3; width: auto; }
   .operations-secondary-grid { grid-template-columns: minmax(0,1fr); gap: 18px; }
   .operations-activity, .operations-shortcuts { padding: 18px 16px; }
+  .today-battle-heading { align-items: stretch; flex-direction: column; padding: 18px 16px 14px; }
+  .today-battle-heading button { width: 100%; }
+  .today-battle-summary, .today-battle-empty, .today-battle-status { padding-inline: 16px; }
+  .today-battle-card { padding: 18px 16px; }
+  .today-battle-card dl { grid-template-columns: minmax(0,1fr); }
+  .today-battle-card .today-battle-action { grid-column: auto; }
+  .today-battle-card > footer { align-items: stretch; flex-direction: column; }
+  .today-battle-card > footer > div { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .today-battle-card > footer a { justify-content: center; text-align: center; }
 }
 @media (max-width: 430px) {
   .operations-overview-header h1 { font-size: 27px; }

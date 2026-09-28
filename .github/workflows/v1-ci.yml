@@ -280,6 +280,8 @@ jobs:
         run: npm run test:customer-ai-advice
       - name: Run customer advice action cycle acceptance
         run: npm run test:customer-advice-cycle
+      - name: Run today battle acceptance
+        run: npm run test:today-battle
       - name: Run RC5 fresh holdout acceptance
         run: npm run test:rc5-fresh-holdout
 

@@ -8,6 +8,7 @@ import { ContentSupplyArsenal } from "@/components/content-supply-arsenal";
 import { CustomerProfileCard } from "@/components/customer-operations/customer-profile-card";
 import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
 import { WorkbenchOperationsOverview } from "@/components/workbench-operations-overview";
+import type { TodayBattleResult } from "@/lib/today-battle";
 
 const stageLabels: Record<Customer["stage"], string> = {
   new: "初步了解",
@@ -495,7 +496,7 @@ function sandboxDraftFor(customer: Customer | undefined): SandboxDraft {
   };
 }
 
-export function BattleConsole({ initialState, initialModule = "advisor", channel = "web", advisorFocus = false, arsenalFocus = false, customerSandboxFocus = false, actionLogFocus = false, initialCustomerId = null, contextFailure = null, autoSelectSingleCustomer = true }: { initialState: BattleState; initialModule?: string; channel?: "web" | "wecom"; advisorFocus?: boolean; arsenalFocus?: boolean; customerSandboxFocus?: boolean; actionLogFocus?: boolean; initialCustomerId?: string | null; contextFailure?: ContextFailure; autoSelectSingleCustomer?: boolean }) {
+export function BattleConsole({ initialState, initialModule = "advisor", channel = "web", advisorFocus = false, arsenalFocus = false, customerSandboxFocus = false, actionLogFocus = false, initialCustomerId = null, contextFailure = null, autoSelectSingleCustomer = true, initialTodayBattle = null }: { initialState: BattleState; initialModule?: string; channel?: "web" | "wecom"; advisorFocus?: boolean; arsenalFocus?: boolean; customerSandboxFocus?: boolean; actionLogFocus?: boolean; initialCustomerId?: string | null; contextFailure?: ContextFailure; autoSelectSingleCustomer?: boolean; initialTodayBattle?: TodayBattleResult | null }) {
   const router = useRouter();
   const [clientReady, setClientReady] = useState(false);
   useEffect(() => setClientReady(true), []);
@@ -1003,7 +1004,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
       {renderCustomerContextNav(false, false)}
       <section className="customer-entry-main">
-        <WorkbenchOperationsOverview enterpriseName={state.enterprise.name} businessPackId={packId} customers={state.customers} records={state.records} onSelectCustomer={selectCustomer} />
+        <WorkbenchOperationsOverview enterpriseName={state.enterprise.name} businessPackId={packId} customers={state.customers} records={state.records} todayBattle={initialTodayBattle ?? { generatedAt: new Date().toISOString(), customers: [], suggestions: [], aiCallCount: 0 }} />
       </section>
     </main>;
   }
