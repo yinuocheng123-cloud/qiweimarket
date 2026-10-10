@@ -100,7 +100,24 @@ const RESET_FILES = [
   'scripts/security-patch-contract.test.js',
   'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
 ].sort();
+const TOOLBAR_VERSION = 'v1.4.7';
+const TOOLBAR_BASELINE = '3792ea947e083a3b1722e5630903e81a89ffacda';
+const TOOLBAR_APPLICATION = '0a01922548323064f42223d622df15d08f81bf5f';
+const TOOLBAR_FILES = [
+  '.github/workflows/v1-release-gate.yml',
+  'app/admin/wecom-toolbar/page.tsx',
+  'components/admin/wecom-toolbar-configuration.tsx',
+  'docs/version-history/2026-10-10-wecom-toolbar-links-v147.md',
+  'docs/version-history/INDEX.md',
+  'lib/wecom-toolbar-configuration.ts',
+  'marketclaw_master.md',
+  'scripts/wecom-p0-release-scope.js',
+  'scripts/wecom-p0-release-scope.test.js',
+  'scripts/wecom-toolbar-configuration.browser.js',
+  'scripts/wecom-toolbar-configuration.test.js'
+].sort();
 function profileForVersion(version) {
+  if (version === TOOLBAR_VERSION) return { version, baseline: TOOLBAR_BASELINE, application: TOOLBAR_APPLICATION, files: TOOLBAR_FILES };
   if (version === RESET_VERSION) return { version, baseline: RESET_BASELINE, application: RESET_APPLICATION, files: RESET_FILES };
   if (version === VERSION) return { version, application: APPLICATION, files: FILES };
   if (version === FINAL_VERSION) return { version, application: FINAL_APPLICATION, files: FINAL_FILES };
@@ -129,4 +146,4 @@ function verifyCommittedCandidate(run, version) {
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
-module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, profileForVersion, assertScope, verifyCommittedCandidate };
+module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES, profileForVersion, assertScope, verifyCommittedCandidate };

@@ -13,8 +13,6 @@ type WecomConnectionStatus = {
   canConnect: boolean;
 };
 
-const featureNames = ["智能回复", "参谋部", "武器库", "跟进记录"];
-
 function connectionLabel(status: WecomConnectionStatus["connection"]) {
   if (status === "connected") return "已连接";
   if (status === "permission_incomplete") return "权限不完整";
@@ -22,9 +20,18 @@ function connectionLabel(status: WecomConnectionStatus["connection"]) {
   return "本地验收未连接";
 }
 
-export function WecomConnectionOverview({ status }: { status: WecomConnectionStatus }) {
+export function WecomConnectionOverview({ status, items }: { status: WecomConnectionStatus; items: WecomToolbarConfigurationItem[] }) {
+  const [notice, setNotice] = useState("");
   const local = status.connection === "local_not_connected";
   const connected = status.connection === "connected";
+  async function copyUrl(item: WecomToolbarConfigurationItem) {
+    try {
+      await writeClipboard(item.url);
+      setNotice("复制成功");
+    } catch {
+      setNotice("复制失败，请手动选择文字复制。");
+    }
+  }
   return <>
     {local ? <section className="admin-card admin-toolbar-note" aria-label="内部验收环境状态"><strong>当前为内部验收环境，未连接真实企业微信。</strong><p>正式企业完成企业微信授权后，连接状态和功能入口将自动同步。</p></section> : null}
     <section className="admin-toolbar-status" aria-label="企业微信连接状态">
@@ -35,9 +42,12 @@ export function WecomConnectionOverview({ status }: { status: WecomConnectionSta
       <div><span>权限状态</span><strong>{status.permissionStatus}</strong><small>不展示 Secret、Token 或永久授权码</small></div>
       <div><span>最近授权或同步</span><strong>{status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString("zh-CN") : "暂无记录"}</strong><small>来自正式授权记录</small></div>
     </section>
-    <section className="admin-card" aria-labelledby="wecom-feature-title"><span className="admin-eyebrow">功能入口</span><h2 id="wecom-feature-title">客户经营功能</h2>
-      <div className="admin-toolbar-list" role="list">{featureNames.map(name => <div className="admin-toolbar-item" role="listitem" key={name}><strong>{name}</strong><span className="admin-badge">{connected ? "已启用" : "待授权"}</span></div>)}</div>
-    </section>
+    <section className="admin-card admin-toolbar-summary" aria-labelledby="wecom-feature-title"><div><span className="admin-eyebrow">功能入口</span><h2 id="wecom-feature-title">企业微信聊天工具栏</h2><p>复制对应链接，粘贴到企业微信聊天工具栏配置中。</p></div></section>
+    <div className="admin-toolbar-list" role="list">{items.map(item => <section className="admin-card admin-toolbar-item" role="listitem" key={item.path}>
+      <div className="admin-toolbar-item-heading"><div><span className="admin-badge">{connected ? "已启用" : "待授权"}</span><strong>{item.name}</strong></div></div>
+      <div className="admin-toolbar-field admin-toolbar-url-field"><span>正式链接</span><code>{item.url}</code><button type="button" aria-label={`复制${item.name}链接`} onClick={() => void copyUrl(item)}>复制链接</button></div>
+    </section>)}</div>
+    <p className="admin-copy-notice" role="status" aria-live="polite">{notice}</p>
     <section className="admin-card"><span className="admin-eyebrow">成员接入</span><h2>继续使用现有 OAuth 员工接入</h2><p>本轮只绑定企业身份，不按姓名或邮箱猜测员工，不修改已有管理员角色；全量通讯录和自定义角色同步不在本轮范围。</p></section>
     <section className="admin-card"><h2>连接已有企业</h2><ol><li>平台管理员先从平台总后台进入目标企业。</li><li>点击“连接企业微信”，由服务端锁定当前 tenant。</li><li>扫码授权后，系统只接受企微正式返回的 CorpID。</li></ol>{status.canConnect ? <a className="admin-button-link primary" href="/api/admin/wecom/connect">连接企业微信</a> : <p className="admin-muted">请由平台管理员进入本企业后发起连接；企业管理员可在本页查看结果。</p>}</section>
   </>;

@@ -12,9 +12,9 @@ test("builds the four approved toolbar URLs from the configured origin", async (
   assert.equal(currentAppOrigin({ APP_ORIGIN: "https://example.invalid/base", WECOM_APP_ORIGIN: "https://fallback.invalid" }), "https://example.invalid");
   assert.equal(currentAppOrigin({ WECOM_APP_ORIGIN: "https://fallback.invalid" }), "https://fallback.invalid");
   assert.deepEqual(buildWecomToolbarConfiguration("https://example.invalid/base"), [
-    { name: "智能回复", path: "/wecom", url: "https://example.invalid/wecom" },
-    { name: "参谋部", path: "/wecom-sidebar/advisor", url: "https://example.invalid/wecom-sidebar/advisor" },
-    { name: "武器库", path: "/wecom-sidebar/arsenal", url: "https://example.invalid/wecom-sidebar/arsenal" },
+    { name: "智能回复", path: "/wecom-sidebar/reply", url: "https://example.invalid/wecom-sidebar/reply" },
+    { name: "客户参谋", path: "/wecom-sidebar/advisor", url: "https://example.invalid/wecom-sidebar/advisor" },
+    { name: "销售武器", path: "/wecom-sidebar/arsenal", url: "https://example.invalid/wecom-sidebar/arsenal" },
     { name: "跟进记录", path: "/wecom-sidebar/action-log", url: "https://example.invalid/wecom-sidebar/action-log" }
   ]);
   assert.throws(() => currentAppOrigin({}), /APP_ORIGIN_MISSING/);
@@ -34,7 +34,7 @@ test("routes the smart reply toolbar entry through WeCom OAuth without an email 
   assert.doesNotMatch(wecomEntry + oauthStart + oauthCallback, /redirect\([^\n]*\/login/);
 });
 
-test("keeps platform helper while enterprise administrators see connection state", () => {
+test("keeps platform helper while enterprise administrators see connection state and exact copyable production links", () => {
   const component = fs.readFileSync(path.join(root, "components/admin/wecom-toolbar-configuration.tsx"), "utf8");
   const page = fs.readFileSync(path.join(root, "app/admin/wecom-toolbar/page.tsx"), "utf8");
   assert.match(component, /复制全部配置/);
@@ -42,9 +42,15 @@ test("keeps platform helper while enterprise administrators see connection state
   assert.match(component, /复制 URL/);
   assert.match(component, /MarketClaw 固有入口会保留/);
   assert.match(component, /当前为内部验收环境，未连接真实企业微信/);
-  assert.match(component, /企业授权后自动同步/);
+  assert.match(component, /企业微信授权后，连接状态和功能入口将自动同步/);
+  assert.match(component, /复制对应链接，粘贴到企业微信聊天工具栏配置中。/);
+  assert.match(component, /复制链接/);
+  assert.match(component, /setNotice\("复制成功"\)/);
+  assert.match(component, /writeClipboard\(item\.url\)/);
   assert.match(page, /wecomAuthorization\.findFirst/);
-  assert.doesNotMatch(page, /currentAppOrigin|buildWecomToolbarConfiguration|APP_ORIGIN/);
+  assert.match(page, /buildWecomToolbarConfiguration\("https:\/\/market\.zhengmu\.cn"\)/);
+  assert.match(page, /items=\{toolbarItems\}/);
+  assert.doesNotMatch(page, /currentAppOrigin|APP_ORIGIN/);
   assert.doesNotMatch(component + page, /qyapi|access_token|agent\/set|fetch\(/i);
 });
 
@@ -60,4 +66,17 @@ test("platform administrators receive only the static toolbar helper", () => {
   assert.match(platformHome, /PlatformShell/);
   assert.match(platformLayout, /requirePlatformAdminIdentity\(\)/);
   assert.doesNotMatch(platformPage, /\/api\/admin|useAdmin|requireAdminIdentity|requireApplicationIdentity|prisma|customer|knowledge|member/i);
+});
+
+test("documents the exact enterprise onboarding toolbar SOP", () => {
+  const sop = fs.readFileSync(path.join(root, "marketclaw_master.md"), "utf8");
+  for (const value of [
+    "智能回复 | `https://market.zhengmu.cn/wecom-sidebar/reply`",
+    "客户参谋 | `https://market.zhengmu.cn/wecom-sidebar/advisor`",
+    "销售武器 | `https://market.zhengmu.cn/wecom-sidebar/arsenal`",
+    "跟进记录 | `https://market.zhengmu.cn/wecom-sidebar/action-log`",
+    "进入对应应用的聊天工具栏配置",
+    "点击“复制链接”，确认页面提示“复制成功”"
+  ]) assert.match(sop, new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(sop, /不修改 MarketClaw OAuth、企业授权、成员绑定、租户隔离或页面权限/);
 });

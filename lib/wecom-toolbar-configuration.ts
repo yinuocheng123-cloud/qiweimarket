@@ -5,9 +5,9 @@ export type WecomToolbarConfigurationItem = {
 };
 
 const TOOLBAR_PAGES = [
-  { name: "智能回复", path: "/wecom" },
-  { name: "参谋部", path: "/wecom-sidebar/advisor" },
-  { name: "武器库", path: "/wecom-sidebar/arsenal" },
+  { name: "智能回复", path: "/wecom-sidebar/reply" },
+  { name: "客户参谋", path: "/wecom-sidebar/advisor" },
+  { name: "销售武器", path: "/wecom-sidebar/arsenal" },
   { name: "跟进记录", path: "/wecom-sidebar/action-log" }
 ] as const;
 
