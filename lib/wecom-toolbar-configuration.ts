@@ -1,15 +1,10 @@
+import { WECOM_OAUTH_ENTRIES, wecomOAuthEntryPath } from "@/lib/wecom/oauth-entry";
+
 export type WecomToolbarConfigurationItem = {
   name: string;
   path: string;
   url: string;
 };
-
-const TOOLBAR_PAGES = [
-  { name: "智能回复", path: "/wecom-sidebar/reply" },
-  { name: "客户参谋", path: "/wecom-sidebar/advisor" },
-  { name: "销售武器", path: "/wecom-sidebar/arsenal" },
-  { name: "跟进记录", path: "/wecom-sidebar/action-log" }
-] as const;
 
 export function normalizeAppOrigin(value: string) {
   const parsed = new URL(value.trim());
@@ -21,7 +16,10 @@ export function normalizeAppOrigin(value: string) {
 
 export function buildWecomToolbarConfiguration(appOrigin: string): WecomToolbarConfigurationItem[] {
   const origin = normalizeAppOrigin(appOrigin);
-  return TOOLBAR_PAGES.map(item => ({ ...item, url: new URL(item.path, origin).toString() }));
+  return WECOM_OAUTH_ENTRIES.map(item => {
+    const path = wecomOAuthEntryPath(item.target);
+    return { name: item.name, path, url: new URL(path, origin).toString() };
+  });
 }
 
 export function currentAppOrigin(environment: NodeJS.ProcessEnv = process.env) {

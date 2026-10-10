@@ -4,8 +4,9 @@ import { createMarketClawSession, MARKETCLAW_SESSION_COOKIE, MARKETCLAW_SESSION_
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
 import { getTrustedEmployeeIdentity } from "@/lib/wecom/provider-client";
 import { onboardAuthorizedSalesMember } from "@/lib/wecom/employee-onboarding";
-import { verifyWecomBrowserState, WECOM_OAUTH_STATE_COOKIE } from "@/lib/wecom/browser-state";
+import { verifiedWecomOAuthTarget, WECOM_OAUTH_STATE_COOKIE } from "@/lib/wecom/browser-state";
 import { logWecomOAuth, wecomOAuthCorrelation } from "@/lib/wecom/oauth-observability";
+import { wecomOAuthDestination } from "@/lib/wecom/oauth-entry";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,8 @@ export async function GET(request: NextRequest) {
   const cookieState = request.cookies.get(WECOM_OAUTH_STATE_COOKIE)?.value || "";
   const correlation = await wecomOAuthCorrelation(state);
   const stateMatches = Boolean(state && cookieState && state === cookieState);
-  const stateValid = stateMatches && verifyWecomBrowserState(state, "oauth");
+  const oauthTarget = stateMatches ? verifiedWecomOAuthTarget(state) : null;
+  const stateValid = Boolean(oauthTarget);
   logWecomOAuth("WECOM_OAUTH_CALLBACK_RECEIVED", {
     correlation,
     codePresent: Boolean(code),
@@ -71,11 +73,13 @@ export async function GET(request: NextRequest) {
     }
     const session = finalLogin.session;
     logWecomOAuth("MARKETCLAW_SESSION_CREATED", { correlation });
-    const response = NextResponse.redirect(`${appOrigin}/wecom-sidebar/reply?wecomOauth=1`, 302);
+    const destination = wecomOAuthDestination(oauthTarget!);
+    const response = NextResponse.redirect(`${appOrigin}${destination}?wecomOauth=1`, 302);
     response.cookies.set(MARKETCLAW_SESSION_COOKIE, session, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: MARKETCLAW_SESSION_MAX_AGE_SECONDS, path: "/" });
     response.cookies.delete(WECOM_OAUTH_STATE_COOKIE);
     logWecomOAuth("SESSION_COOKIE_ISSUED", { correlation, hostOnly: true, pathRoot: true, secure: process.env.NODE_ENV === "production", sameSiteLax: true });
-    logWecomOAuth("SMART_REPLY_REDIRECTED", { correlation, target: "/wecom-sidebar/reply" });
+    logWecomOAuth("WECOM_TOOLBAR_REDIRECTED", { correlation, target: destination });
+    if (oauthTarget === "reply") logWecomOAuth("SMART_REPLY_REDIRECTED", { correlation, target: destination });
     return response;
   } catch (error) {
     logWecomOAuth("WECOM_OAUTH_CALLBACK_FAILED", { correlation, errorType: error instanceof Error ? error.name : "UnknownError" });

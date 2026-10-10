@@ -10,7 +10,7 @@ const messages: Record<string, { title: string; detail: string }> = {
   INVALID_BINDING_STATE: { title: "企业连接请求无效", detail: "系统未执行绑定。请由平台管理员从目标企业重新发起连接。" },
   INVALID_OAUTH: { title: "登录请求已失效", detail: "请从企业微信重新打开 MarketClaw。" },
   UNAUTHORIZED_ENTERPRISE: { title: "企业尚未授权", detail: "请由企业管理员先完成 MarketClaw 授权。" },
-  UNBOUND_EMPLOYEE: { title: "员工尚未开通", detail: "请联系本企业 MarketClaw 管理员绑定员工账号。" },
+  UNBOUND_EMPLOYEE: { title: "员工尚未开通", detail: "当前企微员工尚未绑定到本企业，或不在应用可见的客户联系成员范围内。请联系本企业 MarketClaw 管理员完成成员绑定或开通权限。" },
   SESSION_COOKIE_MISSING: { title: "企业微信登录状态未保存", detail: "当前企业和成员已完成验证，但登录状态未能在企业微信中保存。请联系 MarketClaw 管理员处理。" },
   OAUTH_FAILED: { title: "企业微信登录失败", detail: "请重新打开应用；若持续失败，请联系 MarketClaw 管理员。" }
 };

@@ -5,10 +5,10 @@ assert.notEqual(process.env.NODE_ENV, "production", "WeCom toolbar browser accep
 
 const baseUrl = process.env.MARKETCLAW_BROWSER_BASE_URL || "http://127.0.0.1:3216";
 const expected = [
-  ["智能回复", "https://market.zhengmu.cn/wecom-sidebar/reply"],
-  ["客户参谋", "https://market.zhengmu.cn/wecom-sidebar/advisor"],
-  ["销售武器", "https://market.zhengmu.cn/wecom-sidebar/arsenal"],
-  ["跟进记录", "https://market.zhengmu.cn/wecom-sidebar/action-log"]
+  ["智能回复", "https://market.zhengmu.cn/wecom?target=reply"],
+  ["客户参谋", "https://market.zhengmu.cn/wecom?target=advisor"],
+  ["销售武器", "https://market.zhengmu.cn/wecom?target=arsenal"],
+  ["跟进记录", "https://market.zhengmu.cn/wecom?target=action-log"]
 ];
 
 async function waitForReactInteraction(locator) {

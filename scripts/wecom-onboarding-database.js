@@ -68,7 +68,8 @@ async function main() {
       $transaction: db.$transaction.bind(db)
     } },
     '@/lib/wecom/provider-client': { getTrustedEmployeeIdentity: async () => ({ corpId: 'a', userId: 'member' }) },
-    '@/lib/wecom/browser-state': { verifyWecomBrowserState: () => true, WECOM_OAUTH_STATE_COOKIE: 'synthetic-state' }
+    '@/lib/wecom/browser-state': { verifiedWecomOAuthTarget: () => 'reply', WECOM_OAUTH_STATE_COOKIE: 'synthetic-state' },
+    '@/lib/wecom/oauth-entry': { wecomOAuthDestination: () => '/wecom-sidebar/reply' }
   });
   const request = { nextUrl: new URL('https://isolated.example.invalid/api/wecom/oauth/callback?code=synthetic&state=synthetic'), cookies: { get: () => ({ value: 'synthetic' }) } };
   const login = await oauth.GET(request);

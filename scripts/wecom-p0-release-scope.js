@@ -116,7 +116,36 @@ const TOOLBAR_FILES = [
   'scripts/wecom-toolbar-configuration.browser.js',
   'scripts/wecom-toolbar-configuration.test.js'
 ].sort();
+const OAUTH_TOOLBAR_VERSION = 'v1.4.8';
+const OAUTH_TOOLBAR_BASELINE = '3792ea947e083a3b1722e5630903e81a89ffacda';
+const OAUTH_TOOLBAR_APPLICATION = '835d1b37d3624542b418bf64556988e9ee1d719f';
+const OAUTH_TOOLBAR_FILES = [
+  '.github/workflows/v1-release-gate.yml',
+  'app/admin/wecom-toolbar/page.tsx',
+  'app/api/wecom/oauth/callback/route.ts',
+  'app/api/wecom/oauth/start/route.ts',
+  'app/wecom/page.tsx',
+  'app/wecom/status/page.tsx',
+  'components/admin/wecom-toolbar-configuration.tsx',
+  'docs/version-history/2026-10-10-wecom-toolbar-links-v147.md',
+  'docs/version-history/2026-10-10-wecom-toolbar-oauth-v148.md',
+  'docs/version-history/INDEX.md',
+  'lib/wecom-toolbar-configuration.ts',
+  'lib/wecom/browser-state.ts',
+  'lib/wecom/oauth-entry.ts',
+  'marketclaw_master.md',
+  'proxy.ts',
+  'scripts/identity-entry.test.js',
+  'scripts/wecom-onboarding-database.js',
+  'scripts/wecom-p0-release-scope.js',
+  'scripts/wecom-p0-release-scope.test.js',
+  'scripts/wecom-real-entry-routing.test.js',
+  'scripts/wecom-third-party-acceptance.js',
+  'scripts/wecom-toolbar-configuration.browser.js',
+  'scripts/wecom-toolbar-configuration.test.js'
+].sort();
 function profileForVersion(version) {
+  if (version === OAUTH_TOOLBAR_VERSION) return { version, baseline: OAUTH_TOOLBAR_BASELINE, application: OAUTH_TOOLBAR_APPLICATION, files: OAUTH_TOOLBAR_FILES };
   if (version === TOOLBAR_VERSION) return { version, baseline: TOOLBAR_BASELINE, application: TOOLBAR_APPLICATION, files: TOOLBAR_FILES };
   if (version === RESET_VERSION) return { version, baseline: RESET_BASELINE, application: RESET_APPLICATION, files: RESET_FILES };
   if (version === VERSION) return { version, application: APPLICATION, files: FILES };
@@ -146,4 +175,4 @@ function verifyCommittedCandidate(run, version) {
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
-module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES, profileForVersion, assertScope, verifyCommittedCandidate };
+module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES, OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES, profileForVersion, assertScope, verifyCommittedCandidate };

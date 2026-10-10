@@ -19,6 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
+| 2026-10-10 | WECOM_TOOLBAR_OAUTH_V148 | LOCAL_BROWSER_BUILD_AND_OAUTH_CONTRACT_PASS_PENDING_IDENTITY_CORRECTION_GITHUB_AND_EXACT_RELEASE_APPROVAL | 四个企微工具栏入口统一走既有 OAuth 并签名回跳原功能；未绑定员工明确停住；生产同名空 tenant 错绑待单独授权纠正 | [原始记录](2026-10-10-wecom-toolbar-oauth-v148.md) |
 | 2026-10-10 | WECOM_TOOLBAR_LINKS_V147 | LOCAL_REAL_BROWSER_AND_BUILD_PASS_PENDING_GITHUB_AND_EXACT_RELEASE_APPROVAL | 企业管理员企微连接页固定四链接、逐项真实复制反馈及开通SOP；保持授权、CorpID、OAuth、租户隔离和权限不变 | [原始记录](2026-10-10-wecom-toolbar-links-v147.md) |
 | 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | V146_DEPLOYED_PENDING_OWNER_PRODUCTION_RESET_CLICK | v1.4.6 / 58db28a6已上线；三项安全补丁零漏洞、真实本地重置、完整GitHub门禁及生产健康/数据回读通过；保留v1.4.5回滚，待负责人反馈正式页面点击输入保存结果 | [原始记录](2026-10-10-account-password-management-v1.md) |
 | 2026-10-09 | WECOM_EXISTING_TENANT_BINDING_V1 | PRODUCTION_V143_PROGRAM_READY_PENDING_EXTERNAL_REVIEW_AND_REAL_SCAN | v1.4.3 已运行并完成制品、回滚、备份、29条知识、连接和企微程序路径核对；已有 tenant 绑定专项隔离验收通过，真实企微审核/扫码及正常企业账号业务浏览器收尾仍待完成 | [原始记录](2026-10-09-wecom-existing-tenant-binding-v1.md) |

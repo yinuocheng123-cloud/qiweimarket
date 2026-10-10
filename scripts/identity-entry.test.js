@@ -72,10 +72,16 @@ test('real identity functions and page boundary retain subject, enabled, role, a
     session={subject:'platform',email:'synthetic-platform@example.invalid'};await assert.rejects(workspace('/'),e=>e===error);await assert.rejects(platformLayout({children:null}),e=>e===error);
   }finally{if(saved===undefined)delete process.env.AUTH_MODE;else process.env.AUTH_MODE=saved;}
 });
-test('session architecture stays unchanged while enterprise lifecycle blocks inactive access',()=>{
-  for(const file of ['lib/auth/session.ts','proxy.ts']){
-    const original=execFileSync('git',['show',lifecycleBaseline+':'+file],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n');assert.equal(read(file).replace(/\r\n/g,'\n'),original);
-  }
+test('session architecture stays unchanged while enterprise lifecycle and WeCom OAuth entry checks remain enforced',()=>{
+  const originalSession=execFileSync('git',['show',lifecycleBaseline+':lib/auth/session.ts'],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n');
+  assert.equal(read('lib/auth/session.ts').replace(/\r\n/g,'\n'),originalSession);
+  const proxy=read('proxy.ts');
+  assert.match(proxy,/const wecomTarget = wecomOAuthTargetForDestination\(pathname\)/);
+  assert.match(proxy,/wecomTarget && isWecomClient\(request\)/);
+  assert.match(proxy,/entry\.searchParams\.set\("target", wecomTarget\)/);
+  assert.match(proxy,/wecomTarget && request\.nextUrl\.searchParams\.get\("wecomOauth"\) === "1"/);
+  assert.match(proxy,/const session = await verifyMarketClawSession/);
+  assert.match(proxy,/if \(session\)/);
   assert.match(read('app/api/auth/login/route.ts'),/identity\.platformAdministrators\.find/);
   assert.match(read('app/api/auth/login/route.ts'),/identity\.enterpriseMemberships\.find/);
   assert.match(read('app/api/auth/login/route.ts'),/if \(!validEnterpriseUser && !validPlatformAdministrator\)/);

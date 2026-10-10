@@ -32,7 +32,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: v1.4.7
+      GATE_RELEASE_TAG: v1.4.8
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -60,7 +60,7 @@ jobs:
       - run: npm run test:build-info
       - run: node --test scripts/wecom-p0-release-scope.test.js
       - run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
-      - run: node --test scripts/wecom-toolbar-configuration.test.js
+      - run: node --test scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js
       - run: node scripts/platform-reset-dialog-test.js
       - run: npm run test:account-password-management
       - run: npm run test:prisma-connection-exhaustion
