@@ -1,7 +1,7 @@
 # WECOM_TOOLBAR_OAUTH_V148
 
 - Date: 2026-10-10
-- Status: `LOCAL_BROWSER_BUILD_AND_OAUTH_CONTRACT_PASS_PENDING_IDENTITY_CORRECTION_GITHUB_AND_EXACT_RELEASE_APPROVAL`
+- Status: `PRODUCTION_V148_DEPLOYED_BINDINGS_REPAIRED_PENDING_MOBILE_ACCEPTANCE`
 - Production baseline: MarketClaw v1.4.6 / `58db28a6e1b8c4d8345df1473106d8a3c312f536`
 - Superseded candidate: v1.4.7 / `35282bf3f6c2c4a91e4f3e833a8a54680b387e87` was tagged and built but was not deployed.
 - Candidate version: `v1.4.8`
@@ -60,6 +60,34 @@ Make the four existing enterprise-WeCom toolbar entries complete the existing em
 - Production release requires a final immutable v1.4.8 commit, successful GitHub Release Gate and image build, and explicit approval naming that exact version or commit.
 - v1.4.6 remains the application rollback. No shared proxy, port, database service, other project or backup may be changed.
 - The identity correction must be separately auditable and reversible from the fresh pre-change backup. Failure of any exact invariant must stop before mutation.
+
+## Authorized deployment and binding repair preparation
+
+- Owner explicitly approved v1.4.8 / `d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31` and the exact CorpID/two-member repair. Release Gate `38043429612` and official immutable image run `38043970429` passed. No application source changed after the approved commit.
+- Fresh official `get_auth_info` identifies CorpID `wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w` as verified 原配精材. Both existing opaque employee IDs are explicitly in the MarketClaw application and customer-contact scopes; official member lookup returns active status for each. The literal `ChengDaoAo@ZhengMuZhiKu` lookup returns provider error 60111, so a human-to-opaque-ID mapping is not claimed before mobile OAuth acceptance.
+- The wrong source tenant has only one empty default BusinessPack, two users, one authorization and two bindings; every other tenant-scoped model count is zero. Formal Yuanpei has 29 knowledge sources and its existing accounts/business configuration remain protected.
+- Additional confirmed login cause: both provider-created User rows have null `identityId`. The existing required-mode identity loader rejects them even after OAuth creates a session. The authorized one-time repair preserves each provider UserID and local User ID/email, moves only those two memberships to the formal tenant, creates their missing UnifiedUser associations, invalidates prior sessions and gives both only `sales` role. No known password is installed or disclosed; a cryptographic random password hash is generated and the random input discarded. Existing formal accounts are unchanged.
+- `CHANGE_SCOPE` for maintenance only: `scripts/repair-v148-wecom-bindings.cjs`, its isolated database test, `docs/acceptance/v148-binding-readonly.cjs`, and this existing version record/SOP. This script is separate from the immutable v1.4.8 application and does not change its image or approved commit.
+- `DATABASE_CHANGE`: update one authorization tenant; delete/recreate exactly two employee-binding rows; update exactly their two User memberships; add exactly two UnifiedUser associations and one repair audit. No existing formal account, customer, knowledge, business record, other tenant or schema changes. Wrong empty tenant/default pack are retained.
+- Local synthetic PostgreSQL transaction acceptance: PASS for dry-run, full rollback rehearsal, injected failure rollback, source-asset denial, official-proof requirement, both real authentication-loader checks, sales/admin denial, protected-data digest and executable post-commit rollback. Rollback restores the source relation and original roles while retaining an incremented authVersion to revoke repair-period sessions. Temporary local database is stopped/removed after use.
+
+## Production result and recovery
+
+- `DEPLOY_STATUS=DEPLOYED_PENDING_REAL_MOBILE_ACCEPTANCE`; `VERSION=v1.4.8`; `COMMIT=d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31`; `HEALTH_STATUS=PASS`; `ROLLBACK_READY=YES_V146_AND_VERIFIED_DATA_RECOVERY`; `SCOPE_AUDIT=PASS_APPROVED_APPLICATION_AND_EXACT_TWO_MEMBER_REPAIR`; `REGRESSION_STATUS=PASS_EXISTING_LOCAL_AND_GITHUB_GATES_NEW_TRANSACTION_ROLLBACK_AND_PRODUCTION_ROUTE_PROBES`; `BLOCKER=OWNER_PHONE_OPERATION_RESULT_PENDING`.
+- Official manifest digest `sha256:c2a9bb1b8bdd7d5b888b04ec42510cb7a237bf5e4dc3bef7b51c06c062d1cece`; loaded/running image `sha256:854df49650453c88273e4cd40ee9816ec9cf8b84599796d13a6cb09d78fb4d06`; embedded build ID `d53fe841d88c`. Both archive SHA-256 and OCI revision/version match the approved immutable tag.
+- Existing stopped candidate project was reused on loopback 3255, then stopped after acceptance. Formal application remains the existing project on 3254, with `/opt/marketclaw/release-artifacts/v148-d53fe84/deployment/.active.env` and unchanged v145 Compose/Caddy files. Shared edge configuration and other projects were not changed. Formal app/proxy are healthy, app restarts zero; unrelated digital-store and shared PostgreSQL IDs/uptimes remained unchanged.
+- Full backup directory: `/opt/marketclaw/backups/v148-wecom-repair-d53fe84/`. Database SHA-256 `85cf280a8ca9c830cf5977c137c5dcce611b604aca0982f39d73ec2cc5ebc78a`. Database, project storage and deployment configurations were backed up. An isolated, networkless temporary PostgreSQL restored the complete archive with exit-on-error and returned 29 formal knowledge rows; the temporary container was removed. This is a real restore exercise, not only an archive listing.
+- Maintenance commit `1bfefa3180fc4272d0af41b97ddd319a039ea323`, PR #73; archive SHA-256 `4c0c381d961e82dc56f9f0ddf891091845a38d05e2a02e508b0b3e4964bc4599`. Production dry-run passed. Apply completed at approximately 18:20 Asia/Shanghai; independent readback confirms one active CorpID authorization and two valid sales memberships under the formal tenant, existing formal 2 accounts unchanged, 1 customer and 29 knowledge sources unchanged. Transaction-wide protected-row digests were identical.
+- Application rollback: use the preserved `/opt/marketclaw/release-artifacts/v146-58db28a/deployment/.active.env` with v145 `compose.yml` and `compose.network.yml`, `up -d --no-build --pull never --wait app caddy`. Data rollback: run the same immutable maintenance script in `rollback` mode with root-only `binding-before.json`; it restores the original scoped relationships, removes only its two newly created unified identities when restrictive foreign keys permit, and invalidates repair-period sessions. It never restores the whole live database automatically.
+- Transfer history: direct private-registry pull lacked credentials; direct signed artifact transfer was reset by the network. The completed local GitHub artifact was verified, compressed, transferred over SSH, decompressed and reverified against the official original archive checksum. No alternate or server-built application was used.
+- Maintenance apply first stopped before any row change because the unprivileged container could not write the root-only rollback directory. Its transaction rolled back. The same verified script then ran with container root and only the dedicated backup bind mount writable; directory permissions remained 0700/0600. No permission weakening or partial data write was accepted.
+- Production four-entry probes passed OAuth start, signed-target routing, old direct-link compatibility and ordinary-browser authentication boundaries. They used no employee code/session and do not prove mobile login. Mobile real OAuth and current-customer recognition remain explicitly `NOT_RUN` until actual user feedback and corresponding production observations.
+
+## Release asset inventory
+
+- N: v1.4.8 official image, archive and metadata. N-1: v1.4.6 image, archive and active configuration. Fresh full backup plus root-only binding snapshot must remain.
+- v1.4.5 historical image archive is about 758 MiB and v1.4.7 unused partial artifact about 435 MiB; these are retirement candidates only, with deletion authorization pending. The v145 deployment directory is still used by current production and must remain. Existing v1.4.4/v1.4.3/v1.4.0 recovery assets remain retained pending dependency/retention decisions. Image sizes share layers, so their displayed sizes must not be summed as reclaimable disk.
+- This task's stopped synthetic local PostgreSQL, local transfer gzip, server transfer gzip and failed 8.9 MB partial ZIP were removed after official archive verification. Official archives, metadata and unique acceptance records remain. No historical image, database, volume or backup was deleted as part of release closeout.
 
 ## Related Versions
 
