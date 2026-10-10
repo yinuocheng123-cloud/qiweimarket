@@ -134,6 +134,10 @@ async function main() {
           if (pageScenario === "platform") return { role: "platform_admin" };
           if (pageScenario === "platform-database-error") throw databaseError;
           throw new AuthenticationRequiredError();
+        },
+        async requirePlatformImpersonationIdentity() {
+          if (pageScenario === "delegated-admin") return { role: "admin", enterpriseId: "qa-tenant-a" };
+          throw new AuthenticationRequiredError();
         }
       },
       "next/navigation": { redirect(location) { throw new PageRedirect(location); } }
@@ -144,6 +148,8 @@ async function main() {
     await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === `/login?redirect=${encodeURIComponent(returnTo)}`);
     pageScenario = "platform";
     await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === "/platform");
+    pageScenario = "delegated-admin";
+    await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === "/admin");
     for (pageScenario of ["database-error", "platform-database-error"]) {
       await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error === databaseError);
     }

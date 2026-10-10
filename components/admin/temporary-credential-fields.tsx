@@ -9,7 +9,9 @@ export function TemporaryCredentialFields({
   onPasswordChange,
   confirmation,
   onConfirmationChange,
-  labelPrefix = ""
+  labelPrefix = "",
+  passwordLabel = "临时密码",
+  confirmationLabel = "确认临时密码"
 }: {
   mode: TemporaryCredentialMode;
   onModeChange: (mode: TemporaryCredentialMode) => void;
@@ -18,6 +20,8 @@ export function TemporaryCredentialFields({
   confirmation: string;
   onConfirmationChange: (value: string) => void;
   labelPrefix?: string;
+  passwordLabel?: string;
+  confirmationLabel?: string;
 }) {
   return <>
     <label>{labelPrefix}临时密码方式
@@ -27,8 +31,8 @@ export function TemporaryCredentialFields({
       </select>
     </label>
     {mode === "manual" ? <>
-      <label>{labelPrefix}临时密码<input type="password" autoComplete="new-password" required minLength={12} maxLength={512} value={password} onChange={event => onPasswordChange(event.target.value)} /></label>
-      <label>{labelPrefix}确认临时密码<input type="password" autoComplete="new-password" required minLength={12} maxLength={512} value={confirmation} onChange={event => onConfirmationChange(event.target.value)} /></label>
+      <label>{labelPrefix}{passwordLabel}<input type="password" autoComplete="new-password" required minLength={12} maxLength={512} value={password} onChange={event => onPasswordChange(event.target.value)} /></label>
+      <label>{labelPrefix}{confirmationLabel}<input type="password" autoComplete="new-password" required minLength={12} maxLength={512} value={confirmation} onChange={event => onConfirmationChange(event.target.value)} /></label>
     </> : null}
   </>;
 }

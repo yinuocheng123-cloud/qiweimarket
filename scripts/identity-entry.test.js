@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const production='4ba254ecbe096a169babfa2a049938f616c0b14d';
 const accepted='fbe7e719d35d71ce889c66af5a6883185f53b3c1';
-const lifecycleBaseline='339c36c9a913d59cc5a422061dad9b9600f8e3cd';
+const lifecycleBaseline='7dd942af7a26a8b92b8139750a0e0767169daa46';
 test('unmodified production and accepted candidate reproduce wrong platform return target in executable source',()=>{
   for(const revision of [production,accepted]){
     const source=execFileSync('git',['show',revision+':app/login/page.tsx'],{cwd:root,encoding:'utf8'});
@@ -50,18 +50,22 @@ test('real identity functions and page boundary retain subject, enabled, role, a
   const redirects=(promise,location)=>assert.rejects(promise,e=>e instanceof Redirect&&e.location===location);
   try{
     await redirects(workspace('/'),'/login?redirect=%2F');assert.equal(userReads+platformReads,0);
-    session={subject:'platform',email:'synthetic-platform@example.invalid'};platform={id:'p',name:'test',email:session.email,enabled:true};
+    session={subject:'platform',email:'synthetic-platform@example.invalid'};platform={id:'p',name:'test',email:session.email,enabled:true,identity:{id:'pi',enabled:true,authVersion:0,mustChangePassword:false}};
     await assert.rejects(auth.requireApplicationIdentity(),auth.AuthenticationRequiredError);assert.equal(userReads,0);
     await redirects(workspace('/'),'/platform');await redirects(workspace('/wecom-sidebar/customer-sandbox'),'/platform');assert.equal(userReads,0);
     assert.equal(await platformLayout({children:'platform-only'}),'platform-only');
     platform.enabled=false;await redirects(workspace('/'),'/login?redirect=%2F');await redirects(platformLayout({children:'hidden'}),'/login?redirect=%2Fplatform');
     session={subject:'enterprise',email:'synthetic-sales@example.invalid',authVersion:2};
-    user={id:'u',name:'test',email:session.email,role:'sales',enabled:true,authVersion:2,enterpriseId:'tenant-a',enterprise:{name:'A',enterpriseStatus:'active'}};
+    user={id:'u',name:'test',email:session.email,role:'sales',enabled:true,authVersion:2,enterpriseId:'tenant-a',enterprise:{name:'A',enterpriseStatus:'active'},identity:{id:'ui',enabled:true,get authVersion(){return user.authVersion;},mustChangePassword:false}};
     for(const role of ['admin','sales']){user.role=role;const result=await workspace('/');assert.equal(result.role,role);assert.equal(result.enterpriseId,'tenant-a');}
     await assert.rejects(auth.requirePlatformAdminIdentity(),auth.AuthenticationRequiredError);
     await assert.rejects(auth.requireAdminIdentity(),auth.AuthorizationRequiredError);
     for(const invalid of [{enabled:false},{authVersion:3},{role:'platform_admin'}]){
       const original={...user};Object.assign(user,invalid);await redirects(workspace('/wecom-sidebar/reply'),'/login?redirect=%2Fwecom-sidebar%2Freply');Object.assign(user,original);
+    }
+    for(const invalid of [{enabled:false},{mustChangePassword:true}]){
+      const original={enabled:user.identity.enabled,mustChangePassword:user.identity.mustChangePassword};Object.assign(user.identity,invalid);
+      await redirects(workspace('/'),'/login?redirect=%2F');Object.assign(user.identity,original);
     }
     user=null;await redirects(workspace('/'),'/login?redirect=%2F');
     error=new Error('database unavailable');await assert.rejects(workspace('/'),e=>e===error);
@@ -72,7 +76,9 @@ test('session architecture stays unchanged while enterprise lifecycle blocks ina
   for(const file of ['lib/auth/session.ts','proxy.ts']){
     const original=execFileSync('git',['show',lifecycleBaseline+':'+file],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n');assert.equal(read(file).replace(/\r\n/g,'\n'),original);
   }
-  assert.match(read('app/api/auth/login/route.ts'),/if \(user && platformAdministrator\)/);
+  assert.match(read('app/api/auth/login/route.ts'),/identity\.platformAdministrators\.find/);
+  assert.match(read('app/api/auth/login/route.ts'),/identity\.enterpriseMemberships\.find/);
+  assert.match(read('app/api/auth/login/route.ts'),/if \(!validEnterpriseUser && !validPlatformAdministrator\)/);
   assert.match(read('app/api/auth/login/route.ts'),/user\.enterprise\.enterpriseStatus === "active"/);
   assert.match(read('lib/auth-mode.ts'),/enterpriseIsUsable\(user\.enterprise\.enterpriseStatus\)/);
   assert.match(read('app/api/auth/login/route.ts'),/path: "\/"/);

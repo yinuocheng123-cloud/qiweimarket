@@ -32,6 +32,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
+      GATE_RELEASE_TAG: v1.4.6
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -57,7 +58,10 @@ jobs:
       - run: npm run lint
       - run: npm run test:scope-guard
       - run: npm run test:build-info
-      - run: npm run test:rc8-shared-host -- --scope-version v1.1.4
+      - run: node --test scripts/wecom-p0-release-scope.test.js
+      - run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
+      - run: node scripts/platform-reset-dialog-test.js
+      - run: npm run test:account-password-management
       - run: npm run test:prisma-connection-exhaustion
       - run: npm run test:rc8-shared-database
       - run: npx next typegen
@@ -82,10 +86,10 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
         env:
+          MARKETCLAW_RELEASE_TAG: ${{ env.GATE_RELEASE_TAG }}
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.1.4
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
-      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.1.4 --tag marketclaw-v1:${{ github.sha }} .
+      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG="$GATE_RELEASE_TAG" --tag marketclaw-v1:${{ github.sha }} .
       - name: Verify RC11 shared Compose auth and existing-database integration
         shell: bash
         env:
@@ -105,7 +109,7 @@ jobs:
           MARKETCLAW_ENV_FILE=$env_file
           MARKETCLAW_IMAGE=marketclaw-v1:${{ github.sha }}
           MARKETCLAW_CADDY_IMAGE=caddy:2.10.2-alpine
-          MARKETCLAW_RELEASE_ID=v1.1.4-gate
+          MARKETCLAW_RELEASE_ID=$GATE_RELEASE_TAG-gate
           MARKETCLAW_SHARED_DATABASE_NETWORK=$network
           MARKETCLAW_SHARED_STORAGE_VOLUME=$storage
           MARKETCLAW_CANDIDATE_PORT=$candidate_port
@@ -146,5 +150,5 @@ jobs:
           node -e 'require("node:fs").writeFileSync(process.argv[1],JSON.stringify({email:"rc8-admin@example.invalid",password:process.argv[2]}),{mode:0o600})' "$RUNNER_TEMP/rc8-login.json" "$password"
           test "$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -H 'content-type: application/json' --data-binary "@$RUNNER_TEMP/rc8-login.json" http://127.0.0.1:3210/api/auth/login)" = 200
           authenticated_build_info=$(curl -fsS -b "$cookies" http://127.0.0.1:3210/api/build-info)
-          grep -Fq '"releaseTag":"v1.1.4"' <<< "$authenticated_build_info"
+          grep -Fq "\"releaseTag\":\"$GATE_RELEASE_TAG\"" <<< "$authenticated_build_info"
           grep -Fq '"commit":"${{ github.sha }}"' <<< "$authenticated_build_info"

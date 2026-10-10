@@ -19,7 +19,7 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | PRODUCTION_V145_RUNNING_TENANT001_DELETED | v1.4.5保持；专用ORM事务已实际删除TENANT_001及两个专属测试账号，撤销1个活动代管会话并保留独立审计，回读无残留；正式原配2名成员/29条imported知识/1个客户不变；密码浏览器实操仍NOT_RUN | [原始记录](2026-10-10-account-password-management-v1.md) |
+| 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | V146_DEPLOYED_PENDING_OWNER_PRODUCTION_RESET_CLICK | v1.4.6 / 58db28a6已上线；三项安全补丁零漏洞、真实本地重置、完整GitHub门禁及生产健康/数据回读通过；保留v1.4.5回滚，待负责人反馈正式页面点击输入保存结果 | [原始记录](2026-10-10-account-password-management-v1.md) |
 | 2026-10-09 | WECOM_EXISTING_TENANT_BINDING_V1 | PRODUCTION_V143_PROGRAM_READY_PENDING_EXTERNAL_REVIEW_AND_REAL_SCAN | v1.4.3 已运行并完成制品、回滚、备份、29条知识、连接和企微程序路径核对；已有 tenant 绑定专项隔离验收通过，真实企微审核/扫码及正常企业账号业务浏览器收尾仍待完成 | [原始记录](2026-10-09-wecom-existing-tenant-binding-v1.md) |
 | 2026-10-08 | MARKETCLAW_V140_CANDIDATE_FREEZE_V1 | BLOCKED_TRUSTED_PRODUCTION_BACKUP_MISSING | 独立候选精确组合、四项测试漂移校准、真实 Ark Q1–Q8、三级回复、核心契约与 Secret 扫描通过；缺少 migration 24 后可信生产备份，24→26 与数据库/浏览器最终回归未执行 | [原始记录](2026-10-08-marketclaw-v140-candidate-freeze-v1.md) |
 | 2026-10-07 | YUANPEI_ARK_RUNTIME_THREE_LEVEL_DENSITY_V1 | PASS_ARK_AND_THREE_LEVEL_DENSITY_PENDING_OWNER_SIGNOFF | 原配精材 Ark 运行状态与三阶回复密度收口：管理员/销售权限边界准确、8题真实 Ark、默认标准档及三档密度通过；泄漏/编造/越权承诺0，生产/企微/其他租户不变 | [原始记录](2026-10-07-yuanpei-ark-runtime-three-level-density-v1.md) |

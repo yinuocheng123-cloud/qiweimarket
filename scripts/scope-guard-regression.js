@@ -118,3 +118,20 @@ function expectPass(label, root) {
 }
 
 console.log("scopeGuardRegression=PASS tracked=true staged=true indexBlob=true untrackedIgnored=true approvedNginxExactFile=true rogueNginxRejected=true docsProtected=true");
+
+for (const [label, relative, content, pass] of [
+  ["version narrative", "docs/version-history/test.md", "Production is healthy; no Nginx configuration changed.\n", true],
+  ["acceptance JSON narrative", "docs/acceptance/test.json", JSON.stringify({ scopeGuard: "historical nginx mention" }), true],
+  ["embedded document configuration", "docs/version-history/test.md", "```nginx\nserver { listen 80; }\n```\n", false],
+  ["configuration JSON", "docs/acceptance/test.json", JSON.stringify({ nginxConfig: "nginx" }), false],
+  ["other prohibitions in version prose", "docs/version-history/test.md", "introduce redis\n", false],
+  ["configuration without product keyword", "deployment/another-site/site.conf", "server { listen 80; }\n", false],
+  ["upstream include", "deployment/another-site/active.inc", "upstream live { server 127.0.0.1:9999; }\n", false],
+  ["configuration inside docs", "docs/acceptance/nginx.conf", "server { listen 80; }\n", false]
+]) {
+  const root = repository();
+  write(root, relative, content);
+  git(root, "add", relative);
+  (pass ? expectPass : expectFailure)(label, root);
+}
+console.log("scopeGuardNarrativeRegression=PASS proseOnly=true actualConfigurationsProtected=true otherScopeRulesPreserved=true");

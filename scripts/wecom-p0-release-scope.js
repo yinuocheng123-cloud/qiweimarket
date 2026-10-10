@@ -75,31 +75,58 @@ const FINAL_IDENTITY_FILES = [
   'docs/version-history/2026-09-24-four-function-release-closeout.md'
 ];
 const FINAL_FILES = [...FILES, ...FINAL_IDENTITY_FILES].sort();
+// This patch is compared to the actual production release, not the historical P0.
+// Runtime is frozen at the commit that passed independent real-browser acceptance.
+const RESET_VERSION = 'v1.4.6';
+const RESET_BASELINE = '7dd942af7a26a8b92b8139750a0e0767169daa46';
+const RESET_APPLICATION = '18688303d4278ae5fa225ded2eb39794ef50f584';
+const RESET_FILES = [
+  'package.json', 'package-lock.json',
+  '.github/workflows/v1-release-gate.yml',
+  'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
+  'deployment/shared-host/tools/runtime-dependency-lock.js',
+  'app/admin/admin.css', 'app/platform/accounts/page.tsx',
+  'components/admin/temporary-credential-fields.tsx',
+  'docs/acceptance/20261010-platform-reset-dialog-browser.json',
+  'docs/acceptance/20261010-platform-reset-dialog-success.png',
+  'docs/version-history/2026-10-10-account-password-management-v1.md',
+  'docs/version-history/INDEX.md',
+  'scripts/pilot-multi-user-acceptance.js',
+  'scripts/identity-entry.test.js',
+  'scripts/customer-context-acceptance.js',
+  'scripts/rc11-api-state-tenant-contract-acceptance.js',
+  'scripts/platform-reset-dialog-browser.js', 'scripts/platform-reset-dialog-test.js',
+  'scripts/scope-guard.js', 'scripts/scope-guard-regression.js',
+  'scripts/security-patch-contract.test.js',
+  'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
+].sort();
 function profileForVersion(version) {
+  if (version === RESET_VERSION) return { version, baseline: RESET_BASELINE, application: RESET_APPLICATION, files: RESET_FILES };
   if (version === VERSION) return { version, application: APPLICATION, files: FILES };
   if (version === FINAL_VERSION) return { version, application: FINAL_APPLICATION, files: FINAL_FILES };
   assert.fail('unsupported scope version');
 }
 function assertScope(actual, version, baseline) {
   const selected = profileForVersion(version);
-  assert.equal(baseline, BASELINE, 'incorrect reviewed baseline');
+  assert.equal(baseline, selected.baseline || BASELINE, 'incorrect reviewed baseline');
   assert.equal(new Set(selected.files).size, selected.files.length, 'duplicate scope path');
   for (const file of selected.files) assert.ok(!/[?*]/.test(file) && !file.endsWith('/'), 'exact files only');
   assert.deepEqual([...actual].sort(), selected.files, 'candidate requires the exact reviewed P0 file set');
 }
 function verifyCommittedCandidate(run, version) {
   const selected = profileForVersion(version);
+  const baseline = selected.baseline || BASELINE;
   // This profile verifies the committed Git archive, never an arbitrary Docker build directory.
   // Untracked operator files are not inputs to that archive. Tracked edits may not substitute code.
   assert.equal(run('git', ['diff', '--name-only', 'HEAD']).trim(), '', 'commit tracked changes before artifact scope validation');
-  run('git', ['merge-base', '--is-ancestor', BASELINE, 'HEAD']);
+  run('git', ['merge-base', '--is-ancestor', baseline, 'HEAD']);
   run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
-  const names = run('git', ['diff', '--name-only', BASELINE, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
-  assertScope(names, version, BASELINE);
+  const names = run('git', ['diff', '--name-only', baseline, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+  assertScope(names, version, baseline);
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
-    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'proxy.ts', 'tsconfig.json']).trim(), '',
+    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json']).trim(), '',
   'fixed application changed: review and build a new candidate');
-  return { version, baseline: BASELINE, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
+  return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
-module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, profileForVersion, assertScope, verifyCommittedCandidate };
+module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, profileForVersion, assertScope, verifyCommittedCandidate };

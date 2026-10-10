@@ -36,6 +36,7 @@ const deliveryInputs = Object.freeze({
   MARKETCLAW_TARGET_ENVIRONMENT: 'one_click_entry_requires_explicit_production_target'
 });
 function classificationForEnvironment(name) {
+  if (name === "MARKETCLAW_PASSWORD_RESET_FROM" || name === "MARKETCLAW_PASSWORD_RESET_RESEND_API_KEY") return "VERIFIED_PRODUCTION_FACT";
   if (Object.hasOwn(deliveryInputs, name)) return 'VERIFIED_PRODUCTION_FACT';
   if (name === "MARKETCLAW_DEPLOYMENT_PHASE") return "VERIFIED_PRODUCTION_FACT";
   if (/^(?:PATH|ProgramFiles|SYSTEMROOT|COMSPEC|MSYSTEM|NODE_PATH)$/.test(name)) return "VERIFIED_HOST_PREREQUISITE";

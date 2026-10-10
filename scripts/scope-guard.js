@@ -126,12 +126,31 @@ function indexedFiles() {
   return output.split("\0").filter(Boolean);
 }
 
+function isNginxNarrative(relative, text) {
+  // Acceptance/version prose is not an executable deployment asset. Do not
+  // exempt code fences, embedded directives, or configuration-shaped JSON.
+  if (!/^docs\/(?:version-history|acceptance)\/[^/]+\.(?:md|json)$/.test(relative)) return false;
+  if (/```|~~~|\b(?:proxy_pass\s+|upstream\s+[^\s{]+\s*\{|server\s*\{|listen\s+\d)/i.test(text)) return false;
+  if (relative.endsWith(".json")) {
+    try { JSON.parse(text); } catch { return false; }
+    if (/"(?:nginxConfig|proxy_pass|upstream|server|listen)"\s*:/i.test(text)) return false;
+  }
+  return true;
+}
+
 function scanText(relative, text, source) {
   let conflict = false;
   const normalized = text.toLowerCase();
+  const nginxConfig = /\.(?:conf|inc)(?:\.template)?$/i.test(relative)
+    && (/nginx/i.test(relative) || /\b(?:proxy_pass\s+|upstream\s+[^\s{]+\s*\{|server\s*\{|listen\s+\d)/i.test(text));
+  if (nginxConfig && !approvedException(relative, "nginx")) {
+    console.error(`SCOPE_CONFLICT ${relative} (${source}) unapproved nginx configuration`);
+    conflict = true;
+  }
   if (!declarationFiles.has(relative)) {
     for (const word of forbidden) {
-      if (normalized.includes(word.toLowerCase()) && !approvedException(relative, word)) {
+      const narrativeMention = word === "nginx" && isNginxNarrative(relative, text);
+      if (normalized.includes(word.toLowerCase()) && !approvedException(relative, word) && !narrativeMention) {
         console.error(`SCOPE_CONFLICT ${relative} (${source}) contains ${word}`);
         conflict = true;
       }
@@ -142,7 +161,7 @@ function scanText(relative, text, source) {
 
 let failed = false;
 for (const relative of indexedFiles()) {
-  if (!/\.(ts|tsx|js|json|md|yml|yaml|example|mjs|css|conf|sh)$/.test(relative)) continue;
+  if (!/\.(ts|tsx|js|json|md|yml|yaml|example|mjs|css|conf|inc|sh)$|\.conf\.template$/.test(relative)) continue;
   const file = path.join(root, relative);
   const indexedText = execFileSync("git", ["show", `:${relative}`], { cwd: root, encoding: "utf8" });
   failed = scanText(relative, indexedText, "index") || failed;
