@@ -5,6 +5,7 @@ const { FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, profileForVersion } = req
 const { RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES } = require('./wecom-p0-release-scope');
 const { TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES } = require('./wecom-p0-release-scope');
 const { OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES } = require('./wecom-p0-release-scope');
+const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES } = require('./wecom-p0-release-scope');
 
 test('OAuth toolbar patch includes the complete undeployed toolbar UI and exact four-entry OAuth runtime', () => {
   assertScope(OAUTH_TOOLBAR_FILES, OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE);
@@ -60,7 +61,7 @@ test('reset patch requires exact production baseline, scoped paths and browser-a
   assert.equal(verifyCommittedCandidate(runner(), RESET_VERSION).baseline, RESET_BASELINE);
   assert.throws(() => verifyCommittedCandidate(runner('app/platform/accounts/page.tsx'), RESET_VERSION), /commit tracked/);
   assert.throws(() => verifyCommittedCandidate(runner('', 'app/platform/accounts/page.tsx'), RESET_VERSION), /fixed application changed/);
-  assert.throws(() => profileForVersion('v1.4.9'), /unsupported/);
+  assert.throws(() => profileForVersion('v1.4.9-unreviewed'), /unsupported/);
 });
 test('exact version and complete reviewed scope; additional or missing paths fail', () => {
   assertScope(FILES, VERSION, BASELINE);
@@ -102,4 +103,61 @@ test('committed artifact scope rejects dirty tracked files and changed runtime e
   assert.equal(verifyCommittedCandidate(runner('', ''), VERSION).scope, 'COMMITTED_GIT_ARCHIVE');
   assert.throws(() => verifyCommittedCandidate(runner('lib/auth-mode.ts', ''), VERSION), /commit tracked/);
   assert.throws(() => verifyCommittedCandidate(runner('', 'lib/wecom/provider-client.ts'), VERSION), /fixed application changed/);
+});
+
+test('entry recovery freezes the browser-accepted runtime and excludes database, provider and shared configuration changes', () => {
+  const selected = profileForVersion('v1.4.9');
+  assert.equal(selected.baseline, '3c3d3cdd2604ce6c1bd0ba2d79c0f2aed8f2307e');
+  assert.equal(selected.application, 'a1d4a16c716b66103abf653f1379e34722af1b5d');
+  assert.equal(selected.files.length, 16);
+  assertScope(selected.files, selected.version, selected.baseline);
+  assert.throws(() => assertScope(selected.files.slice(1), selected.version, selected.baseline), /exact reviewed/);
+  assert.throws(() => assertScope(selected.files, selected.version, OAUTH_TOOLBAR_BASELINE), /incorrect reviewed/);
+  for (const extra of ['lib/auth/session.ts', 'lib/auth-mode.ts', 'prisma/schema.prisma',
+    'lib/wecom/provider-client.ts', 'lib/wecom/employee-onboarding.ts', 'deployment/shared-host/compose.yml']) {
+    assert.throws(() => assertScope([...selected.files, extra], selected.version, selected.baseline), /exact reviewed/);
+  }
+  const runner = (dirty = '', runtime = '') => (_cmd, args) => {
+    if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+    if (args[0] === 'merge-base') { assert.ok(args.includes(selected.baseline) || args.includes(selected.application)); return ''; }
+    if (args.includes('--')) { assert.ok(args.includes(selected.application)); return runtime; }
+    assert.ok(args.includes(selected.baseline)); return selected.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), selected.version).applicationCommit, selected.application);
+  assert.throws(() => verifyCommittedCandidate(runner('proxy.ts'), selected.version), /commit tracked/);
+  assert.throws(() => verifyCommittedCandidate(runner('', 'proxy.ts'), selected.version), /fixed application changed/);
+});
+
+test('v1.4.12 freezes owner-approved three-level UI and retains strict runtime scope', () => {
+  const selected = profileForVersion('v1.4.12');
+  assert.equal(selected.application, '0408534a106a746110528a3277620f76f992ec62');
+  assertScope(selected.files, selected.version, selected.baseline);
+  const runner = (runtime = '') => (_cmd, args) => {
+    if (args.join(' ') === 'diff --name-only HEAD' || args[0] === 'merge-base') return '';
+    if (args.includes('--')) return runtime;
+    return selected.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), selected.version).applicationCommit, selected.application);
+  assert.throws(() => verifyCommittedCandidate(runner('components/smart-reply-panel.tsx'), selected.version), /fixed application changed/);
+  assert.throws(() => assertScope([...selected.files, '.env.production'], selected.version, selected.baseline), /exact reviewed/);
+});
+
+test('v1.4.11 freezes the compact mobile UI without replacing the immutable v1.4.10 identity', () => {
+  const selected = profileForVersion('v1.4.11');
+  assert.equal(selected.application, 'fae0af26af260a99b111fd620ed4e471dec11159');
+  assertScope(selected.files, selected.version, selected.baseline);
+  for (const file of ['components/customer-operations/customer-manual-followup-form.tsx', 'components/wecom-sales-workspace.module.css', 'docs/acceptance/v1410-mobile-layout/results.json']) assert.ok(selected.files.includes(file));
+  for (const extra of ['.env.production', 'proxy.ts', 'lib/auth/session.ts', 'deployment/shared-host/compose.yml']) assert.throws(() => assertScope([...selected.files, extra], selected.version, selected.baseline), /exact reviewed/);
+  assert.notEqual(profileForVersion('v1.4.10').application, selected.application);
+});
+
+test('v1.4.10 freezes the reviewed DataZone runtime, additive rollback-compatible schema and one-click release entry', () => {
+  const selected = profileForVersion(DATAZONE_V1410_VERSION);
+  assert.equal(selected.baseline, DATAZONE_V1410_BASELINE);
+  assert.equal(selected.application, DATAZONE_V1410_APPLICATION);
+  assertScope(DATAZONE_V1410_FILES, DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE);
+  for (const required of ['lib/wecom/datazone-notification.ts', 'prisma/schema.prisma', 'deployment/shared-host/scripts/release-formal-slot.sh', 'scripts/release-production.ps1']) assert.ok(selected.files.includes(required));
+  for (const extra of ['.env.production', 'lib/auth/session.ts', 'lib/wecom/provider-client.ts', 'deployment/shared-host/compose.yml']) {
+    assert.throws(() => assertScope([...selected.files, extra], selected.version, selected.baseline), /exact reviewed/);
+  }
 });

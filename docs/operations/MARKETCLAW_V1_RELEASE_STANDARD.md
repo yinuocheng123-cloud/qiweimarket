@@ -8,6 +8,12 @@ The normal release chain is:
 
 `Local -> GitHub pull request -> immutable Release image -> Staging -> Production`
 
+After an owner approves an exact version and commit, the supported operator entry is `scripts/release-production.ps1`. It runs the local release gate, pushes the exact branch, waits for the existing pull-request gate, creates the immutable version tag, waits for the existing image workflow, verifies and transfers that workflow's offline artifact, then invokes the shared-host formal-slot runner. The runner performs a fresh backup with isolated restore, migration rehearsal, candidate checks, production activation, post-activation checks and MarketClaw-only application rollback on failure. Credentials and the root-readable production topology profile remain outside Git; the command never prints them.
+
+Example shape (values must be the explicitly approved target and configured operator secrets):
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-production.ps1 -Version vX.Y.Z -Commit <40-hex-commit> -Branch codex/<approved-branch> -PullRequest <number> -ServerTarget <user@host> -SshIdentity <absolute-key-path>`
+
 For a light or ordinary-risk change when GitHub-hosted Actions is unavailable for an external account reason, the approved fallback is:
 
 `Local change -> isolated local equivalent validation -> GitHub commit/PR record -> owner approval -> existing Docker/Compose release path -> production smoke test`

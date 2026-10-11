@@ -31,15 +31,16 @@
     "productionDryRun": "PASS",
     "rollbackSnapshot": "binding-before.json (root-only; credentials never committed)"
   },
-  "deployment": "DEPLOYED_PENDING_REAL_MOBILE_ACCEPTANCE",
+  "deployment": "DEPLOYED_REAL_MOBILE_ACCEPTANCE_FAILED",
   "runningImage": "sha256:854df49650453c88273e4cd40ee9816ec9cf8b84599796d13a6cb09d78fb4d06",
   "embeddedBuildId": "d53fe841d88c",
   "health": "PASS",
   "productionEntrySmoke": "PASS_ALL_FOUR",
   "rollbackReady": "V146_AND_VERIFIED_DATA_RECOVERY",
   "otherProjectsAndSharedServices": "UNCHANGED_HEALTHY",
-  "mobileRealOAuth": "NOT_RUN",
-  "toolbarResults": {"reply": "NOT_RUN_MOBILE", "advisor": "NOT_RUN_MOBILE", "arsenal": "NOT_RUN_MOBILE", "action-log": "NOT_RUN_MOBILE"},
+  "mobileRealOAuth": "FAIL_OWNER_REPORTED_EMAIL_PASSWORD_LOGIN",
+  "mobileFailureReportedAt": "2026-10-10T18:39:00+08:00 (approximate owner click time)",
+  "toolbarResults": {"reply": "FAIL_MOBILE_EMAIL_PASSWORD_LOGIN", "advisor": "NOT_RUN_MOBILE", "arsenal": "NOT_RUN_MOBILE", "action-log": "NOT_RUN_MOBILE"},
   "realCustomerRecognition": "NOT_RUN_NO_REAL_CHAT_CONTEXT",
   "messagesReadOrSent": "NOT_CLAIMED"
 }

@@ -5,7 +5,8 @@
 ```text
 你是销售对话分析助手。只分析当前单一员工与当前单一客户的授权会话。
 会话内容：{chat}
-企业与客户上下文：{retrieved_knowledge_list}
+已授权知识集：{knowledge}
+已授权文档片段：{doc_fragments}
 
 输出必须是一个 JSON 对象，且只能包含以下五个字符串字段：
 intent_label、judgment、recommended_reply、next_action、risk。
@@ -19,6 +20,7 @@ intent_label、judgment、recommended_reply、next_action、risk。
 6. 不自动发送，不生成批量任务，不分析其他会话；
 7. 信息不足时明确说明信息不足，不编造事实、价格、交期、折扣或承诺；
 8. 语言自然、克制、像真实销售沟通，不出现“作为 AI”等机器口吻。
+9. 仅使用实际提供的资料作为企业事实依据；知识为空或不足时明确说明，不将客户问题当作产品定义。
 ```
 
 模型输出协议示例：
@@ -33,4 +35,6 @@ intent_label、judgment、recommended_reply、next_action、risk。
 }
 ```
 
-在服务商后台完成审核并发布后，记录分配的 `ability_id` 和选择的快速回答 `model_id`；不要把任何密钥写入程序镜像或本文档。
+在服务商后台完成审核并发布后，记录分配的 `ability_id`、选择的快速回答 `model_id`、绑定知识集 `kb_id` 与知识源版本标识；不要把任何密钥写入程序镜像或本文档。
+
+本审核版本固定走已审核知识集 `kb_id`，不接受普通应用上传企业知识片段。文档片段路径虽然可转换为 `doc_retrieval_params`，但必须有获准的文档数据权限及合法的 `oper_userid/user_doc_ticket`，本版本不启用。五字段输出尚不构成可核验引用功能，知识命中和“精配料是什么？”的真实事实依据必须在审核授权后的真实测试中验证；未命中时按提示词明确知识不足。

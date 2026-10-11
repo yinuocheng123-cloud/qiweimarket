@@ -39,7 +39,7 @@ function readableCitationName(name: string) {
 }
 
 export function SmartReplyPanel({ status, reply, result, errorCode, busy, onReplyChange, onRegenerate, onDiscard, onConfirmSend, mode, manualMessage, onManualMessageChange, onGenerateManual, onCopy, materials, customerStage, customerNeed }: {
-  status: "loading" | "waiting" | "ready" | "blocked" | "error";
+  status: "loading" | "waiting" | "ready" | "blocked" | "disconnected" | "error";
   reply: string;
   result: CurrentReply | null;
   errorCode: string;
@@ -66,13 +66,15 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const [replyMode, setReplyMode] = useState<ReplyMode>("standard");
   const [citationReader, setCitationReader] = useState<CitationReader | null>(null);
   const bestMaterials = materials.slice(0, 3);
-  // Send boundary contract: CONFIRM_REQUIRED=YES; AUTO_SEND=NO.
+  const singleReplyOnly = mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
+  // Safety boundary: no native send or draft API; salesperson copies, reviews and sends.
 
   useEffect(() => {
     if (result?.analysisSessionId) setReplyMode("standard");
   }, [result?.analysisSessionId]);
 
   function chooseMode(nextMode: ReplyMode) {
+    if (singleReplyOnly && nextMode !== "standard") return;
     setReplyMode(nextMode);
     const nextReply = result?.customerReply[nextMode];
     if (nextReply) onReplyChange(nextReply);
@@ -123,36 +125,38 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
 
   return <section className={`${styles.card} ${styles.smartReply}`} aria-labelledby="smart-reply-heading" aria-busy={status === "loading" || busy} data-analysis-session-id={result?.analysisSessionId || undefined} data-final-response-source={result?.generationMode === "RULE_FALLBACK" ? "RULE_FALLBACK" : result ? "ARK" : undefined} data-fallback-reason={result?.fallbackReason || undefined}>
     <div className={styles.sectionHeading}>
-      <div><small>{mode === "wecom" ? "当前企业微信会话" : "内部验收 · 手工客户"}</small><h2 id="smart-reply-heading">智能回复</h2></div>
-      <span>{mode === "wecom" ? "当前会话" : "复制使用"}</span>
+      <div>{mode === "manual" ? <small>内部验收 · 手工客户</small> : null}<h2 id="smart-reply-heading">智能回复</h2></div>
     </div>
 
-    <section className={styles.customerMessage} aria-labelledby="customer-message-heading">
-      <div className={styles.sectionHeading}><div><small>1 · 客户说了什么</small><h3 id="customer-message-heading">客户消息</h3></div></div>
-      {mode === "manual" ? <div className={styles.manualReplyInput}><label htmlFor="manual-customer-message">请输入或粘贴客户刚刚说的话</label><textarea id="manual-customer-message" rows={6} maxLength={4000} value={manualMessage} onChange={event => onManualMessageChange(event.target.value)} placeholder="例如：我现在有个急单，能不能三天交？" /><button type="button" disabled={!manualMessage.trim()} onClick={onGenerateManual}>{busy ? "正在生成，可提交新问题" : "生成推荐回复"}</button><small>生成建议不会写入真实跟进记录。</small></div> : <p className={styles.smartReplyEmpty}>客户消息由当前企业微信会话自动读取。</p>}
-    </section>
+    {(mode === "manual" || result) && <section className={styles.customerMessage} aria-labelledby="customer-message-heading">
+      <h3 id="customer-message-heading">{mode === "wecom" ? "客户问题" : "客户消息"}</h3>
+      {mode === "manual" ? <div className={styles.manualReplyInput}><label htmlFor="manual-customer-message">请输入或粘贴客户刚刚说的话</label><textarea id="manual-customer-message" rows={6} maxLength={4000} value={manualMessage} onChange={event => onManualMessageChange(event.target.value)} placeholder="例如：我现在有个急单，能不能三天交？" /><button type="button" disabled={!manualMessage.trim()} onClick={onGenerateManual}>{busy ? "正在生成，可提交新问题" : "生成推荐回复"}</button><small>生成建议不会写入真实跟进记录。</small></div> : null}
+      {mode === "wecom" && result ? <p className={styles.muted}>{result.primaryQuestion ? `专区摘要：${result.primaryQuestion}` : "专区未返回可展示的问题摘要，不展示原始聊天。"}</p> : null}
+    </section>}
 
     {mode === "wecom" && status === "loading" && <div className={styles.chatReadStatus} role="status"><strong>正在分析客户最新消息…</strong><span>正在结合客户档案与企业知识生成回复。</span></div>}
-    {mode === "wecom" && status === "waiting" && <div className={styles.chatReadStatus} role="status"><strong>等待当前客户的新消息</strong><span>客户新消息到达后会自动分析。</span></div>}
+    {mode === "wecom" && status === "waiting" && <div className={styles.chatReadStatus} role="status"><strong>当前批次没有可用的新消息</strong><span>已完成本批次检查；稍后可重新打开或刷新。</span></div>}
+    {mode === "wecom" && status === "disconnected" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>真实会话链路尚未接通</strong><span>尚未收到有效专区通知，不能判断为客户没有消息。</span></div>}
     {mode === "wecom" && status === "blocked" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>当前会话暂时无法自动读取</strong><span>{errorCode === "BLOCKED_DATAZONE_PERMISSION" ? "当前企业尚未开通所需会话权限。" : "请从企业微信外部单聊工具栏打开，并确认当前客户身份可验证。"}</span></div>}
     {status === "error" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>智能回复暂时不可用</strong><span>已保留现有回复（如有），请稍后重试；系统不会自动发送。</span></div>}
 
     {result && <div className={styles.smartReplyResult} data-analysis-session-id={result.analysisSessionId}>
       <section className={styles.replyPrimary} aria-labelledby="recommended-reply-heading" data-analysis-session-id={result.analysisSessionId}>
-        <div className={styles.sectionHeading}><div><small>2 · 我现在该怎么回</small><h3 id="recommended-reply-heading">推荐回复</h3></div><span>{mode === "wecom" ? "发送前请核对" : "复制前请核对"}</span></div>
-        <div className={styles.replyModeTabs} role="group" aria-label="回复详细程度">{replyModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div>
+        <div className={styles.sectionHeading}><h3 id="recommended-reply-heading">推荐回复</h3><span>可直接编辑</span></div>
+        <div className={styles.replyModeTabs} role="group" aria-label="回复详细程度" aria-describedby={singleReplyOnly ? "reply-level-status" : undefined}>{replyModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} disabled={singleReplyOnly && item.id !== "standard"} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div>
+        {singleReplyOnly ? <p id="reply-level-status" className={styles.muted} role="status">当前仅有一条专区建议，简短和详细版本尚未生成。</p> : null}
         <label className={styles.srOnly} htmlFor="reply-draft">可编辑的推荐回复</label>
         <textarea ref={replyRef} id="reply-draft" rows={6} maxLength={1400} value={reply} onChange={event => onReplyChange(event.target.value)} />
         <div className={styles.actions}>
-          {mode === "wecom" ? <button disabled={busy || !reply.trim()} onClick={onConfirmSend}>{busy ? "正在发送…" : "确认发送到当前会话"}</button> : <button disabled={busy || !reply.trim()} onClick={onCopy}>复制回复</button>}
-          <button className={styles.secondary} type="button" disabled={busy} onClick={() => replyRef.current?.focus()}>修改</button>
-          <button className={styles.secondary} type="button" disabled={busy || (mode === "manual" && !manualMessage.trim())} onClick={mode === "manual" ? onGenerateManual : onRegenerate}>重新生成</button>
-          <button className={styles.secondary} type="button" disabled={busy} onClick={onDiscard}>放弃</button>
+          <button disabled={busy || !reply.trim()} onClick={mode === "wecom" ? onConfirmSend : onCopy}>复制回复</button>
+          {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy} onClick={() => replyRef.current?.focus()}>修改</button> : null}
+          {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy || !manualMessage.trim()} onClick={onGenerateManual}>重新生成</button> : null}
+          {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy} onClick={onDiscard}>放弃</button> : null}
         </div>
-        <small>{mode === "wecom" ? "只有销售确认后才会发送。" : "复制后由销售在客户会话中确认发送。"}</small>
+        <small>核对后手动发送，系统不会自动发送。</small>
       </section>
 
-      <section className={styles.replySection} aria-labelledby="best-material-heading" data-analysis-session-id={result.analysisSessionId}>
+      {mode === "manual" ? <><section className={styles.replySection} aria-labelledby="best-material-heading" data-analysis-session-id={result.analysisSessionId}>
         <div className={styles.sectionHeading}><div><small>3 · 要不要顺手发资料</small><h3 id="best-material-heading">最佳推荐资料</h3></div><span>{bestMaterials.length ? `${bestMaterials.length} 条` : "0 条"}</span></div>
         {bestMaterials.length ? <div className={styles.replyMaterials}>{bestMaterials.map(item => <article key={item.id}><strong>{item.title}</strong><p>{item.recommendationReason || item.description || "请先核对资料内容，再决定是否发送。"}</p>{item.url ? <a href={item.url} target="_blank" rel="noreferrer">查看资料</a> : null}</article>)}</div> : <p className={styles.smartReplyEmpty}>本次暂无合适资料</p>}
       </section>
@@ -171,14 +175,14 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
       <section className={`${styles.replySection} ${styles.nextAction}`} aria-labelledby="next-action-heading" data-analysis-session-id={result.analysisSessionId}>
         <div className={styles.sectionHeading}><div><small>5 · 下一步到底干什么</small><h3 id="next-action-heading">下一步行动</h3></div></div>
         <p>{result.analysis.nextAction || "下一步：先确认客户的关键需求和时间安排。"}</p>
-      </section>
+      </section></> : null}
 
       <details className={styles.replyGrounding} data-analysis-session-id={result.analysisSessionId}>
-        <summary>6 · 查看判断依据与知识引用</summary>
-        <p><strong>客户意图：</strong>{result.analysis.intentLabel}</p>
+        <summary>{mode === "wecom" ? `知识依据 · ${result.analysis.knowledgeCitations?.length ? `${result.analysis.knowledgeCitations.length} 条引用` : "未返回可核验引用"}` : "6 · 查看判断依据与知识引用"}</summary>
+        {mode === "manual" ? <><p><strong>客户意图：</strong>{result.analysis.intentLabel}</p>
         <p><strong>当前判断：</strong>{result.analysis.judgment}</p>
-        <p><strong>风险：</strong>{result.analysis.risk}</p>
-        {result.analysis.knowledgeCitations?.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{result.analysis.knowledgeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本次没有可展示的知识引用。</p>}
+        <p><strong>风险：</strong>{result.analysis.risk}</p></> : null}
+        {result.analysis.knowledgeCitations?.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{result.analysis.knowledgeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本次模型契约不返回可核验引用，不能展示或伪造来源链接。</p>}
       </details>
     </div>}
 

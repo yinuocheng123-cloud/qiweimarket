@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/session";
 import { logWecomOAuth } from "@/lib/wecom/oauth-observability";
-import { wecomOAuthEntryPath, wecomOAuthTargetForDestination } from "@/lib/wecom/oauth-entry";
+import { wecomOAuthTargetForDestination } from "@/lib/wecom/oauth-entry";
 
 const EXACT_PUBLIC_PATHS = new Set([
   "/api/integrations/content-supply/v1/assets", // Dedicated server signature authentication; never session auth.
@@ -44,6 +44,16 @@ function isWecomClient(request: NextRequest) {
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const wecomTarget = wecomOAuthTargetForDestination(pathname);
+  const oauthReturn = request.nextUrl.searchParams.get("wecomOauth") === "1";
+  if (wecomTarget) logWecomOAuth("WECOM_TOOLBAR_REQUEST", {
+    target: wecomTarget, oauthReturn, wecomClient: isWecomClient(request),
+    cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value)
+  });
+  if (pathname === "/login") {
+    const returnTo = request.nextUrl.searchParams.get("redirect") || "";
+    const target = wecomOAuthTargetForDestination(returnTo.split("?")[0]);
+    logWecomOAuth("AUTH_LOGIN_PAGE_REACHED", { target, wecomClient: isWecomClient(request), cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value) });
+  }
   if (pathname.startsWith("/_next/") || pathname === "/favicon.ico" || EXACT_PUBLIC_PATHS.has(pathname)) {
     return NextResponse.next();
   }
@@ -52,6 +62,20 @@ export async function proxy(request: NextRequest) {
     return noStore(NextResponse.json({ error: "Authentication configuration is unavailable" }, { status: 503 }));
   }
   const session = await verifyMarketClawSession(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value);
+  // Toolbar URLs are OAuth entries even when the embedded browser omits wxwork.
+  // A WeCom client must refresh its identity instead of trusting a stale signed cookie.
+  if (wecomTarget && !oauthReturn && (!session || isWecomClient(request))) {
+    logWecomOAuth("WECOM_TOOLBAR_OAUTH_FALLBACK", {
+      cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value),
+      signedSessionPresent: Boolean(session), target: wecomTarget
+    });
+    if (wecomTarget === "reply") logWecomOAuth("SMART_REPLY_OAUTH_FALLBACK", { cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value) });
+    const entry = request.nextUrl.clone();
+    entry.pathname = "/wecom";
+    entry.search = "";
+    entry.searchParams.set("target", wecomTarget);
+    return noStore(NextResponse.redirect(entry, 307));
+  }
   if (session) {
     const accountPath = pathname.startsWith("/account") || pathname === "/api/account";
     if (session.mustChangePassword && !accountPath && pathname !== "/api/auth/logout") {
@@ -78,15 +102,6 @@ export async function proxy(request: NextRequest) {
     status.search = "";
     status.searchParams.set("code", "SESSION_COOKIE_MISSING");
     return noStore(NextResponse.redirect(status, 307));
-  }
-  if (wecomTarget && isWecomClient(request)) {
-    logWecomOAuth("WECOM_TOOLBAR_OAUTH_FALLBACK", { cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value), target: wecomTarget });
-    if (wecomTarget === "reply") logWecomOAuth("SMART_REPLY_OAUTH_FALLBACK", { cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value) });
-    const entry = request.nextUrl.clone();
-    entry.pathname = "/wecom";
-    entry.search = "";
-    entry.searchParams.set("target", wecomTarget);
-    return noStore(NextResponse.redirect(entry, 307));
   }
   const login = request.nextUrl.clone();
   login.pathname = "/login";

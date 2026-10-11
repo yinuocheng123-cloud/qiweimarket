@@ -61,7 +61,7 @@ test('real identity functions and page boundary retain subject, enabled, role, a
     await assert.rejects(auth.requirePlatformAdminIdentity(),auth.AuthenticationRequiredError);
     await assert.rejects(auth.requireAdminIdentity(),auth.AuthorizationRequiredError);
     for(const invalid of [{enabled:false},{authVersion:3},{role:'platform_admin'}]){
-      const original={...user};Object.assign(user,invalid);await redirects(workspace('/wecom-sidebar/reply'),'/login?redirect=%2Fwecom-sidebar%2Freply');Object.assign(user,original);
+      const original={...user};Object.assign(user,invalid);await redirects(workspace('/wecom-sidebar/reply'),'/wecom?target=reply');await redirects(workspace('/wecom-sidebar/reply',true),'/wecom/status?code=SESSION_IDENTITY_REJECTED');Object.assign(user,original);
     }
     for(const invalid of [{enabled:false},{mustChangePassword:true}]){
       const original={enabled:user.identity.enabled,mustChangePassword:user.identity.mustChangePassword};Object.assign(user.identity,invalid);
@@ -77,7 +77,7 @@ test('session architecture stays unchanged while enterprise lifecycle and WeCom 
   assert.equal(read('lib/auth/session.ts').replace(/\r\n/g,'\n'),originalSession);
   const proxy=read('proxy.ts');
   assert.match(proxy,/const wecomTarget = wecomOAuthTargetForDestination\(pathname\)/);
-  assert.match(proxy,/wecomTarget && isWecomClient\(request\)/);
+  assert.match(proxy,/wecomTarget && !oauthReturn && \(!session \|\| isWecomClient\(request\)\)/);
   assert.match(proxy,/entry\.searchParams\.set\("target", wecomTarget\)/);
   assert.match(proxy,/wecomTarget && request\.nextUrl\.searchParams\.get\("wecomOauth"\) === "1"/);
   assert.match(proxy,/const session = await verifyMarketClawSession/);

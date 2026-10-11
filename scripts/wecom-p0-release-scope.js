@@ -144,7 +144,102 @@ const OAUTH_TOOLBAR_FILES = [
   'scripts/wecom-toolbar-configuration.browser.js',
   'scripts/wecom-toolbar-configuration.test.js'
 ].sort();
+const ENTRY_RECOVERY_VERSION = 'v1.4.9';
+const ENTRY_RECOVERY_BASELINE = '3c3d3cdd2604ce6c1bd0ba2d79c0f2aed8f2307e';
+const ENTRY_RECOVERY_APPLICATION = 'a1d4a16c716b66103abf653f1379e34722af1b5d';
+const ENTRY_RECOVERY_FILES = [
+  '.github/workflows/v1-release-gate.yml',
+  'app/wecom/status/page.tsx', 'components/wecom-sales-page.tsx',
+  'docs/acceptance/20261010-v148-production-results.json',
+  'docs/version-history/2026-10-10-wecom-toolbar-oauth-v148.md',
+  'docs/version-history/2026-10-10-wecom-entry-recovery-v149.md',
+  'docs/version-history/INDEX.md', 'marketclaw_master.md',
+  'lib/auth/workspace-page-identity.ts', 'proxy.ts',
+  'scripts/identity-entry.test.js', 'scripts/wecom-real-entry-routing.test.js',
+  'scripts/wecom-entry-recovery.test.js', 'scripts/wecom-entry-recovery.browser.js',
+  'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
+].sort();
+const DATAZONE_V1410_VERSION = 'v1.4.10';
+const DATAZONE_V1410_BASELINE = '744286183ce8d669a6b98e559c8923dd75fa1f56';
+const DATAZONE_V1410_APPLICATION = 'fdc0d490d54aca0acabe5eb0035a341734fe6ff4';
+const DATAZONE_V1410_FILES = [
+  '.github/workflows/v1-release-gate.yml',
+  'app/api/sales/current-conversation-reply/send/route.ts',
+  'components/smart-reply-panel.tsx',
+  'components/wecom-sales-workspace.tsx',
+  'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
+  'deployment/shared-host/scripts/release-formal-slot.sh',
+  'deployment/shared-host/tools/runtime-dependency-lock.js',
+  'docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md',
+  'docs/version-history/2026-10-10-mobile-conversation-audit-v1.md',
+  'docs/version-history/2026-10-10-wecom-conversation-v1410-phase1.md',
+  'docs/version-history/2026-10-10-wecom-entry-recovery-v149.md',
+  'docs/version-history/2026-10-11-marketclaw-v1410-production-release.md',
+  'docs/version-history/2026-10-11-wecom-datazone-v1410-closure.md',
+  'docs/version-history/INDEX.md',
+  'integrations/wecom-datazone/Dockerfile',
+  'integrations/wecom-datazone/README.md',
+  'integrations/wecom-datazone/artifacts/marketclaw-datazone-program-v1.4.10-review.tar.manifest.json',
+  'integrations/wecom-datazone/build-artifact.ps1',
+  'integrations/wecom-datazone/config/model-prompt.md',
+  'integrations/wecom-datazone/config/program-config.json',
+  'integrations/wecom-datazone/requirements.lock',
+  'integrations/wecom-datazone/src/core.py',
+  'integrations/wecom-datazone/src/program.py',
+  'integrations/wecom-datazone/tests/test_core.py',
+  'integrations/wecom-datazone/tests/test_event_retention.py',
+  'lib/sales/current-conversation-reply.ts',
+  'lib/sales/wecom-context-client.ts',
+  'lib/smart-reply.ts',
+  'lib/wecom/datazone-client.ts',
+  'lib/wecom/datazone-notification.ts',
+  'marketclaw_master.md',
+  'prisma/migrations/20261011000100_datazone_conversation_scope/migration.sql',
+  'prisma/migrations/20261011000100_datazone_conversation_scope/rollback.sql',
+  'prisma/schema.prisma',
+  'scripts/current-conversation-p0.test.js',
+  'scripts/datazone-database-isolation.js',
+  'scripts/datazone-protocol.test.js',
+  'scripts/release-production-smoke.cjs',
+  'scripts/release-production.ps1',
+  'scripts/release-production.test.js',
+  'scripts/smart-reply-v131-acceptance.js',
+  'scripts/wecom-p0-release-scope.js',
+  'scripts/wecom-p0-release-scope.test.js',
+  'scripts/wecom-sales-p0-faults.test.js',
+  'scripts/wecom-sales-sdk-client.test.js'
+].sort();
+const MOBILE_V1411_VERSION = 'v1.4.11';
+const MOBILE_V1411_APPLICATION = 'fae0af26af260a99b111fd620ed4e471dec11159';
+const MOBILE_V1411_FILES = [...DATAZONE_V1410_FILES,
+  'components/customer-operations/customer-manual-followup-form.tsx',
+  'components/wecom-sales-workspace.module.css',
+  'docs/acceptance/v1410-mobile-layout.cjs',
+  'docs/acceptance/v1410-mobile-layout/after-advisor.png',
+  'docs/acceptance/v1410-mobile-layout/after-arsenal.png',
+  'docs/acceptance/v1410-mobile-layout/after-disconnected.png',
+  'docs/acceptance/v1410-mobile-layout/after-followup.png',
+  'docs/acceptance/v1410-mobile-layout/after-reply.png',
+  'docs/acceptance/v1410-mobile-layout/before-advisor.png',
+  'docs/acceptance/v1410-mobile-layout/before-arsenal.png',
+  'docs/acceptance/v1410-mobile-layout/before-followup.png',
+  'docs/acceptance/v1410-mobile-layout/before-reply.png',
+  'docs/acceptance/v1410-mobile-layout/comparison.html',
+  'docs/acceptance/v1410-mobile-layout/results.json',
+  'docs/version-history/2026-10-11-marketclaw-v1411-mobile-release.md'
+].sort();
+const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
+  'AGENTS.md',
+  'docs/acceptance/v1410-mobile-layout/after-reply-three-levels.jpg',
+  'docs/acceptance/v1411-local-operations-saved.jpg',
+  'docs/version-history/2026-10-11-mobile-reply-levels-restored.md',
+  'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
+].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.12') return { version, baseline: DATAZONE_V1410_BASELINE, application: '0408534a106a746110528a3277620f76f992ec62', files: MOBILE_V1412_FILES };
+  if (version === MOBILE_V1411_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: MOBILE_V1411_APPLICATION, files: MOBILE_V1411_FILES };
+  if (version === DATAZONE_V1410_VERSION) return { version, baseline: DATAZONE_V1410_BASELINE, application: DATAZONE_V1410_APPLICATION, files: DATAZONE_V1410_FILES };
+  if (version === ENTRY_RECOVERY_VERSION) return { version, baseline: ENTRY_RECOVERY_BASELINE, application: ENTRY_RECOVERY_APPLICATION, files: ENTRY_RECOVERY_FILES };
   if (version === OAUTH_TOOLBAR_VERSION) return { version, baseline: OAUTH_TOOLBAR_BASELINE, application: OAUTH_TOOLBAR_APPLICATION, files: OAUTH_TOOLBAR_FILES };
   if (version === TOOLBAR_VERSION) return { version, baseline: TOOLBAR_BASELINE, application: TOOLBAR_APPLICATION, files: TOOLBAR_FILES };
   if (version === RESET_VERSION) return { version, baseline: RESET_BASELINE, application: RESET_APPLICATION, files: RESET_FILES };
@@ -175,4 +270,4 @@ function verifyCommittedCandidate(run, version) {
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
-module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES, OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES, profileForVersion, assertScope, verifyCommittedCandidate };
+module.exports = { VERSION, BASELINE, APPLICATION, GROUPS, FILES, FINAL_VERSION, FINAL_APPLICATION, FINAL_FILES, RESET_VERSION, RESET_BASELINE, RESET_APPLICATION, RESET_FILES, TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES, OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES, DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES, profileForVersion, assertScope, verifyCommittedCandidate };

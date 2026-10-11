@@ -1,0 +1,176 @@
+{
+  "status": "PASS_LAYOUT_ONLY",
+  "phoneAcceptance": "NOT_RUN",
+  "datazoneAcceptance": "NOT_RUN",
+  "productionChanged": false,
+  "evidence": [
+    {
+      "before": true,
+      "tab": "reply",
+      "width": 390,
+      "height": 2631,
+      "overflow": false
+    },
+    {
+      "before": true,
+      "tab": "advisor",
+      "width": 390,
+      "height": 1869,
+      "overflow": false
+    },
+    {
+      "before": true,
+      "tab": "arsenal",
+      "width": 390,
+      "height": 2698,
+      "overflow": false
+    },
+    {
+      "before": true,
+      "tab": "followup",
+      "width": 390,
+      "height": 1608,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "reply",
+      "width": 390,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "advisor",
+      "width": 390,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "arsenal",
+      "width": 390,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "followup",
+      "width": 390,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "reply",
+      "width": 320,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "advisor",
+      "width": 320,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "arsenal",
+      "width": 320,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "followup",
+      "width": 320,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "reply",
+      "width": 768,
+      "height": 981,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "advisor",
+      "width": 768,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "arsenal",
+      "width": 768,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "followup",
+      "width": 768,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "reply",
+      "width": 1024,
+      "height": 981,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "advisor",
+      "width": 1024,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "arsenal",
+      "width": 1024,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "followup",
+      "width": 1024,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "reply",
+      "width": 1440,
+      "height": 981,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "advisor",
+      "width": 1440,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "arsenal",
+      "width": 1440,
+      "height": 876,
+      "overflow": false
+    },
+    {
+      "before": false,
+      "tab": "followup",
+      "width": 1440,
+      "height": 876,
+      "overflow": false
+    }
+  ]
+}

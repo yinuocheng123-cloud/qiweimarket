@@ -11,7 +11,6 @@ async function signature(url: string, type: "agent" | "config"): Promise<Signatu
 }
 
 let sdkReady: Promise<typeof import("@wecom/jssdk")> | undefined;
-const sending = new Set<string>();
 
 async function bounded<T>(operation: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -25,7 +24,7 @@ async function registeredSdk() {
     const sdk = await import("@wecom/jssdk");
     const initial = await signature(location.href.split("#")[0], "agent");
     sdk.register({ corpId: initial.corpId, suiteId: initial.suiteId, agentId: initial.agentId,
-      jsApiList: ["getContext", "getCurExternalContact", "sendChatMessage"],
+      jsApiList: ["getContext", "getCurExternalContact"],
       getConfigSignature: url => signature(url, "config"), getAgentConfigSignature: url => signature(url, "agent") });
     return sdk;
   })().catch(error => { sdkReady = undefined; throw error; });
@@ -48,17 +47,4 @@ export async function readCurrentExternalContact(): Promise<string | null> {
     if (error instanceof Error && error.message === "WECOM_CHAT_CONTEXT_REQUIRED") return null;
     throw error;
   }
-}
-
-export async function sendCurrentChatMessage(input: { expectedExternalUserId: string; text: string; attemptId: string }) {
-  if (sending.has(input.attemptId)) throw new Error("DUPLICATE_SEND_BLOCKED");
-  sending.add(input.attemptId);
-  try {
-    const sdk = await registeredSdk();
-    const current = await readCurrentWecomContext();
-    if (current.entry !== "single_chat_tools" || current.externalUserId !== input.expectedExternalUserId) throw new Error("CONTEXT_CHANGED");
-    const result = await bounded(sdk.sendChatMessage({ msgtype: "text", text: { content: input.text }, enterChat: false }));
-    if (result.errMsg !== "sendChatMessage:ok") throw new Error("SEND_CHAT_MESSAGE_FAILED");
-    return { status: "SENT" as const };
-  } finally { sending.delete(input.attemptId); }
 }

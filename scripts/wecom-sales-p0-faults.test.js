@@ -4,7 +4,8 @@ const path = require("node:path");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 let fault = ""; let received; let materials = []; let aiCalls = 0;
 const auth = loadTypescriptModule(path.join(__dirname, "../lib/auth-mode.ts"));
-const analysis = { replies: { short: "短", standard: "标准", detailed: "详细" }, recommendedArsenalIds: ["allowed-material"], knowledgeCitations: [] };
+const analysis = { replies: { short: "短", standard: "标准", detailed: "详细" }, recommendedArsenalIds: ["allowed-material"], knowledgeCitations: [],
+  realNeed: "确认方案", possibility: "待核对", risks: ["待核对"], recommendedAction: "确认下一步", strategy: "先核对事实", summary: "本次沟通摘要" };
 const route = loadTypescriptModule(path.join(__dirname, "../app/api/sales/analyze/route.ts"), {
   "@/lib/auth-mode": { ...auth, requireApplicationIdentity: async () => { if (fault === "auth") throw new auth.AuthenticationRequiredError(); if (fault === "role") throw new auth.AuthorizationRequiredError(); return { userId: "sales-a", enterpriseId: "tenant-a" }; } },
   "@/lib/sales/followup-store": {
@@ -22,11 +23,13 @@ const route = loadTypescriptModule(path.join(__dirname, "../app/api/sales/analyz
     if (fault === "knowledge") input.onKnowledgeUnavailable();
     return analysis;
   } },
+  "@/lib/ai/usage-ledger": { runWithAiUsageContext: async (_context, operation) => operation() },
+  "@/lib/integration/arsenal-access": { availableArsenalWhere: () => ({ status: "published" }) },
   "@/lib/prisma": { prisma: { arsenalItem: { findMany: async ({ where }) => { assert.equal(where.enterpriseId, "tenant-a"); assert.equal(where.businessPackId, "pack-a"); assert.equal(where.status, "published"); return materials; } } } }
 });
 const request = body => new Request("http://local.test/api/sales/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || { customerId: "customer-a", communication: "本次沟通", enterpriseId: "foreign", businessPackId: "foreign-pack", confirmedHistory: "客户端伪造事实" }) });
 test("history and tenant come from server, never client", async () => {
-  const response = await route.POST(request()); assert.equal(response.status, 200);
+  const response = await route.POST(request()); const body = await response.clone().json(); assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(received.enterpriseId, "tenant-a"); assert.equal(received.businessPackId, "pack-a"); assert.match(received.confirmedHistory, /销售确认的事实/); assert.doesNotMatch(received.confirmedHistory, /伪造/);
 });
 test("AI failure falls back once without logging private error", async () => {

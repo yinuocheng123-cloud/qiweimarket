@@ -5,6 +5,7 @@ import json
 import os
 import socketserver
 import time
+import threading
 
 from core import (
     ContractError,
@@ -33,10 +34,25 @@ CALL_TYPE_APPLICATION = 1
 CALL_TYPE_WECOM = 2
 EVENT_DIR = "/mnt/data/marketclaw-events"
 EVENT_TTL_SECONDS = 600
+LOCKS = [threading.RLock() for _ in range(64)]
 
 
-def safe_event_path(notify_id):
-    digest = hashlib.sha256(notify_id.encode("utf-8")).hexdigest()
+def scope_lock(scope):
+    return LOCKS[int(hashlib.sha256(json.dumps(scope).encode()).hexdigest()[:8], 16) % len(LOCKS)]
+
+
+def read_state(key, scope):
+    try:
+        with open(safe_event_path(key, scope), encoding="utf-8") as handle:
+            return json.load(handle)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        raise ContractError("STATE_UNAVAILABLE")
+
+
+def safe_event_path(notify_id, scope):
+    digest = hashlib.sha256(json.dumps([scope, notify_id], separators=(",", ":")).encode("utf-8")).hexdigest()
     return os.path.join(EVENT_DIR, digest + ".json")
 
 
@@ -55,10 +71,10 @@ def clean_expired_events(now=None):
             pass
 
 
-def store_event(notify_id, event):
+def store_event(notify_id, event, scope):
     os.makedirs(EVENT_DIR, mode=0o700, exist_ok=True)
     clean_expired_events()
-    path = safe_event_path(notify_id)
+    path = safe_event_path(notify_id, scope)
     temporary = path + ".tmp"
     with open(temporary, "w", encoding="utf-8") as handle:
         json.dump(event, handle, ensure_ascii=True, separators=(",", ":"))
@@ -66,14 +82,15 @@ def store_event(notify_id, event):
     os.replace(temporary, path)
 
 
-def consume_event(notify_id):
-    path = safe_event_path(notify_id)
+def consume_event(notify_id, scope):
+    path = safe_event_path(notify_id, scope)
     try:
         with open(path, "r", encoding="utf-8") as handle:
             event = json.load(handle)
     except (OSError, ValueError):
         raise ContractError("EVENT_TOKEN_NOT_FOUND_OR_EXPIRED")
-    if int(time.time()) - int(event.get("timestamp") or 0) > EVENT_TTL_SECONDS:
+    age = int(time.time()) - int(event.get("timestamp") or 0)
+    if age >= EVENT_TTL_SECONDS or age < -60:
         try:
             os.remove(path)
         except OSError:
@@ -133,36 +150,102 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
         sdk.set_req_id(decoder.get_req_id())
         return sdk
 
+    def event_scope(self, decoder):
+        # Identity comes from the official verified SDK envelope, not input.
+        return [require_text(decoder.get_corpid(), "INVALID_CORP_ID", 128),
+                require_text(str(decoder.get_agentid()), "INVALID_AGENT_ID", 128)]
+
     def prepare_current_conversation(self, decoder, value):
         member_userid = require_text(value.get("member_userid"), "INVALID_MEMBER_USERID", 128)
         external_userid = require_text(value.get("external_userid"), "INVALID_EXTERNAL_USERID", 128)
         notify_id = require_text(decoder.get_notify_id(), "MISSING_NOTIFY_ID", 256)
-        event_path, event = consume_event(notify_id)
-        request = {"token": event["token"], "limit": MAX_SYNC_BATCH, "mode": 0}
-        response = json.loads(self.sdk(decoder).sync_msg(json.dumps(request, separators=(",", ":"))))
-        result = prepare_current_messages(response, member_userid, external_userid)
-        if result["message_count"]:
-            try:
-                os.remove(event_path)
-            except OSError:
-                pass
+        scope = self.event_scope(decoder)
+        _, event = consume_event(notify_id, scope)
+        conversation = scope + [member_userid, external_userid]
+        # Persist only selected encrypted-key metadata inside the Zone. Bounded
+        # calls resume at a saved cursor after timeouts/restarts, never export a
+        # partial batch as an empty or latest conversation.
+        with scope_lock(conversation):
+            state_key = "scan:" + notify_id
+            state = read_state(state_key, conversation) or {"cursor": "", "messages": [], "done": False, "seen": []}
+            deadline = time.monotonic() + 8
+            for _ in range(5):
+                if state["done"] or time.monotonic() >= deadline:
+                    break
+                request = {"token": event["token"], "limit": MAX_SYNC_BATCH, "mode": 0}
+                if state["cursor"]:
+                    request["cursor"] = state["cursor"]
+                response = json.loads(self.sdk(decoder).sync_msg(json.dumps(request, separators=(",", ":"))))
+                if not isinstance(response, dict) or response.get("errcode") != 0:
+                    raise ContractError("CHATDATA_SYNC_FAILED")
+                if response.get("has_more") not in (0, 1):
+                    raise ContractError("INVALID_MESSAGE_BATCH")
+                cursor = response.get("next_cursor", "")
+                if response["has_more"] and (not isinstance(cursor, str) or not cursor or cursor in state["seen"] or cursor == state["cursor"]):
+                    raise ContractError("INVALID_MESSAGE_CURSOR")
+                selected = prepare_current_messages({**response, "has_more": 0}, member_userid, external_userid)["messages"]
+                merged = {item["msgid"]: item for item in state["messages"]}
+                for item in selected:
+                    if item["msgid"] in merged and merged[item["msgid"]] != item:
+                        raise ContractError("CONFLICTING_MESSAGE_BATCH")
+                    merged[item["msgid"]] = item
+                state["messages"] = sorted(merged.values(), key=lambda item: (item["send_time"], item["msgid"]))[-30:]
+                state["done"] = not response["has_more"]
+                state["cursor"] = cursor
+                state["seen"] = (state["seen"] + [cursor])[-1000:]
+                store_event(state_key, state, conversation)
+            if not state["done"]:
+                return {"status": "SYNCING", "has_more": True}
+            messages = state["messages"]
+            # Authorize later start calls to this exact verified envelope and
+            # conversation; grants are short lived and contain no raw chat.
+            store_event("grant", {"timestamp": event["timestamp"], "msgids": [item["msgid"] for item in messages]}, conversation)
+            result = {"status": "KEYS_REQUIRED" if messages else "NO_CURRENT_CONVERSATION_MESSAGES",
+                      "message_count": len(messages), "messages": messages, "has_more": False,
+                      "scope": "EXACT_SINGLE_CONVERSATION"}
+        # One notification may cover several customers. Keep until original TTL,
+        # including on an empty selection or a downstream model failure.
         spec_log_info("marketclaw prepare_current_conversation result_count=%s" % result["message_count"])
         return result
 
     def start_analysis(self, decoder, value):
+        scope = self.conversation_scope(decoder, value)
         request = build_model_request(value)
-        response = json.loads(self.sdk(decoder).create_ww_model_task(json.dumps(request, separators=(",", ":"))))
-        if response.get("errcode") != 0 or not isinstance(response.get("jobid"), str):
-            raise ContractError("MODEL_START_FAILED")
+        operation = require_text(value.get("operation_id"), "INVALID_OPERATION_ID", 128)
+        with scope_lock(scope):
+            previous = read_state("operation:" + operation, scope)
+            fingerprint = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
+            if previous:
+                if previous.get("fingerprint") != fingerprint:
+                    raise ContractError("OPERATION_CONFLICT")
+                if previous.get("jobid"):
+                    return {"status": "ANALYSIS_STARTED", "jobid": previous["jobid"]}
+                # The provider has no idempotency parameter. A lost response is
+                # unknown, not permission to create a duplicate model task.
+                raise ContractError("MODEL_START_UNKNOWN")
+            _, grant = consume_event("grant", scope)
+            if any(item["msgid"] not in grant["msgids"] for item in request["msg_list"]):
+                raise ContractError("MESSAGE_SCOPE_FORBIDDEN")
+            store_event("operation:" + operation, {"fingerprint": fingerprint}, scope)
+            response = json.loads(self.sdk(decoder).create_ww_model_task(json.dumps(request, separators=(",", ":"))))
+            if response.get("errcode") != 0 or not isinstance(response.get("jobid"), str) or response.get("fail_list"):
+                raise ContractError("MODEL_START_FAILED")
+            store_event("job:" + response["jobid"], {"timestamp": int(time.time())}, scope)
+            store_event("operation:" + operation, {"fingerprint": fingerprint, "jobid": response["jobid"]}, scope)
         spec_log_info("marketclaw start_analysis accepted")
         return {"status": "ANALYSIS_STARTED", "jobid": response["jobid"]}
 
     def get_analysis(self, decoder, value):
         jobid = require_text(value.get("jobid"), "INVALID_JOB_ID", 256)
+        consume_event("job:" + jobid, self.conversation_scope(decoder, value))
         response = json.loads(self.sdk(decoder).get_ww_model_result(json.dumps({"jobid": jobid}, separators=(",", ":"))))
         result = validate_analysis_result(response)
         spec_log_info("marketclaw get_analysis status=%s" % result["status"])
         return result
+
+    def conversation_scope(self, decoder, value):
+        return self.event_scope(decoder) + [require_text(value.get("member_userid"), "INVALID_MEMBER_USERID", 128),
+                                          require_text(value.get("external_userid"), "INVALID_EXTERNAL_USERID", 128)]
 
     def application_call(self, decoder):
         action, value = parse_application_input(decoder.get_data())
@@ -178,15 +261,23 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
 
     def wecom_call(self, decoder):
         event = parse_conversation_event(decoder.get_data())
-        notify_id = spec_gen_notify_id()
-        if not notify_id:
-            raise ContractError("NOTIFY_ID_GENERATION_FAILED")
-        store_event(notify_id, event)
+        scope = self.event_scope(decoder)
+        age = int(time.time()) - event["timestamp"]
+        if age >= EVENT_TTL_SECONDS or age < -60:
+            raise ContractError("EVENT_TOKEN_NOT_FOUND_OR_EXPIRED")
+        with scope_lock(scope):
+            event_key = "event:" + hashlib.sha256(event["token"].encode()).hexdigest()
+            previous = read_state(event_key, scope)
+            notify_id = previous["notify_id"] if previous else spec_gen_notify_id()
+            if not notify_id:
+                raise ContractError("NOTIFY_ID_GENERATION_FAILED")
+            store_event(notify_id, event, scope)
+            store_event(event_key, {"notify_id": notify_id}, scope)
         sdk = self.sdk(decoder)
         response = json.loads(sdk.spec_notify_app(json.dumps({"notify_id": notify_id}, separators=(",", ":"))))
         if response.get("errcode") != 0:
             try:
-                os.remove(safe_event_path(notify_id))
+                os.remove(safe_event_path(notify_id, scope))
             except OSError:
                 pass
             raise ContractError("APP_NOTIFICATION_FAILED")

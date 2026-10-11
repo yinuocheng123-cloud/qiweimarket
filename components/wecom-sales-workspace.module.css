@@ -147,6 +147,8 @@
 .citationReaderBody footer { display: flex; justify-content: space-between; gap: 16px; padding-top: 14px; color: var(--muted); font-size: 12px; }
 .smartReplyEmpty { margin: 0; padding: 14px; color: var(--muted); background: var(--paper); }
 .error { padding: 12px; border-left: 4px solid var(--danger); background: #fff0ec; }
+.error > strong, .error > span { display: block; }
+.error > strong { margin-bottom: 4px; }
 .notice { padding: 12px; border-radius: 8px; background: var(--soft); }
 .workspace dl > div { margin: 12px 0; }
 .workspace dt { font-weight: 600; }
@@ -227,12 +229,26 @@
 
 @media (max-width: 760px) {
   .workspace { padding: 12px; }
-  .header { padding-right: 86px; }
-  .header h1 { font-size: 19px; }
-  .context { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .header { padding-right: 86px; margin-bottom: 8px; gap: 8px; }
+  .header h1 { font-size: 16px; }
+  .context { grid-template-columns: minmax(0, 1fr); padding: 12px; margin-bottom: 12px; }
+  .contextIdentity > small { width: auto; }
+  .contextIdentity strong { font-size: 17px; }
   .contextProgress { grid-column: 1; grid-row: auto; grid-template-columns: minmax(0, 1fr) auto; padding-top: 10px; border-top: 1px solid var(--line); }
   .context > small { grid-column: 1; }
-  .card { padding: 18px; }
+  .card { padding: 14px; margin-bottom: 12px; }
+  .workspace > :global(section) { margin-bottom: 12px; }
+  .workspace h2 { font-size: 18px; margin-bottom: 8px; }
+  .tabs { margin-bottom: 12px; }
+  .smartReply, .smartReplyResult, .customerOperations { gap: 12px; }
+  .smartReply > .sectionHeading { padding-bottom: 0; border-bottom: 0; }
+  .customerMessage { gap: 4px; }
+  .customerMessage h3, .customerMessage p { margin: 0; }
+  .replyPrimary { padding: 12px; border-width: 1px; }
+  .replyPrimary .sectionHeading { flex-direction: row; gap: 8px; }
+  .replyPrimary .sectionHeading h3 { margin-bottom: 0; }
+  .weaponPage { gap: 12px; }
+  .card > summary { min-height: 44px; align-content: center; font-weight: 600; }
   .replyChoices { grid-template-columns: 1fr; }
   .replyAlternatives > div { grid-template-columns: 1fr; }
   .replyMaterials, .advisorCompactGrid { grid-template-columns: 1fr; }
@@ -257,7 +273,7 @@
   .weaponActions, .weaponActions button, .weaponActions a { width: 100%; }
   .weaponActions a { justify-content: center; }
   .replyPrimary .actions, .replyPrimary .actions button { width: 100%; }
-  .replyModeTabs { grid-template-columns: 1fr; }
+  .replyModeTabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .advisorHow div { grid-template-columns: minmax(0,1fr); gap: 4px; }
   .manualReplyInput button { width: 100%; }
   .citationBackdrop { align-items: end; padding: 0; }

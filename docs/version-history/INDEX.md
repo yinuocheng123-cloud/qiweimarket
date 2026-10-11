@@ -19,7 +19,15 @@
 
 | 日期 | Version ID | 状态 | 涉及模块 | 原始记录 |
 | --- | --- | --- | --- | --- |
-| 2026-10-10 | WECOM_TOOLBAR_OAUTH_V148 | PRODUCTION_V148_DEPLOYED_BINDINGS_REPAIRED_PENDING_MOBILE_ACCEPTANCE | v1.4.8 / d53fe841已上线；官方CorpID及两名销售成员正确绑定正式原配精材；完整备份恢复、事务回滚、数据保护及四入口路由通过，待手机真实OAuth验收 | [原始记录](2026-10-10-wecom-toolbar-oauth-v148.md) |
+| 2026-10-11 | MARKETCLAW_V1412_RELEASE | PRODUCTION_RELEASE_SUCCESS_PHONE_RECHECK_PENDING | be40214新界面正式上线；HTTP200、四入口与数据库核验通过；实际备份恢复和v1.4.9回滚通过；DataZone独立待授权 | [原始记录](2026-10-11-marketclaw-v1412-release.md) |
+| 2026-10-11 | MOBILE_REPLY_LEVELS_RESTORED | OWNER_VISUAL_ACCEPTED_RELEASE_IDENTITY_BLOCKED | 最终四页截图已获确认；三档与单条建议真实提示、17项验证保留；v1.4.11旧标签/镜像不含最终修改且不可覆盖，等待新不可变版本批准 | [原始记录](2026-10-11-mobile-reply-levels-restored.md) |
+| 2026-10-11 | MARKETCLAW_V1411_MOBILE_RELEASE | BLOCKED_BACKUP_RESTORE_NETWORK_POOL_EXHAUSTED | 新UI候选6250168、GitHub完整门禁/正式镜像/服务器制品哈希通过；隔离恢复网络因Docker地址池耗尽创建失败，切流前停止，生产仍健康v1.4.9 | [原始记录](2026-10-11-marketclaw-v1411-mobile-release.md) |
+| 2026-10-11 | MARKETCLAW_V1410_PRODUCTION_RELEASE | BLOCKED_RELEASE_IDENTITY_CONFLICT | 本地四页精简及短索引验证保留；最新指令允许上线后真机验收，但既有v1.4.10不可变标签/镜像不含新增UI，待确认新版本身份；生产HTTP200仍v1.4.9 | [原始记录](2026-10-11-marketclaw-v1410-production-release.md) |
+| 2026-10-11 | WECOM_DATAZONE_V1410_CLOSURE | CODE_READY_AND_PROGRAM_REVIEW_READY_REAL_E2E_EXTERNAL_PENDING | DataZone 通知/分页/幂等/三级隔离/知识契约、手机真实状态与安全复制；固定审核包及恢复验证通过，未上传/送审/改生产，真实会话待官方审核授权 | [原始记录](2026-10-11-wecom-datazone-v1410-closure.md) |
+| 2026-10-10 | WECOM_CONVERSATION_V1410_PHASE1 | LOCAL_PROTOCOL_PASS_REVIEW_HOLD | 最小通知/方向/知识/保留协议修复与离线测试、Linux SDK/无网络健康通过；可追溯rootfs审核候选已准备，真实知识授权与会话仍阻塞，未上传/送审/部署 | [原始记录](2026-10-10-wecom-conversation-v1410-phase1.md) |
+| 2026-10-10 | WECOM_MOBILE_CONVERSATION_AUDIT_V1 | READ_ONLY_AUDIT_AND_PROPOSAL_PENDING_CONFIRMATION | 手机免密和客户识别用户确认通过；专区配置/有效权限缺失，读取空态误导；sendChatMessage不是输入框草稿；四模块精简与真实验收设计，无生产修改 | [原始记录](2026-10-10-mobile-conversation-audit-v1.md) |
+| 2026-10-10 | WECOM_ENTRY_RECOVERY_V149 | PRODUCTION_V149_DEPLOYED_PENDING_REAL_MOBILE_ACCEPTANCE | e4c576ff 已上线；备份恢复、真实本地浏览器、GitHub完整门禁、实际生产版本/健康与四入口服务端验证通过；未改绑定、业务数据或共享配置；待一次手机点击 | [原始记录](2026-10-10-wecom-entry-recovery-v149.md) |
+| 2026-10-10 | WECOM_TOOLBAR_OAUTH_V148 | PRODUCTION_V148_MOBILE_ACCEPTANCE_FAILED | v1.4.8 / d53fe841已上线；用户手机点击智能回复仍进邮箱密码登录页；本地复现旧会话绕过OAuth缺口，尚未与此次真实请求关联；已确认的CorpID及员工绑定保持不变 | [原始记录](2026-10-10-wecom-toolbar-oauth-v148.md) |
 | 2026-10-10 | WECOM_TOOLBAR_LINKS_V147 | LOCAL_REAL_BROWSER_AND_BUILD_PASS_PENDING_GITHUB_AND_EXACT_RELEASE_APPROVAL | 企业管理员企微连接页固定四链接、逐项真实复制反馈及开通SOP；保持授权、CorpID、OAuth、租户隔离和权限不变 | [原始记录](2026-10-10-wecom-toolbar-links-v147.md) |
 | 2026-10-10 | ACCOUNT_PASSWORD_MANAGEMENT_V1 | V146_DEPLOYED_PENDING_OWNER_PRODUCTION_RESET_CLICK | v1.4.6 / 58db28a6已上线；三项安全补丁零漏洞、真实本地重置、完整GitHub门禁及生产健康/数据回读通过；保留v1.4.5回滚，待负责人反馈正式页面点击输入保存结果 | [原始记录](2026-10-10-account-password-management-v1.md) |
 | 2026-10-09 | WECOM_EXISTING_TENANT_BINDING_V1 | PRODUCTION_V143_PROGRAM_READY_PENDING_EXTERNAL_REVIEW_AND_REAL_SCAN | v1.4.3 已运行并完成制品、回滚、备份、29条知识、连接和企微程序路径核对；已有 tenant 绑定专项隔离验收通过，真实企微审核/扫码及正常企业账号业务浏览器收尾仍待完成 | [原始记录](2026-10-09-wecom-existing-tenant-binding-v1.md) |

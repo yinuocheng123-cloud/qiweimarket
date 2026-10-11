@@ -73,9 +73,9 @@ const context = smart.smartReplyCustomerContext({ ...baseCustomer, currentStage:
 assert.deepEqual(Object.keys(context), ["stage", "coreNeed", "obstacle", "stakeholderRead", "lastCommunication", "risk", "opportunity", "nextAction"]);
 assert.equal(Object.values(context).filter(Boolean).length, 8, "all eight customer context fields must be available");
 
-assert.equal(smart.SMART_REPLY_CAPABILITY.autoChatReadStatus, "READY_WITH_DATAZONE");
+assert.equal(smart.SMART_REPLY_CAPABILITY.autoChatReadStatus, "MANUAL_INPUT");
 assert.equal(smart.SMART_REPLY_CAPABILITY.manualPasteRequired, false);
-assert.equal(smart.SMART_REPLY_CAPABILITY.sendMode, "CONFIRM_SEND");
+assert.equal(smart.SMART_REPLY_CAPABILITY.sendMode, "SAFE_COPY");
 assert.equal(smart.SMART_REPLY_CAPABILITY.confirmRequired, true);
 assert.equal(smart.SMART_REPLY_CAPABILITY.autoSend, false);
 assert.match(smart.SMART_REPLY_CAPABILITY.wecomChatReadBlocker, /48002|datazone/i);
@@ -97,12 +97,12 @@ assert.match(route, /providerMode: "rules_only"/, "AI failure must use determini
 assert.match(storeSource, /input\.providerMode === "rules_only"/);
 assert.doesNotMatch(route, /while\s*\(|setInterval|Promise\.all\([^)]*analyzeCustomer/, "generation route must not retry or loop provider calls");
 
-for (const marker of ["客户消息", "推荐回复", "复制回复", "修改", "重新生成", "确认发送到当前会话", "生成建议不会写入真实跟进记录", "只有销售确认后才会发送"]) {
+for (const marker of ["客户消息", "推荐回复", "复制回复", "重新生成", "生成建议不会写入真实跟进记录"]) {
   assert.match(panel, new RegExp(marker), `smart reply UI missing ${marker}`);
 }
-assert.match(panel, /onClick=\{onCopy\}/);
+assert.match(panel, /onClick=\{mode === "wecom" \? onConfirmSend : onCopy\}/);
 assert.match(panel, /onClick=\{onGenerateManual\}/);
-assert.match(panel, /onClick=\{onConfirmSend\}/);
+assert.doesNotMatch(panel, /确认发送到当前会话/, "SDK send must not be presented as a draft insertion action");
 assert.doesNotMatch(panel, /自动发送微信/, "smart reply must not expose an automatic send control");
 assert.match(workspace, /setCurrentReply\(nextReply\)/);
 assert.match(workspace, /setReply\(result\.smartReply\.customerReply\.standard\)/);
@@ -111,11 +111,11 @@ assert.doesNotMatch(schema, /model (?:ChatHistory|ChatMessage|SmartReply|Convers
 console.log(JSON.stringify({
   status: "SMART_REPLY_V131_PASS",
   scenarios: [...scenarios.map(item => item[0]), "I_AI_FAILURE_RULE_FALLBACK", "J_CROSS_TENANT_DENIED"],
-  autoChatReadStatus: "READY_WITH_DATAZONE",
+  autoChatReadStatus: "MANUAL_INPUT",
   manualPasteRequired: false,
   customerContextFields: 8,
   knowledgeAndWeaponScope: "SERVER_DERIVED_TENANT",
-  sendMode: "CONFIRM_SEND",
+  sendMode: "SAFE_COPY",
   confirmRequired: true,
   crossTenantStageCompatibility: "PASS_IN_MEMORY_NO_DATABASE_WRITE",
   autoSend: false,

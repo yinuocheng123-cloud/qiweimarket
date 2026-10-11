@@ -23,7 +23,7 @@ function sessionKey(customerId: string, sessionId: string, sourceText: string) {
   return `marketclaw:followup-draft:${customerId}:${(hash >>> 0).toString(36)}`;
 }
 
-export function CustomerManualFollowupForm({ customerId, conversationContext = "", conversationSessionId = "", onSaved }: { customerId: string; conversationContext?: string; conversationSessionId?: string; onSaved?: (result: ManualFollowupResult) => void | Promise<void> }) {
+export function CustomerManualFollowupForm({ customerId, conversationContext = "", conversationSessionId = "", compact = false, onSaved }: { customerId: string; conversationContext?: string; conversationSessionId?: string; compact?: boolean; onSaved?: (result: ManualFollowupResult) => void | Promise<void> }) {
   const { data, loading, error, reload } = useCustomerProfile(customerId);
   const [sourceText, setSourceText] = useState("");
   const [draft, setDraft] = useState<FollowupDraft | null>(null);
@@ -132,24 +132,30 @@ export function CustomerManualFollowupForm({ customerId, conversationContext = "
   const { customer, options } = data;
   const hasConversationContext = Boolean(conversationContext.trim() && conversationSessionId);
   return <section className={styles.panel}>
-    <div className={styles.heading}><div><p className={styles.muted}>先整理草稿 · 确认后才正式保存</p><h2>记录本次跟进</h2></div></div>
+    <div className={styles.heading}><div>{!compact && <p className={styles.muted}>先整理草稿 · 确认后才正式保存</p>}<h2>记录本次跟进</h2></div></div>
     {!draft ? hasConversationContext ? <div className={styles.form} aria-busy={organizing}><p className={styles.muted}>{organizing ? "AI正在根据当前会话整理跟进草稿…" : "本会话跟进已保存，无需重复整理。"}</p></div> : <div className={styles.form}>
-      <label>输入或粘贴本次沟通内容<textarea aria-label="输入或粘贴本次沟通内容" rows={7} maxLength={4000} value={sourceText} onChange={event => setSourceText(event.target.value)} placeholder="客户原话、电话摘要或本次沟通要点" /></label>
-      <p className={styles.muted}>AI整理只生成可编辑草稿，不会新增正式跟进，也不会改变客户阶段。</p>
+      <label>{compact ? "已发生的沟通内容" : "输入或粘贴本次沟通内容"}<textarea aria-label={compact ? "已发生的沟通内容" : "输入或粘贴本次沟通内容"} rows={compact ? 4 : 7} maxLength={4000} value={sourceText} onChange={event => setSourceText(event.target.value)} placeholder="只记录真实沟通，不将 AI 建议记为事实" /></label>
+      <p className={styles.muted}>{compact ? "人工确认后才保存，不自动记录。" : "AI整理只生成可编辑草稿，不会新增正式跟进，也不会改变客户阶段。"}</p>
       <div className={styles.actions}><button className="primary-action" type="button" disabled={organizing || !sourceText.trim()} onClick={() => void organize()}>{organizing ? "正在整理…" : "AI整理"}</button><button className="secondary-action" type="button" disabled={!sourceText.trim()} onClick={() => { setDraft(manualDraft(sourceText.trim(), customer.currentStage?.id || "")); setMessage("已进入人工记录，可以直接填写并保存。"); }}>直接人工记录</button></div>
     </div> : <form key={`${customerId}-${formKey}`} className={styles.form} onSubmit={event => void save(event)}>
       <p className={styles.muted}>{draft.mode === "ai" ? "AI整理草稿" : "人工记录草稿"} · 保存前可修改全部内容</p>
-      <label>本次沟通摘要<textarea required rows={4} maxLength={1500} value={draft.summary} onChange={event => update("summary", event.target.value)} /></label>
+      <label>本次沟通摘要<textarea required rows={compact ? 3 : 4} maxLength={1500} value={draft.summary} onChange={event => update("summary", event.target.value)} /></label>
       <div className={styles.grid}>
-        <label>客户当前关注点<textarea rows={3} maxLength={1500} value={draft.customerConcern} onChange={event => update("customerConcern", event.target.value)} /></label>
+        {!compact && <label>客户当前关注点<textarea rows={3} maxLength={1500} value={draft.customerConcern} onChange={event => update("customerConcern", event.target.value)} /></label>}
         <label>本次结果<textarea rows={3} maxLength={1500} value={draft.result} onChange={event => update("result", event.target.value)} /></label>
-        <label>实际动作<textarea rows={3} maxLength={1500} value={draft.actionTaken} onChange={event => update("actionTaken", event.target.value)} placeholder="只填写确实发生的动作" /></label>
-        <label>建议客户阶段<select value={draft.suggestedStageId} onChange={event => update("suggestedStageId", event.target.value)}><option value="">保持当前阶段</option>{options.stages.map(stage => <option key={stage.id} value={stage.id} disabled={!stage.enabled && stage.id !== customer.currentStage?.id}>{stage.label}{stage.enabled ? "" : "（已停用）"}</option>)}</select></label>
+        {!compact && <label>实际动作<textarea rows={3} maxLength={1500} value={draft.actionTaken} onChange={event => update("actionTaken", event.target.value)} placeholder="只填写确实发生的动作" /></label>}
+        {!compact && <label>建议客户阶段<select value={draft.suggestedStageId} onChange={event => update("suggestedStageId", event.target.value)}><option value="">保持当前阶段</option>{options.stages.map(stage => <option key={stage.id} value={stage.id} disabled={!stage.enabled && stage.id !== customer.currentStage?.id}>{stage.label}{stage.enabled ? "" : "（已停用）"}</option>)}</select></label>}
         <label className={styles.wide}>下一步动作<textarea required rows={3} maxLength={2000} value={draft.nextAction} onChange={event => update("nextAction", event.target.value)} placeholder="写清谁在什么时候完成什么动作" /></label>
         <label>下次跟进时间<input type="datetime-local" value={localDateTime(draft.followUpAt)} onChange={event => update("followUpAt", event.target.value)} /></label>
-        <label>待确认事实<textarea rows={3} maxLength={1500} value={draft.pendingFacts} onChange={event => update("pendingFacts", event.target.value)} /></label>
+        {!compact && <label>待确认事实<textarea rows={3} maxLength={1500} value={draft.pendingFacts} onChange={event => update("pendingFacts", event.target.value)} /></label>}
       </div>
-      <CustomerWeaponSelector weapons={options.weapons} currentStageId={draft.suggestedStageId || customer.currentStage?.id || ""} />
+      {compact ? <details open={draft.mode === "ai" || Boolean(draft.customerConcern || draft.actionTaken || draft.pendingFacts) || draft.suggestedStageId !== (customer.currentStage?.id || "")}><summary>核对其他记录字段</summary>
+        <label>客户当前关注点<textarea rows={2} maxLength={1500} value={draft.customerConcern} onChange={event => update("customerConcern", event.target.value)} /></label>
+        <label>实际动作<textarea rows={2} maxLength={1500} value={draft.actionTaken} onChange={event => update("actionTaken", event.target.value)} /></label>
+        <label>建议客户阶段<select value={draft.suggestedStageId} onChange={event => update("suggestedStageId", event.target.value)}><option value="">保持当前阶段</option>{options.stages.map(stage => <option key={stage.id} value={stage.id} disabled={!stage.enabled && stage.id !== customer.currentStage?.id}>{stage.label}{stage.enabled ? "" : "（已停用）"}</option>)}</select></label>
+        <label>待确认事实<textarea rows={2} maxLength={1500} value={draft.pendingFacts} onChange={event => update("pendingFacts", event.target.value)} /></label>
+        <CustomerWeaponSelector weapons={options.weapons} currentStageId={draft.suggestedStageId || customer.currentStage?.id || ""} />
+      </details> : <CustomerWeaponSelector weapons={options.weapons} currentStageId={draft.suggestedStageId || customer.currentStage?.id || ""} />}
       <div className={styles.actions}><button className="primary-action" type="submit" disabled={saving || organizing || !draft.summary.trim() || !draft.nextAction.trim()}>{saving ? "正在保存…" : "保存跟进记录"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => void organize(sourceText, draftStorageKey)}>{organizing ? "正在整理…" : "重新整理"}</button><button className="secondary-action" type="button" disabled={saving || organizing} onClick={() => { setDraft(null); setMessage(""); }}>返回修改原文</button></div>
     </form>}
     {message ? <p role={message.startsWith("跟进记录已") || message.startsWith("AI已") || message.startsWith("AI正在") || message.startsWith("本会话") ? "status" : "alert"} className={`${styles.message} ${message.includes("暂不可用") ? styles.error : ""}`}>{message}</p> : null}

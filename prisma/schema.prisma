@@ -507,6 +507,7 @@ model WecomSmartReplyResult {
   id            String                       @id @default(cuid())
   enterpriseId  String
   customerId    String
+  conversationScope String?
   messageId     String
   messageSentAt DateTime?
   status        String                       @default("pending")
@@ -519,6 +520,7 @@ model WecomSmartReplyResult {
   sendAttempts  WecomSmartReplySendAttempt[]
 
   @@unique([enterpriseId, customerId, messageId])
+  @@unique([enterpriseId, customerId, conversationScope, messageId], map: "WecomSmartReplyResult_scope_message_key")
   @@unique([id, enterpriseId, customerId])
   @@index([enterpriseId, customerId, createdAt])
 }

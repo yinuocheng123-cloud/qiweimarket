@@ -1,6 +1,6 @@
 {
   "program_name": "MarketClaw 当前会话智能回复适配",
-  "program_version": "1.0.0",
+  "program_version": "v1.4.10-review",
   "listen": "0.0.0.0:8080",
   "startup_command": "/usr/local/marketclaw-datazone/start.sh",
   "event": "conversation_new_message",
@@ -36,12 +36,24 @@
         "properties": {
           "input": {
             "type": "object",
-            "required": ["action", "model_ability_id", "messages"],
+            "required": ["action", "member_userid", "external_userid", "operation_id", "model_ability_id", "messages"],
             "properties": {
               "action": { "const": "start_analysis" },
+              "member_userid": { "type": "string", "maxLength": 128 },
+              "external_userid": { "type": "string", "maxLength": 128 },
+              "operation_id": { "type": "string", "maxLength": 128 },
               "model_ability_id": { "type": "string", "maxLength": 128 },
               "model_id": { "type": "string", "maxLength": 128 },
               "knowledge_base_id": { "type": "string", "maxLength": 128 },
+              "document_context": {
+                "type": "object",
+                "required": ["oper_userid", "user_doc_ticket"],
+                "properties": {
+                  "oper_userid": { "type": "string", "maxLength": 128 },
+                  "user_doc_ticket": { "type": "string", "maxLength": 2048 }
+                },
+                "additionalProperties": false
+              },
               "messages": {
                 "type": "array",
                 "minItems": 1,
@@ -85,10 +97,12 @@
         "properties": {
           "input": {
             "type": "object",
-            "required": ["action", "jobid"],
+            "required": ["action", "jobid", "member_userid", "external_userid"],
             "properties": {
               "action": { "const": "get_analysis" },
-              "jobid": { "type": "string", "maxLength": 256 }
+              "jobid": { "type": "string", "maxLength": 256 },
+              "member_userid": { "type": "string", "maxLength": 128 },
+              "external_userid": { "type": "string", "maxLength": 128 }
             },
             "additionalProperties": false
           }

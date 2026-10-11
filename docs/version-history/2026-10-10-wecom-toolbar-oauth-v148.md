@@ -83,7 +83,15 @@ Make the four existing enterprise-WeCom toolbar entries complete the existing em
 - Maintenance apply first stopped before any row change because the unprivileged container could not write the root-only rollback directory. Its transaction rolled back. The same verified script then ran with container root and only the dedicated backup bind mount writable; directory permissions remained 0700/0600. No permission weakening or partial data write was accepted.
 - Production four-entry probes passed OAuth start, signed-target routing, old direct-link compatibility and ordinary-browser authentication boundaries. They used no employee code/session and do not prove mobile login. Mobile real OAuth and current-customer recognition remain explicitly `NOT_RUN` until actual user feedback and corresponding production observations.
 
-## Release asset inventory
+## Real mobile acceptance failure — 2026-10-10
+
+- Owner reports `/wecom-sidebar/reply` opens email/password login from a real Yuanpei customer-chat toolbar. Repeat click time supplied: approximately 18:39 Asia/Shanghai. This supersedes the earlier pending/NOT_RUN status for reply; the other three remain unaccepted on mobile.
+- Scoped production read-only observations: OAuth fallback and start at 18:37:52, no corresponding callback event through 18:40, no new OAuth event at the supplied 18:39 time. Site API and page locations both point to the existing active MarketClaw upstream on loopback 3254. Available historical access logs do not cover this current request; no shared logging or proxy configuration was modified.
+- Synthetic local reproduction confirms that a signed authVersion=0 session bypasses proxy OAuth and an identity with authVersion=1 then makes the workspace guard redirect to `/login`, on all four paths. This is a confirmed code gap, NOT yet confirmed as the cause of the owner's exact mobile request.
+- No application fix or new release has been made at this point. No binding, license, business-data or backup operation was performed. Await the actual mobile login destination (without secret query values) to distinguish a guard redirect from reuse of a previous login page.
+- `DEPLOY_STATUS=DEPLOYED_REAL_MOBILE_ACCEPTANCE_FAILED`; `VERSION=v1.4.8`; `COMMIT=d53fe841d88c4ebb44a4ac1ddeb8e8c2f8728d31`; `HEALTH_STATUS=PREVIOUSLY_PASS_NOT_REPEATED`; `ROLLBACK_READY=PREVIOUSLY_VERIFIED_UNCHANGED`; `SCOPE_AUDIT=READ_ONLY_INCIDENT_DIAGNOSIS_AND_LOCAL_RECORDS`; `REGRESSION_STATUS=SYNTHETIC_STALE_SESSION_FAILURE_REPRODUCED`; `BLOCKER=EXACT_MOBILE_REDIRECT_CHAIN_NOT_YET_OBSERVED`.
+
+## Release asset inventory (unchanged)
 
 - N: v1.4.8 official image, archive and metadata. N-1: v1.4.6 image, archive and active configuration. Fresh full backup plus root-only binding snapshot must remain.
 - v1.4.5 historical image archive is about 758 MiB and v1.4.7 unused partial artifact about 435 MiB; these are retirement candidates only, with deletion authorization pending. The v145 deployment directory is still used by current production and must remain. Existing v1.4.4/v1.4.3/v1.4.0 recovery assets remain retained pending dependency/retention decisions. Image sizes share layers, so their displayed sizes must not be summed as reclaimable disk.

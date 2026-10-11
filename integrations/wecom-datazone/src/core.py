@@ -5,6 +5,9 @@ import time
 MAX_SYNC_BATCH = 200
 MAX_CURRENT_MESSAGES = 30
 SUPPORTED_MESSAGE_TYPES = {1, 6, 21}
+# Official sync_msg identities: employee=1, external contact=2, robot=3.
+EMPLOYEE = 1
+EXTERNAL_CONTACT = 2
 ANALYSIS_LIMITS = {
     "intent_label": 40,
     "judgment": 160,
@@ -48,11 +51,9 @@ def is_exact_single_conversation(message, member_userid, external_userid):
     receivers = message.get("receiver_list")
     if not isinstance(sender, dict) or not isinstance(receivers, list):
         return False
-    parties = [(sender.get("type"), sender.get("id"))]
-    parties.extend((item.get("type"), item.get("id")) for item in receivers if isinstance(item, dict))
-    employee_ids = {item_id for item_type, item_id in parties if item_type == 1 and isinstance(item_id, str)}
-    external_ids = {item_id for item_type, item_id in parties if item_type == 2 and isinstance(item_id, str)}
-    return sender.get("type") == 2 and sender.get("id") == external_userid and employee_ids == {member_userid} and external_ids == {external_userid}
+    return (sender.get("type") == EXTERNAL_CONTACT and sender.get("id") == external_userid
+            and len(receivers) == 1 and isinstance(receivers[0], dict)
+            and receivers[0].get("type") == EMPLOYEE and receivers[0].get("id") == member_userid)
 
 
 def prepare_current_messages(sync_response, member_userid, external_userid):
@@ -60,7 +61,13 @@ def prepare_current_messages(sync_response, member_userid, external_userid):
         raise ContractError("CHATDATA_SYNC_FAILED")
     raw_messages = sync_response.get("msg_list")
     if not isinstance(raw_messages, list):
-        raw_messages = []
+        raise ContractError("INVALID_MESSAGE_BATCH")
+    # A token is a rate-limit credential, not a cursor. A partial first batch
+    # cannot prove that the current customer's latest message has been found.
+    if sync_response.get("has_more") not in (0, 1, False, True):
+        raise ContractError("INVALID_MESSAGE_BATCH")
+    if sync_response.get("has_more"):
+        raise ContractError("MESSAGE_BATCH_INCOMPLETE")
     selected = []
     for message in raw_messages:
         if not is_exact_single_conversation(message, member_userid, external_userid):
@@ -69,12 +76,14 @@ def prepare_current_messages(sync_response, member_userid, external_userid):
             continue
         encrypt_info = message.get("service_encrypt_info")
         if not isinstance(encrypt_info, dict):
-            continue
+            raise ContractError("INVALID_MESSAGE_KEYS")
         msgid = message.get("msgid")
         encrypted_key = encrypt_info.get("encrypted_secret_key")
         public_key_ver = encrypt_info.get("public_key_ver")
         if not isinstance(msgid, str) or not msgid or not isinstance(encrypted_key, str) or not encrypted_key:
-            continue
+            raise ContractError("INVALID_MESSAGE_KEYS")
+        if not isinstance(message.get("send_time"), int) or message["send_time"] <= 0 or not isinstance(public_key_ver, int) or public_key_ver <= 0:
+            raise ContractError("INVALID_MESSAGE_KEYS")
         selected.append({
             "msgid": msgid,
             "send_time": int(message.get("send_time") or 0),
@@ -83,6 +92,7 @@ def prepare_current_messages(sync_response, member_userid, external_userid):
             "encrypted_secret_key": encrypted_key,
             "public_key_ver": int(public_key_ver or 0),
         })
+    selected = list({item["msgid"]: item for item in selected}.values())
     selected.sort(key=lambda item: (item["send_time"], item["msgid"]))
     selected = selected[-MAX_CURRENT_MESSAGES:]
     return {
@@ -127,18 +137,29 @@ def build_model_request(value):
             "ref_id": require_text(item.get("ref_id"), "INVALID_RETRIEVED_KNOWLEDGE", 256),
         })
     if normalized_knowledge:
-        request["retrieved_knowledge_list"] = normalized_knowledge
+        if sum(len(item["fragment"]) for item in normalized_knowledge) > 20000:
+            raise ContractError("KNOWLEDGE_INPUT_TOO_LARGE")
+        context = value.get("document_context")
+        if not isinstance(context, dict):
+            raise ContractError("KNOWLEDGE_CONTEXT_REQUIRED")
+        request["doc_retrieval_params"] = {
+            "oper_userid": require_text(context.get("oper_userid"), "KNOWLEDGE_CONTEXT_REQUIRED", 128),
+            "user_doc_ticket": require_text(context.get("user_doc_ticket"), "KNOWLEDGE_CONTEXT_REQUIRED", 2048),
+            "retrieved_knowledge_list": normalized_knowledge,
+        }
     model_id = value.get("model_id")
     if model_id is not None:
         request["model_id"] = require_text(model_id, "INVALID_MODEL_ID", 128)
     kb_id = value.get("knowledge_base_id")
     if kb_id is not None:
         request["kb_id"] = require_text(kb_id, "INVALID_KNOWLEDGE_BASE_ID", 128)
+    if not normalized_knowledge and not kb_id:
+        raise ContractError("KNOWLEDGE_SOURCE_REQUIRED")
     return request
 
 
 def validate_analysis_result(model_response):
-    if not isinstance(model_response, dict) or model_response.get("errcode") != 0:
+    if not isinstance(model_response, dict) or model_response.get("errcode") != 0 or model_response.get("fail_list") or model_response.get("filtered_doc_list") or model_response.get("filtered_content_list"):
         raise ContractError("MODEL_RESULT_FAILED")
     status = model_response.get("status")
     if status == 0:
@@ -173,5 +194,7 @@ def parse_conversation_event(raw):
     if not isinstance(detail, dict):
         raise ContractError("INVALID_EVENT")
     token = require_text(detail.get("token"), "INVALID_EVENT", 128)
-    timestamp = int(event.get("timestamp") or time.time())
+    timestamp = event.get("timestamp")
+    if not isinstance(timestamp, int) or isinstance(timestamp, bool) or timestamp <= 0:
+        raise ContractError("INVALID_EVENT")
     return {"event_type": "conversation_new_message", "timestamp": timestamp, "token": token}

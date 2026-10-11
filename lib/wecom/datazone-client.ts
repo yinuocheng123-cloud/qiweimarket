@@ -39,6 +39,34 @@ function requiredEnvironment(name: string) {
   return value;
 }
 
+// No cross-enterprise fallback to a global knowledge set or decryption key.
+// This is server-managed configuration, never selected by the browser.
+export function dataZoneConfiguration(corpId: string) {
+  let records: Record<string, unknown>;
+  try { records = JSON.parse(requiredEnvironment("WECOM_DATAZONE_CORPS_JSON")); }
+  catch (error) { if (error instanceof DataZoneError) throw error; throw new DataZoneError("DATAZONE_NOT_CONFIGURED"); }
+  const item = records?.[corpId] as Record<string, unknown> | undefined;
+  if (!item || typeof item !== "object" || ["programId", "modelAbilityId", "knowledgeBaseId", "knowledgeSourceRevision"].some(key => typeof item[key] !== "string" || !(item[key] as string).trim())) {
+    throw new DataZoneError("DATAZONE_NOT_CONFIGURED");
+  }
+  if (!item.privateKeys || typeof item.privateKeys !== "object" || !Object.values(item.privateKeys).some(key => typeof key === "string" && key.trim())) throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
+  return item as { programId: string; modelAbilityId: string; knowledgeBaseId: string; knowledgeSourceRevision: string; modelId?: string; privateKeys: Record<string, string> };
+}
+
+const permissionCache = new Map<string, number>();
+export async function assertDataZoneAvailable(corpId: string, fetcher: Fetcher = fetch) {
+  dataZoneConfiguration(corpId);
+  if ((permissionCache.get(corpId) || 0) > Date.now()) return;
+  const token = await getCorpAccessToken(corpId, fetcher);
+  const response = await fetcher(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/get_corp_auth_info?access_token=${encodeURIComponent(token)}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", cache: "no-store", signal: AbortSignal.timeout(10_000)
+  });
+  const payload = await response.json().catch(() => null);
+  if (payload?.errcode === 48002) throw new DataZoneError("BLOCKED_DATAZONE_PERMISSION");
+  if (!response.ok || payload?.errcode !== 0) throw new DataZoneError("DATAZONE_AUTH_CHECK_FAILED");
+  permissionCache.set(corpId, Date.now() + 30_000);
+}
+
 function safeReply(value: unknown) {
   if (!value || typeof value !== "object") throw new DataZoneError("DATAZONE_INVALID_RESPONSE");
   const reply = value as Record<string, unknown>;
@@ -52,6 +80,12 @@ function safeReply(value: unknown) {
   catch { throw new DataZoneError("DATAZONE_INVALID_RESPONSE"); }
   const output = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>).output : null;
   if (!output || typeof output !== "object") throw new DataZoneError("DATAZONE_INVALID_RESPONSE");
+  const errorOutput = output as Record<string, unknown>;
+  if (errorOutput.status === "ERROR") {
+    const allowed = ["KNOWLEDGE_CONTEXT_REQUIRED", "KNOWLEDGE_SOURCE_REQUIRED", "MESSAGE_BATCH_INCOMPLETE", "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED", "MODEL_START_UNKNOWN", "MODEL_START_FAILED", "MODEL_RESULT_FAILED", "INVALID_MESSAGE_CURSOR", "INVALID_MESSAGE_BATCH", "INVALID_MESSAGE_KEYS", "MESSAGE_SCOPE_FORBIDDEN", "STATE_UNAVAILABLE"];
+    throw new DataZoneError(typeof errorOutput.error_code === "string" && allowed.includes(errorOutput.error_code)
+      ? `DATAZONE_${errorOutput.error_code}` : "DATAZONE_PROGRAM_FAILED");
+  }
   return output as Record<string, unknown>;
 }
 
@@ -62,12 +96,13 @@ export async function callDataZoneProgram(
   notifyId = "",
   fetcher: Fetcher = fetch
 ) {
+  const configuration = dataZoneConfiguration(corpId);
   const token = await getCorpAccessToken(corpId, fetcher);
   const response = await fetcher(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/sync_call_program?access_token=${encodeURIComponent(token)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      program_id: requiredEnvironment("WECOM_DATAZONE_PROGRAM_ID"),
+      program_id: configuration.programId,
       ability_id: abilityId,
       notify_id: notifyId || undefined,
       request_data: JSON.stringify({ input })
@@ -80,21 +115,8 @@ export async function callDataZoneProgram(
   return safeReply(payload);
 }
 
-function privateKeys() {
-  const configured = process.env.WECOM_DATAZONE_PRIVATE_KEYS_JSON;
-  if (configured) {
-    try {
-      const parsed = JSON.parse(configured) as Record<string, unknown>;
-      return new Map(Object.entries(parsed).filter((item): item is [string, string] => typeof item[1] === "string"));
-    } catch { throw new DataZoneError("DATAZONE_PRIVATE_KEY_INVALID"); }
-  }
-  const single = process.env.WECOM_DATAZONE_PRIVATE_KEY?.replace(/\\n/g, "\n").trim();
-  const version = process.env.WECOM_DATAZONE_PUBLIC_KEY_VERSION?.trim();
-  return single && version ? new Map([[version, single]]) : new Map<string, string>();
-}
-
-export function decryptDataZoneSecretKey(message: PreparedMessage) {
-  const key = privateKeys().get(String(message.public_key_ver));
+export function decryptDataZoneSecretKey(message: PreparedMessage, corpId: string) {
+  const key = dataZoneConfiguration(corpId).privateKeys[String(message.public_key_ver)];
   if (!key) throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
   try {
     return privateDecrypt({ key: key.replace(/\\n/g, "\n"), padding: constants.RSA_PKCS1_PADDING }, Buffer.from(message.encrypted_secret_key, "base64")).toString("utf8");
@@ -102,6 +124,7 @@ export function decryptDataZoneSecretKey(message: PreparedMessage) {
 }
 
 export function parsePreparedMessages(value: Record<string, unknown>) {
+  if (value.has_more === true || value.has_more === 1) throw new DataZoneError("DATAZONE_MESSAGE_BATCH_INCOMPLETE");
   if (value.status === "NO_CURRENT_CONVERSATION_MESSAGES") return [];
   if (value.status !== "KEYS_REQUIRED" || !Array.isArray(value.messages)) throw new DataZoneError("DATAZONE_PREPARE_FAILED");
   const messages = value.messages.filter((item): item is PreparedMessage => {
@@ -124,8 +147,8 @@ export function parseAnalysis(value: Record<string, unknown>): { status: "pendin
   const safe = {} as DataZoneAnalysis;
   for (const key of Object.keys(limits) as Array<keyof DataZoneAnalysis>) {
     const item = analysis[key];
-    if (typeof item !== "string" || !item.trim() || item.length > limits[key]) throw new DataZoneError("DATAZONE_RESULT_FAILED");
-    if (key === "recommended_reply" && item.trim().length < 30) throw new DataZoneError("DATAZONE_RESULT_FAILED");
+    if (typeof item !== "string" || !item.trim() || Array.from(item.trim()).length > limits[key]) throw new DataZoneError("DATAZONE_RESULT_FAILED");
+    if (key === "recommended_reply" && Array.from(item.trim()).length < 30) throw new DataZoneError("DATAZONE_RESULT_FAILED");
     safe[key] = item.trim();
   }
   return { status: "ready", analysis: safe };
