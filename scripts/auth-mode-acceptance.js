@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { PrismaClient } = require("@prisma/client");
+const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.join(__dirname, "..");
 const start = path.join(__dirname, "start.js");
@@ -124,13 +125,28 @@ function assertSourceGuards() {
 
   const loginPage = fs.readFileSync(path.join(root, "app", "login", "page.tsx"), "utf8");
   assert.match(loginPage, /window\.location\.href = redirectTarget\(result\?\.role \|\| "sales"\)/, "production entry routing must use the bounded server role");
-  assert.match(loginPage, /role === "platform_admin" \? "\/platform" : role === "admin" \? "\/admin" : "\/"/, "platform, enterprise-admin and employee roles must have explicit entry routes");
-  assert.match(loginPage, /requested\?\.startsWith\("\/"\)/, "an explicit safe redirect must remain available for protected deep links");
+  assert.match(loginPage, /import \{ loginTarget \} from "@\/lib\/auth\/login-target"/, "the page must use the reviewed role-aware navigation boundary");
+  assert.match(loginPage, /return loginTarget\(role, requested\)/, "the bounded server role and requested deep link must both reach that boundary");
+  const { loginTarget } = loadTypescriptModule(path.join(root, "lib/auth/login-target.ts"));
+  for (const [role, fallback] of [["platform_admin", "/platform"], ["admin", "/admin"], ["sales", "/"]]) {
+    assert.equal(loginTarget(role, null), fallback, "each server role must retain its explicit identity home");
+    for (const requested of ["//external.invalid", "https://external.invalid", "/\\external.invalid", "/login?redirect=/", "/api/auth/login"]) {
+      assert.equal(loginTarget(role, requested), fallback, "unsafe, API and login-loop targets must be rejected");
+    }
+  }
+  const workspace = "/wecom-sidebar/customer-sandbox?customerId=synthetic";
+  assert.equal(loginTarget("platform_admin", workspace), "/platform", "an old enterprise redirect must not send platform identity into enterprise data");
+  for (const role of ["admin", "sales"]) assert.equal(loginTarget(role, workspace), workspace, "legal enterprise deep links must remain usable");
+  assert.equal(loginTarget("admin", "/platform"), "/admin", "enterprise admin must not become platform admin");
+  assert.equal(loginTarget("sales", "/platform"), "/", "sales must not become platform admin");
+  assert.equal(loginTarget("sales", "/admin"), "/", "sales must not become enterprise admin");
+  assert.equal(loginTarget("sales", "/wecom-sidebar/../admin"), "/", "normalization must not bypass the role boundary");
+  assert.equal(loginTarget("unknown", workspace), "/login", "an unrecognized role must fail closed");
 
   const productionLogin = fs.readFileSync(path.join(root, "app", "api", "auth", "login", "route.ts"), "utf8");
   assert.match(productionLogin, /\["sales", "admin"\]\.includes\(user\.role\)/, "production login must reject unsupported roles");
   assert.match(productionLogin, /const role = validPlatformAdministrator \? "platform_admin" : user!\.role === "admin" \? "admin" : "sales"/, "production login must return one of the three bounded roles for entry routing");
-  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject\)/, "the signed session must distinguish platform and enterprise subjects");
+  assert.match(productionLogin, /createMarketClawSession\(authenticatedEmail, subject, Date\.now\(\), identity\.authVersion, identity\.mustChangePassword\)/, "the signed session must retain subject isolation, unified authentication version and forced-change state");
 
   const adminRoute = fs.readFileSync(path.join(root, "app", "api", "admin", "route.ts"), "utf8");
   assert.match(adminRoute, /v1RuntimeDiagnostic/, "admin API must expose the safe internal runtime diagnostic");
@@ -139,11 +155,11 @@ function assertSourceGuards() {
   const materialPage = fs.readFileSync(path.join(root, "app/admin/materials/page.tsx"), "utf8");
   const adminShell = fs.readFileSync(path.join(root, "components/admin/admin-shell.tsx"), "utf8");
   assert.match(memberPage, /新增成员/, "administrator member page must support member creation");
-  assert.match(adminPage, /<h2>企业成员<\/h2>/);
-  assert.match(adminPage, /<h2>AI 服务<\/h2>/);
-  assert.match(materialPage, /title="销售资料"/);
+  assert.match(adminPage, /<strong>企业成员<\/strong>/);
+  assert.match(adminPage, /<dt>AI 服务<\/dt>/);
+  assert.match(materialPage, /title="企业经营配置"/);
   assert.match(adminShell, /response.status === 403/);
-  assert.match(adminShell, /请使用企业管理员账号访问管理后台/);
+  assert.match(adminShell, /销售账号可以继续使用销售工作台和智能回复；企业管理后台仅限企业管理员/);
 }
 
 function delay(ms) {
@@ -153,7 +169,7 @@ function delay(ms) {
 function startApp() {
   const next = path.join(root, "node_modules", "next", "dist", "bin", "next");
   diagnostic(`starting isolated auth server on ${baseUrl}`);
-  const child = spawn(process.execPath, [next, "dev", "-H", "127.0.0.1", "-p", port], {
+  const child = spawn(process.execPath, [next, "dev", "--webpack", "-H", "127.0.0.1", "-p", port], {
     cwd: root,
     env: { ...process.env, AUTH_MODE: "test", MARKETCLAW_NEXT_DIST_DIR: ".next-auth-mode-acceptance" },
     stdio: ["ignore", "pipe", "pipe"]

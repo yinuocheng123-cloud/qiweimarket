@@ -39,22 +39,32 @@ function sourceContracts() {
   const adminPage = read("app/admin/page.tsx");
   const adminRoute = read("app/api/admin/route.ts");
   const customerRoute = read("app/api/customers/route.ts");
+  const customerOperations = read("lib/customer-operations.ts");
   const wecomRoute = read("app/api/channel/wecom-context/route.ts");
   const loginPage = read("app/login/page.tsx");
   const wecomAdapter = read("components/wecom-channel-adapter.tsx");
   const schema = read("prisma/schema.prisma");
 
-  for (const route of ["advisor", "customer-sandbox", "arsenal", "action-log"]) {
+  // These routes now share one authenticated workspace. Keep the same identity/
+  // foreign-ID denial requirements at that shared boundary, not the removed JSX.
+  for (const [route, tab] of [["reply", "reply"], ["advisor", "advisor"], ["customer-sandbox", "advisor"], ["arsenal", "arsenal"], ["action-log", "followup"]]) {
     const source = read(`app/wecom-sidebar/${route}/page.tsx`);
-    assert.match(source, /const renderedFailure = safeContextUnavailable \? "invalid_business_pack" : context\.failure/);
-    assert.match(source, /contextFailure=\{renderedFailure\}/);
-    if (route === "arsenal") assert.match(source, /!safeContextUnavailable && context\.failure.*context=unavailable/);
-    else assert.match(source, /!safeContextUnavailable && context\.failure\) notFound\(\)/);
-    assert.match(source, /!safeContextUnavailable && !context\.failure && context\.resolvedCustomerId/);
-    assert.match(source, /autoSelectSingleCustomer: false/);
-    assert.match(source, /autoSelectSingleCustomer=\{false\}/);
+    assert.ok(source.includes(`<WecomSalesPage tab="${tab}" searchParams={searchParams}`));
   }
-  assert.match(read("app/wecom-sidebar/arsenal/page.tsx"), /enterpriseArsenal: true/);
+  const page = read("components/wecom-sales-page.tsx");
+  assert.match(page, /await requireWorkspacePageIdentity\(/);
+  const pageIdentity = fs.readFileSync(path.join(root, "lib/auth/workspace-page-identity.ts"), "utf8");
+  assert.match(pageIdentity, /await requireApplicationIdentity\(\)/);
+  assert.match(pageIdentity, /error instanceof AuthenticationRequiredError/);
+  assert.match(page, /id: query\.businessPackId, enterpriseId: identity\.enterpriseId, enabled: true/);
+  assert.match(page, /id: query\.customerId, enterpriseId: identity\.enterpriseId/);
+  assert.match(page, /businessPack: \{ enabled: true \}/);
+  assert.match(page, /if \(!customer\) notFound\(\)/);
+  assert.match(page, /enabled: true \}.*\)\) notFound\(\)/);
+  const workspace = read("components/wecom-sales-workspace.tsx");
+  assert.doesNotMatch(workspace, /customers\[0\]/, "single local customer must not become native identity");
+  assert.match(workspace, /!\/wxwork\/i\.test\(navigator\.userAgent\).*initialCustomer/);
+  assert.match(read("lib/sales/customer-context.ts"), /enterpriseId_wecomExternalUserId: \{ enterpriseId: actor\.enterpriseId, wecomExternalUserId: externalUserId \}/);
   assert.match(consoleSource, /data-testid=\{hasCustomers \? "customer-selection" : "zero-customer-state"\}/);
   assert.match(wecomAdapter, /手动选择本次要跟进的客户/);
   assert.match(wecomAdapter, /ww\.getCurExternalContact/);
@@ -63,16 +73,22 @@ function sourceContracts() {
   assert.match(read("app/page.tsx"), /contextFailure=\{renderedFailure\}/);
   assert.match(read("app/page.tsx"), /!safeContextUnavailable && context\.failure\) notFound\(\)/);
   assert.match(customerRoute, /requireApplicationIdentity/);
-  assert.match(customerRoute, /resolveOrCreateDefaultBusinessPackId/);
+  assert.match(customerRoute, /createCustomer/);
+  assert.match(customerOperations, /prisma\.\$transaction/);
+  assert.match(customerOperations, /resolveOrCreateDefaultBusinessPackId\(actor\.enterpriseId, tx\)/);
   assert.doesNotMatch(read("app/customers/new/page.tsx"), /businessPackId.*name=|customerId.*name=/);
   assert.match(wecomRoute, /enterpriseId: identity\.enterpriseId, wecomExternalUserId: externalUserId/);
   assert.doesNotMatch(wecomAdapter, />externalUserId/);
   assert.match(wecomAdapter, /不会读取聊天原文/);
   assert.match(schema, /@@unique\(\[enterpriseId, wecomExternalUserId\]\)/);
   assert.match(adminRoute, /requireAdminIdentity/);
-  assert.match(adminPage, /<h2>企业成员<\/h2>/);
-  assert.match(adminPage, /<h2>AI 服务<\/h2>/);
-  assert.match(read("app/admin/materials/page.tsx"), /title="销售资料"/);
+  // Current production presents these summaries as definition-list terms.
+  // Preserve the visible member/service coverage and their real destinations.
+  assert.match(adminPage, /<dt>企业成员<\/dt><dd>\{data\.members\.length\} 人<\/dd>/);
+  assert.match(adminPage, /href="\/admin\/members"/);
+  assert.match(adminPage, /<dt>AI 服务<\/dt><dd>\{data\.aiStatus/);
+  assert.match(adminPage, /href="\/admin\/ai"/);
+  assert.match(read("app/admin/materials/page.tsx"), /title="企业经营配置"/);
   assert.doesNotMatch(adminPage, /TEST_ONLY=true|example\.invalid|Provider：|Runtime：|试点基础配置/);
   assert.doesNotMatch(loginPage, /result\?\.role === "admin" \? "\/admin"/);
   assert.match(wecomAdapter, /不会读取聊天原文/);

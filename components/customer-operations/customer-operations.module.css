@@ -1,0 +1,356 @@
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.heading h2,
+.heading h3,
+.summary p,
+.summary dl {
+  margin: 0;
+}
+
+.heading h2 { font-size: 1.0625rem; }
+.heading h3 { font-size: 1rem; }
+
+.customerHeading {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.customerTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.customerTitle h2 { font-size: clamp(1.375rem, 4vw, 1.75rem); letter-spacing: -0.025em; }
+
+.stageBadge {
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--brand-2);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.customerContact { margin: 0.375rem 0 0; color: var(--muted); font-size: 0.8125rem; }
+
+.customerFocus {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.6fr);
+  gap: 1rem;
+  padding: 1.125rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.nextAction { display: grid; align-content: start; gap: 0.375rem; }
+.nextAction small, .customerDetails small { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+.nextAction strong { font-size: 1.125rem; line-height: 1.55; }
+
+.followUpFacts { display: grid; gap: 0.625rem; margin: 0; }
+.followUpFacts > div { padding-left: 0.75rem; border-left: 2px solid var(--line); }
+.followUpFacts dt { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+.followUpFacts dd { margin: 0.1875rem 0 0; font-size: 0.8125rem; font-weight: 650; }
+
+.customerDetails { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(220px, .75fr); gap: 1rem; }
+.customerDetails p { margin: 0.375rem 0 0; white-space: pre-wrap; }
+
+.summary {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.summary dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.summary dl > div {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--paper);
+}
+
+.summary dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.summary dd {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tag {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: 0.75rem;
+}
+
+.form,
+.grid,
+.tagOptions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wide { grid-column: 1 / -1; }
+
+.tagOptions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+  border: 0;
+}
+
+.tagOptions legend {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.tagChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  font-weight: 600;
+}
+
+.tagChoice input {
+  width: auto;
+  margin-top: 0.2rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.message {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--soft);
+}
+
+.error {
+  color: var(--danger);
+  background: #fff0ee;
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.weaponSection,
+.weaponSelector,
+.adviceSection {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+
+.weaponSection { margin-top: 0.25rem; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 1rem 0 0; background: transparent; }
+
+.adviceSection { margin-top: 0.25rem; border-color: color-mix(in srgb, var(--brand) 30%, var(--line)); background: color-mix(in srgb, var(--soft) 55%, var(--panel)); }
+
+.adviceMode {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adviceModeAi { background: color-mix(in srgb, var(--brand) 12%, var(--panel)); color: var(--brand-2); }
+.adviceModeAdopted { background: #e8f7ee; color: #176b3a; }
+
+.adoptionTime { max-width: 22rem; }
+
+.executionForm { display: grid; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.executionForm fieldset { display: grid; gap: 0.75rem; margin: 0; padding: 0; border: 0; }
+.executionForm legend { margin-bottom: 0.5rem; font-weight: 750; }
+
+.contextNotice {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-left: 3px solid var(--brand);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.adviceGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; margin: 0; }
+.adviceGrid > div { padding: 0.625rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--panel); }
+.adviceGrid dt, .wordingBox small, .adviceWeapons small { color: var(--muted); font-size: 0.75rem; font-weight: 700; }
+.adviceGrid dd { margin: 0.25rem 0 0; line-height: 1.5; }
+.wordingBox { padding: 0.75rem; border-radius: 0.375rem; background: var(--panel); }
+.wordingBox p { margin: 0.375rem 0 0; line-height: 1.65; }
+.adviceWeapons { display: grid; gap: 0.375rem; }
+.adviceWeapons > div { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.adviceWeapons a { padding: 0.375rem 0.5rem; border: 1px solid var(--line); border-radius: 0.375rem; color: var(--brand-2); font-size: 0.8125rem; font-weight: 650; text-decoration: none; background: var(--panel); }
+
+.weaponSelector { margin: 0; }
+
+.weaponSelector legend {
+  padding: 0 0.25rem;
+  font-weight: 700;
+}
+
+.weaponCount {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.customerJudgment {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  border-left: 3px solid var(--brand);
+  background: var(--soft);
+}
+
+.customerJudgment small,
+.customerJudgment span { color: var(--muted); font-size: 0.75rem; }
+.customerJudgment strong { line-height: 1.5; }
+
+.weaponGrid,
+.weaponChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.weaponCard,
+.weaponChoice {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--panel);
+}
+
+.weaponCard summary {
+  padding: 0.75rem;
+  cursor: pointer;
+}
+
+.weaponSummary {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem 0.75rem 0;
+}
+
+.weaponCard summary > span,
+.weaponChoice > span {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.weaponCard summary > span > span { color: var(--muted); font-size: 0.8125rem; font-weight: 400; line-height: 1.45; }
+
+.recommendationReason { color: var(--brand-2); font-size: 0.8125rem; font-weight: 650; line-height: 1.45; }
+
+.weaponCard small,
+.weaponChoice small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.weaponDetails {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.weaponDetails p { margin: 0; }
+
+.weaponActions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.25rem; }
+.weaponActions a { text-decoration: none; }
+
+.weaponChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.75rem;
+  cursor: pointer;
+}
+
+.weaponChoice input {
+  width: auto;
+  margin-top: 0.2rem;
+}
+
+.weaponChoice > span > span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.emptyState {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--soft);
+  color: var(--muted);
+}
+
+@media (max-width: 650px) {
+  .summary dl,
+  .grid,
+  .tagOptions,
+  .customerFocus,
+  .customerDetails,
+  .adviceGrid,
+  .weaponGrid,
+  .weaponChoices { grid-template-columns: 1fr; }
+
+  .customerHeading { align-items: stretch; flex-direction: column; }
+  .customerHeading button { width: 100%; }
+  .weaponSection .heading { align-items: stretch; flex-direction: column; }
+  .weaponCount { width: fit-content; }
+}

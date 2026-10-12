@@ -1,0 +1,22 @@
+[
+  {
+    "name": "reasoning-v3-contract-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "production-llm-provider-contract-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "v3-offline-safety-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "v3-provider-fault-injection-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "v3-live-runner-contract-acceptance",
+    "exitCode": 0
+  }
+]

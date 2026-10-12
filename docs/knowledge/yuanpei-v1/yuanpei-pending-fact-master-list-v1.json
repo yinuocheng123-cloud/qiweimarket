@@ -1,0 +1,144 @@
+{
+  "listKey": "YUANPEI_PENDING_FACT_MASTER_LIST",
+  "version": "1.1.0",
+  "enterpriseKey": "yuanpei",
+  "ownerConfirmationCountBefore": 19,
+  "closedConfirmationItemCount": 6,
+  "ownerConfirmationCountAfter": 13,
+  "duplicateConfirmationCount": 0,
+  "pendingDetailCount": 13,
+  "evidenceLevelCounts": { "A": 0, "B": 0, "C": 13 },
+  "closedFactIds": ["YF-13", "YF-14", "YF-15", "YF-17", "YF-18", "YF-19"],
+  "items": [
+    {
+      "factId": "YF-02",
+      "topic": "产品完整目录、等级与场景明细",
+      "currentKnownFacts": "产品按木种、形态、规格、等级和场景管理；只回答知识库已有产品，禁止泛化承诺。",
+      "sources": ["SRC-01", "yuanpei.product.catalog-governance"],
+      "status": "ACTIVE_RULE_WITH_DETAIL_PENDING",
+      "missingFields": ["在售/停产产品与类别", "等级名称和定义", "适用/不适用场景", "产品表版本和生效日期"],
+      "confirmationOwner": "产品负责人",
+      "ifNotConfirmedAiBehavior": "只说明产品管理规则并索取用途，不列具体产品、等级或场景。"
+    },
+    {
+      "factId": "YF-03",
+      "topic": "常规与定制规格明细",
+      "currentKnownFacts": "超出常规长宽厚或有特殊加工要求即为定制需求，必须由生产端按具体条件确认。",
+      "sources": ["SRC-01", "yuanpei.product.specification-boundary"],
+      "status": "ACTIVE_RULE_WITH_DETAIL_PENDING",
+      "missingFields": ["产品和计量单位", "常规长宽厚范围", "定制最小/最大边界", "确认角色", "规格表版本"],
+      "confirmationOwner": "产品负责人+生产负责人",
+      "ifNotConfirmedAiBehavior": "不报规格，不承诺可做，要求按产品和生产标准确认。"
+    },
+    {
+      "factId": "YF-04",
+      "topic": "实际经营木种完整清单",
+      "currentKnownFacts": "樱桃木是首个重点样板木种；其他木种必须有采购、生产和销售证据。",
+      "sources": ["SRC-01", "yuanpei.product.wood-species-boundary"],
+      "status": "ACTIVE_PARTIAL_WITH_DETAIL_PENDING",
+      "missingFields": ["其他经营木种", "对应产品", "适用场景", "常备/非标状态", "来源版本"],
+      "confirmationOwner": "采购负责人+产品负责人",
+      "ifNotConfirmedAiBehavior": "只确认樱桃木样板事实，不扩展其他木种或库存。"
+    },
+    {
+      "factId": "YF-05",
+      "topic": "樱桃木等级与验收细则",
+      "currentKnownFacts": "一品一标准覆盖选材、含水率、分色分级、加工、养生和出厂品质；所有樱桃木产品含水率≤12%。",
+      "sources": ["SRC-01", "yuanpei.product.cherry-one-product-one-standard", "yuanpei.quality.moisture-standard"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["具体产品和规格", "等级数量与定义", "允许缺陷/容差", "样板与验收项目", "异常处理和标准版本"],
+      "confirmationOwner": "产品负责人+品质负责人",
+      "ifNotConfirmedAiBehavior": "可解释一品一标准和≤12%，不报等级、规格、缺陷容差。"
+    },
+    {
+      "factId": "YF-06",
+      "topic": "二次烘干适用范围与参数",
+      "currentKnownFacts": "用于再次干燥和状态调整，以控制含水状态、提高稳定性并降低变形开裂风险。",
+      "sources": ["SRC-01", "yuanpei.craft.secondary-drying"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["适用产品和触发条件", "流程与设备环境", "温度/时长/曲线", "检测和合格口径", "边界和工艺卡版本"],
+      "confirmationOwner": "生产负责人+品质负责人",
+      "ifNotConfirmedAiBehavior": "只解释目的和价值，不报温度、时长、曲线或绝对效果。"
+    },
+    {
+      "factId": "YF-07",
+      "topic": "无水压贴适用范围与参数",
+      "currentKnownFacts": "正式名为无水压贴，旧名仅搜索别名；通过减少额外水分因素和受控压贴提升稳定性、平整性。",
+      "sources": ["SRC-01", "yuanpei.craft.waterless-pressing"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["适用产品和材料体系", "压力/时间/过程参数", "工艺步骤", "指标与检测证据", "SOP版本"],
+      "confirmationOwner": "生产负责人+品质负责人",
+      "ifNotConfirmedAiBehavior": "只用正式名称解释目的，不报参数，不称零含水、完全防水或永久稳定。"
+    },
+    {
+      "factId": "YF-08",
+      "topic": "热压拼板适用范围与参数",
+      "currentKnownFacts": "通过选料、配板、拼接和受控热压提高结合稳定性和平整度。",
+      "sources": ["SRC-01", "yuanpei.craft.hot-press-panel"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["适用产品和前处理", "胶合体系", "温度/压力/时长", "检验项目和合格标准", "工艺卡版本"],
+      "confirmationOwner": "生产负责人+品质负责人",
+      "ifNotConfirmedAiBehavior": "只解释工艺目的，不报胶种、温压时长或强度结论。"
+    },
+    {
+      "factId": "YF-09",
+      "topic": "碳化与养生适用范围和参数",
+      "currentKnownFacts": "用于改善加工后的稳定状态；养生是在受控环境中完成状态平衡和应力释放，不是简单存放。",
+      "sources": ["SRC-01", "yuanpei.craft.carbonization-conditioning"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["碳化适用产品/木种和条件", "养生适用范围/时间/环境", "具体过程", "检测合格口径", "工艺卡版本"],
+      "confirmationOwner": "生产负责人+品质负责人",
+      "ifNotConfirmedAiBehavior": "只解释养生目的，不报碳化温度、周期、环境或性能结论。"
+    },
+    {
+      "factId": "YF-10",
+      "topic": "分色分级具体规则",
+      "currentKnownFacts": "依据颜色、纹理、天然特征和外观表现分类，目标是提高视觉一致性而非消灭天然差异。",
+      "sources": ["SRC-01", "yuanpei.quality.color-grading"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["产品/等级数量与定义", "色差和缺陷容差", "样板/测量方法", "抽检和异常处理", "标准版本"],
+      "confirmationOwner": "品质负责人+产品负责人",
+      "ifNotConfirmedAiBehavior": "只解释目的，不报具体等级、容差或承诺零色差。"
+    },
+    {
+      "factId": "YF-11",
+      "topic": "含水率检测SOP",
+      "currentKnownFacts": "所有产品统一执行≤12%；现场差异需考虑仪器、位置、环境和时间并由品质人员复核。",
+      "sources": ["SRC-01", "yuanpei.quality.moisture-standard"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["仪器与校准", "测点/环境/时间", "频次与抽检比例", "报告与复测流程", "SOP版本"],
+      "confirmationOwner": "品质负责人",
+      "ifNotConfirmedAiBehavior": "直接回答≤12%适用于所有产品；对单次检测差异不直接归责，转品质复核。"
+    },
+    {
+      "factId": "YF-12",
+      "topic": "72变急单快补细则",
+      "currentKnownFacts": "这是针对急单、补单等特殊交付需求的服务表达；可承接性、数量和交付时间以实际条件确认；72不得解释为72小时。",
+      "sources": ["SRC-01", "yuanpei.delivery.72-change-urgent-replenishment"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["72的正式含义", "是否存在公开固定时效", "具体适用范围"],
+      "confirmationOwner": "企业负责人+生产负责人",
+      "ifNotConfirmedAiBehavior": "可解释服务基础口径，不解释72、不报固定时效或具体可承接范围；动态结果转人工。"
+    },
+    {
+      "factId": "YF-16",
+      "topic": "首单优惠与折扣细则",
+      "currentKnownFacts": "允许针对首次合作采用首单优惠或折扣策略；具体结果按订单由负责人审批。",
+      "sources": ["SRC-01", "yuanpei.sales.first-order-discount-policy"],
+      "status": "ACTIVE_WITH_DETAIL_PENDING",
+      "missingFields": ["具体优惠比例/形式", "适用品类", "数量门槛", "有效期", "审批规则"],
+      "confirmationOwner": "企业负责人+销售负责人",
+      "ifNotConfirmedAiBehavior": "可说明存在首单优惠策略，但不得承诺比例、范围、门槛、有效期或叠加规则；转负责人审批。"
+    },
+    {
+      "factId": "YF-21",
+      "topic": "原木工艺研究院正式主体与资质",
+      "currentKnownFacts": "品牌表达‘原木源于天然，品质不能偶然’已正式确认；‘原木工艺研究院’仅作为当前品牌或业务项目名称。",
+      "sources": ["SRC-01", "yuanpei.brand.canonical-expression", "yuanpei.brand.wood-craft-research-institute-name"],
+      "status": "ACTIVE_NAME_ONLY_WITH_DETAIL_PENDING",
+      "missingFields": ["正式主体/组织性质", "需要对外表达时可公开的资质与证据"],
+      "confirmationOwner": "企业负责人+品牌负责人",
+      "ifNotConfirmedAiBehavior": "可使用品牌原文和项目名称；不得声称法律性质、行政级别、官方资质、专利、成果或行业认证。"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "database-tenant-attack-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "rc-multi-tenant-isolation-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "wecom-third-party-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "pilot-multi-user-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "rc8-shared-database-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "customer-context-acceptance",
+    "exitCode": 1
+  },
+  {
+    "name": "test-fixture-isolation",
+    "exitCode": 0
+  }
+]

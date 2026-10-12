@@ -8,6 +8,10 @@ const { transform, inlineFor, NAMED, EXPECTED_LOCATIONS } = require("../deployme
 const root = path.resolve(__dirname, "..");
 const profile = path.join(root, "deployment", "shared-host");
 const rc9Baseline = "v1.0.0-rc9";
+const scopeArgs = process.argv.slice(2);
+assert.ok(scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'invalid scope arguments');
+const p0Scope = scopeArgs.length ? require('./wecom-p0-release-scope') : null;
+if (p0Scope) p0Scope.profileForVersion(scopeArgs[1]);
 const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 const count = (text, needle) => text.split(needle).length - 1;
 function run(command, args, options = {}) {
@@ -25,6 +29,8 @@ assert.match(compose, /shared-marketclaw-database:\r?\n    external: true/);
 assert.match(compose, /MARKETCLAW_SHARED_DATABASE_NETWORK:\?MARKETCLAW_SHARED_DATABASE_NETWORK is required/);
 assert.match(compose, /127\.0\.0\.1:\$\{MARKETCLAW_CANDIDATE_PORT:\?MARKETCLAW_CANDIDATE_PORT is required\}:80/);
 assert.match(compose, /MARKETCLAW_SHARED_STORAGE_VOLUME:\?MARKETCLAW_SHARED_STORAGE_VOLUME is required/);
+assert.match(compose, /NO_PROXY: app,localhost,127\.0\.0\.1/);
+assert.match(compose, /no_proxy: app,localhost,127\.0\.0\.1/);
 assert.doesNotMatch(compose, /(?:0\.0\.0\.0:|["'])(?:3000|5432|6379):/);
 assert.match(compose, /\/api\/health/);
 assert.doesNotMatch(compose, /\/api\/build-info/);
@@ -491,8 +497,10 @@ function assertRecoveryRc3Scope(actual, baseline = PLATFORM_ENTERPRISE_V114_BASE
 }
 assert.equal(new Set(RECOVERY_RC3_FILES).size, 29);
 const hasRecoveryMigration = platformEnterpriseV114Changes.includes("prisma/migrations/20260921170000_user_auth_version/migration.sql");
-if (hasRecoveryMigration) assertRecoveryRc3Scope(platformEnterpriseV114Changes);
-else assertPlatformEnterpriseV114Scope(platformEnterpriseV114Changes);
+if (!p0Scope) {
+  if (hasRecoveryMigration) assertRecoveryRc3Scope(platformEnterpriseV114Changes);
+  else assertPlatformEnterpriseV114Scope(platformEnterpriseV114Changes);
+}
 assertPlatformEnterpriseV114Scope([...PLATFORM_ENTERPRISE_V114_FILES].sort());
 assert.throws(() => assertPlatformEnterpriseV114Scope([...PLATFORM_ENTERPRISE_V114_FILES, "app/__unauthorized_v114_scope__.ts"].sort()), /only the exact owner-approved files/);
 assert.throws(() => assertRecoveryRc3Scope([...RECOVERY_RC3_FILES, "app/__unauthorized_v114_scope__.ts"].sort()), /only the exact owner-approved files/);
@@ -519,7 +527,7 @@ const TOPOLOGY_FILES = [
   "deployment/shared-host/README.md", "scripts/rc8-shared-host-gate.js", "scripts/scope-guard.js",
   "docs/version-history/2026-09-08-strict-named-topology-gate-v1.md", "docs/version-history/2026-09-08-dynamic-topology-state-contract-v1.md", "docs/version-history/2026-09-09-topology-recovery-chain-v1.md", "docs/version-history/INDEX.md"
 ];
-assert.deepEqual([...new Set([
+if (!p0Scope) assert.deepEqual([...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", TOPOLOGY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
 ])].sort(), [...new Set([...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES, ...PLATFORM_ENTERPRISE_V114_FILES])].sort(), "only the exact reviewed topology, security, identity, sales polish, WeCom authorization, knowledge V1 and platform/enterprise increments may change after merged PR39");
@@ -527,7 +535,7 @@ const releaseIncrement = [...new Set([
   ...splitGitNames(run("git", ["diff", "--name-only", RELEASE_COMPATIBILITY_BASELINE])),
   ...splitGitNames(run("git", ["ls-files", "--others", "--exclude-standard"]))
 ])].sort();
-assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES, ...PLATFORM_ENTERPRISE_V114_FILES])].sort(), "release compatibility and accepted increments must not change unrelated files");
+if (!p0Scope) assert.deepEqual(releaseIncrement, [...new Set([...RELEASE_COMPATIBILITY_FILES, ...TOPOLOGY_FILES, ...SECURITY_PATCH_FILES, ...FORMAL_IDENTITY_FILES, ...SALES_ASSISTANT_POLISH_FILES, ...WECOM_THIRD_PARTY_AUTH_FILES, ...KNOWLEDGE_V1_FILES, ...ADMIN_CONSOLE_V112_FILES, ...PLATFORM_ENTERPRISE_V114_FILES])].sort(), "release compatibility and accepted increments must not change unrelated files");
 assert.equal(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES.length, 63, "accepted candidate allowlist must contain exactly 63 files");
 assert.equal(new Set(ACCEPTED_MAIN_ALIGNED_CANDIDATE_FILES).size, 63, "accepted candidate allowlist must not contain duplicates");
 assert.equal(ACCEPTED_SALES_WORKSPACE_PROTECTED_FILES.length, 21, "accepted protected-scope increment must contain exactly 21 files");
@@ -555,6 +563,11 @@ function assertCandidateScope(actual) {
   assert.equal(actual.find((name) => FORBIDDEN_CANDIDATE_PATH.test(name) && !RELEASE_COMPATIBILITY_FILES.includes(name) && !TOPOLOGY_FILES.includes(name) && !SECURITY_PATCH_FILES.includes(name) && !FORMAL_IDENTITY_FILES.includes(name) && !WECOM_THIRD_PARTY_AUTH_FILES.includes(name) && !KNOWLEDGE_V1_FILES.includes(name) && !PLATFORM_ENTERPRISE_V114_FILES.includes(name)), undefined, "candidate scope contains a forbidden artifact, dependency lock, migration or deployment path");
   assert.deepEqual(actual, EXPECTED_CANDIDATE_SCOPE, "only the accepted 63-file candidate and exact CI governance files may differ from the fixed main baseline");
 }
+if (p0Scope) {
+  process.stdout.write(JSON.stringify(p0Scope.verifyCommittedCandidate(run, scopeArgs[1])) + '\n');
+  process.stdout.write(run(process.execPath, ['--test', 'scripts/wecom-p0-release-scope.test.js']));
+  process.stdout.write(run(process.execPath, ['--test', 'deployment/shared-host/tests/deploy-one-click.test.js']));
+} else {
 assertProtectedScope(protectedScopeNames());
 assertCandidateScope(candidateScopeNames());
 
@@ -570,7 +583,8 @@ try {
 assertProtectedScope(protectedScopeNames());
 assertCandidateScope(candidateScopeNames());
 
-process.stdout.write(run(process.execPath, ["scripts/security-patch-contract.test.js"]));
+}
+process.stdout.write(run(process.execPath, ["scripts/security-patch-contract.test.js", ...scopeArgs]));
 
 const shell = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "sh.exe") : "sh";
 const bash = process.platform === "win32" ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Git", "bin", "bash.exe") : "bash";
@@ -772,4 +786,4 @@ for (const [script, args] of [["snapshot.sh", ["--source", "rc5-current"]], ["sn
 }
 } finally { fs.rmSync(operationFixtureRoot, { recursive: true, force: true }); }
 
-console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true rc10Baseline=v1.0.0-rc9`);
+console.log(`rc8SharedHostGate=PASS sharedDatabaseReused=true secondWritableDatabase=false nginxFixtureLocations=22 authBoundary=true dualSourceSnapshot=true pm2SnapshotPolicy=true offlineImage=true migrationCount=${migrations.length} migrationSetDynamic=true releaseIdentityContract=true protectedDiff=true scopeVersion=${p0Scope ? scopeArgs[1] : "legacy"} scopeBaseline=${p0Scope ? p0Scope.BASELINE : rc9Baseline}`);

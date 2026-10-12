@@ -127,7 +127,9 @@ function analysisFixture() {
   assert.equal(citations[0].location, "第2段");
   assert.match(citations[0].excerpt, /二阶稳定/);
   const grounded = knowledge.groundAnalysisWithKnowledge(analysisFixture(), citations);
-  assert.match(grounded.replies.standard, /^根据《原配精材工艺介绍》/);
+  // Citation attachment preserves actual generated replies; it must not invent replacements.
+  assert.deepEqual(grounded.replies, analysisFixture().replies);
+  assert.doesNotMatch(grounded.replies.standard, /根据《|YF-|YAI-|风险边界|不得由\s*AI|system|prompt|context/i);
   assert.equal(grounded.knowledgeCitations[0].location, "第2段");
 
   const other = knowledge.prepareKnowledgeSource({ name: "企业B私有资料", text: "北辰企业采用五步恒温工艺。" });
@@ -143,6 +145,23 @@ function analysisFixture() {
     await knowledge.createKnowledgeSource(store, "TENANT_001", extra);
   }
   assert.equal((await knowledge.retrieveKnowledgeSources(store, "TENANT_001", "板材为什么稳定？")).length, 3);
+
+  const titleRanked = knowledge.rankKnowledgeSources([
+    { id: "topic", name: "碳化与养生", type: "text", contentHash: "topic", normalizedText: "碳化与养生\n具体条件、时间和工艺参数以正式工艺资料为准。" },
+    { id: "generic", name: "通用工艺边界", type: "text", contentHash: "generic", normalizedText: "具体温度和时长以正式工艺资料为准。" }
+  ], "碳化具体用多少温度、做多久？");
+  assert.equal(titleRanked[0].sourceId, "topic", "an exact topic title must outrank generic parameter wording");
+  assert.match(titleRanked[0].excerpt, /正式工艺资料/, "duration synonyms must retrieve the topic boundary paragraph");
+
+  const definitionRanked = knowledge.rankKnowledgeSources([
+    { id: "definition", name: "无水压贴", type: "text", contentHash: "definition", normalizedText: "无水压贴\n无水压贴是受控的压贴加工方式。\n适用问法：无水压贴是什么、到底是什么。" }
+  ], "无水压贴到底是什么？");
+  assert.match(definitionRanked[0].excerpt, /受控的压贴加工方式/, "question-example metadata must not outrank the answer paragraph");
+
+  const processParameterRanked = knowledge.rankKnowledgeSources([
+    { id: "drying", name: "二次烘干", type: "text", contentHash: "drying", normalizedText: "二次烘干\n二次烘干用于改善材料稳定性。\n风险边界：具体温度、时长和设备参数必须以正式工艺文件为准。" }
+  ], "二次烘干具体几度几小时？");
+  assert.match(processParameterRanked[0].excerpt, /具体温度、时长和设备参数/, "colloquial process-unit questions must retrieve the parameter boundary paragraph");
   if (previousFlag === undefined) delete process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED;
   else process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = previousFlag;
   assert.equal(knowledge.knowledgeMvpEnabled(), false);

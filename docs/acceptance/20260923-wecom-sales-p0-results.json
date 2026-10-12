@@ -1,0 +1,29 @@
+{
+  "status": "PASS_LOCAL_WITH_EXPLICIT_EXTERNAL_BLOCKERS",
+  "baseCommit": "612403ce36784db758926ba2d80d080e603f65fa",
+  "productionChanged": false,
+  "paidModelCalls": 0,
+  "unitCases": 22,
+  "databaseScenarios": 14,
+  "uniqueBrowserHttpScenarios": 18,
+  "totalNewScenarios": 54,
+  "automaticCustomer": "PASS_CONTRACT_ONLY_REAL_WECOM_NOT_TESTED",
+  "automaticChatContext": "BLOCKED_CURRENT_CAPABILITY",
+  "manualPasteConfirmationLoop": "PASS_LOCAL_REAL_BROWSER",
+  "realPcWecom": "NOT_TESTED",
+  "realMobileWecom": "NOT_TESTED",
+  "ownerAcceptance": "BLOCKED_OWNER_ACCEPTANCE_MISSING",
+  "legacyBusinessRegression": "PASS_LOCAL",
+  "baselineContractFailures": [
+    "auth-mode stale session-call regex",
+    "rc11 API-state mock missing error constructor",
+    "local-loop stale desktop text and old sidebar implementation contracts"
+  ],
+  "baselineComparison": "same-runtime git-show source overlay; no assertions changed",
+  "githubCi": "CI_BLOCKED_NOT_RUN",
+  "migration": "20260923110000_sales_followup_drafts",
+  "rollback": "production assets unchanged; application rollback must retain new table and authVersion state",
+  "codeCommit": "80d6879f9d801681afb58bf8814ebd93497995b5",
+  "pr": "https://github.com/yinuocheng123-cloud/qiweimarket/pull/58",
+  "testEnvironment": "LOCAL_EPHEMERAL_ENDED"
+}

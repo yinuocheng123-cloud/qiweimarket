@@ -1,0 +1,38 @@
+[
+  {
+    "name": "scope-guard-regression",
+    "exitCode": 0
+  },
+  {
+    "name": "build-info-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "prisma-connection-exhaustion-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "wecom-callback-protocol-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "commercial-readiness-contract-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "fast-sales-mode-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "rc5-fresh-holdout-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "v1-auth-boundary-acceptance",
+    "exitCode": 0
+  },
+  {
+    "name": "test-fixture-isolation",
+    "exitCode": 1
+  }
+]

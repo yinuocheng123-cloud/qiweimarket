@@ -34,6 +34,7 @@ export function SessionActions() {
 
   return <nav className={`session-actions${pathname === "/admin" || pathname.startsWith("/admin/") ? " admin-session-actions" : ""}`} aria-label="当前会话">
     <a href="/">工作台</a>
+    <a href="/account/password">我的账号</a>
     {canAccessAdmin ? <a href="/admin">管理</a> : null}
     <button type="button" onClick={() => void logout()} disabled={submitting}>{submitting ? "正在退出…" : "退出登录"}</button>
     {error ? <span role="alert">{error}</span> : null}

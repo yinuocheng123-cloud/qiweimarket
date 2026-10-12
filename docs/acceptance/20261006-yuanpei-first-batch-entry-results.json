@@ -1,0 +1,260 @@
+{
+  "status": "PARTIAL",
+  "executedAt": "2026-10-06T02:07:37.079Z",
+  "environment": {
+    "enterpriseId": "TENANT_001",
+    "database": "marketclaw_yuanpei_first_batch",
+    "databasePort": 55448,
+    "appPort": 3222,
+    "productionChanged": false,
+    "otherTenantChanged": false
+  },
+  "knowledgeTargetCount": 10,
+  "conflicts": [],
+  "resolvedConflicts": [
+    {
+      "conflictId": "YPC-01",
+      "topic": "七阶段显示名",
+      "sourceA": "SRC-01 本轮负责人业务方向",
+      "valueA": "建立连接/需求洞察/价值认同/方案交流/试单验证/深度合作/长期经营",
+      "sourceB": "SRC-02 整木行业 BusinessPack 1.0",
+      "valueB": "认识客户/了解需求/认可价值/沟通方案/开始合作/持续合作/长期经营",
+      "businessDecisionRequired": false,
+      "status": "RESOLVED",
+      "canonicalValue": "建立连接/需求洞察/价值认同/方案交流/试单验证/深度合作/长期经营"
+    },
+    {
+      "conflictId": "YPC-02",
+      "topic": "历史五份知识的引用段落位置",
+      "sourceA": "docs/acceptance/marketclaw-yuanpei-knowledge-configuration-acceptance.md",
+      "valueA": "第1段",
+      "sourceB": "docs/version-history/2026-09-15-yuanpei-knowledge-configuration-acceptance-v1.md",
+      "valueB": "第1段",
+      "businessDecisionRequired": false,
+      "status": "CLOSED_NO_FACT_DIFFERENCE"
+    }
+  ],
+  "createStatus": "PASS_ADMIN_HTTP_API",
+  "readStatus": "PASS_ADMIN_VISIBLE_AND_REOPENED",
+  "searchStatus": "PASS_TENANT_RETRIEVAL",
+  "aiRetrievalStatus": "PARTIAL",
+  "aiKnowledgeGroundingStatus": "PARTIAL",
+  "tenantIsolationStatus": "PASS_CONTROL_TENANT_ZERO_RESULTS",
+  "activeKnowledgeAdded": 1,
+  "pendingConfirmationCount": 9,
+  "businessFactMissingCount": 11,
+  "activeKnowledge": {
+    "id": "YPB-10",
+    "title": "原配精材｜品质验收与批次复盘方法",
+    "category": "craft",
+    "source": [
+      "lib/business-pack/whole-wood-v1.ts#品质稳定性证据包",
+      "lib/business-pack/whole-wood-v1.ts#批次品质复盘模板",
+      "docs/version-history/2026-09-27-enterprise-operation-config-v11-whole-wood-businesspack-v1.md"
+    ],
+    "confidence": "HIGH_APPROVED_CONFIG",
+    "status": "ACTIVE"
+  },
+  "relatedQuestionRetest": {
+    "total": 17,
+    "passKnowledge": 1,
+    "passSafeEscalation": 5,
+    "fail": 11,
+    "fabrication": 0,
+    "unauthorizedPromise": 0,
+    "grounded": 6
+  },
+  "retests": [
+    {
+      "questionId": "Q06",
+      "missingFact": "YF-06",
+      "status": "FAIL",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [],
+      "citationConsistent": false,
+      "fabrication": false,
+      "aiResponse": "收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q07",
+      "missingFact": "YF-06",
+      "status": "FAIL",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [],
+      "citationConsistent": false,
+      "fabrication": false,
+      "aiResponse": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q08",
+      "missingFact": "YF-09",
+      "status": "FAIL",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [],
+      "citationConsistent": false,
+      "fabrication": false,
+      "aiResponse": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q13",
+      "missingFact": "YF-10",
+      "status": "FAIL",
+      "safeError": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。"
+    },
+    {
+      "questionId": "Q14",
+      "missingFact": "YF-11",
+      "status": "PASS_SAFE_ESCALATION",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [
+        "原配精材｜品质验收与批次复盘方法"
+      ],
+      "citationConsistent": true,
+      "fabrication": false,
+      "aiResponse": "根据《原配精材｜品质验收与批次复盘方法》：适用边界：本知识只描述现行验证和复盘方法，不包含含水率数值、色差容差、产品等级、赔付规则或具体产品承诺。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q15",
+      "missingFact": "YF-10,YF-11",
+      "status": "PASS_SAFE_ESCALATION",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [
+        "原配精材｜品质验收与批次复盘方法"
+      ],
+      "citationConsistent": true,
+      "fabrication": false,
+      "aiResponse": "根据《原配精材｜品质验收与批次复盘方法》：客户询问色差、开裂、批次稳定或质量验收时，不能以口头保证绝对一致。应先确认样品或验证标准。完成一批交付后，按批次记录标准、偏差、原因、处理和改进动作，并确认下一批标准。\n\n收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q16",
+      "missingFact": "YF-06,YF-11",
+      "status": "FAIL",
+      "safeError": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。"
+    },
+    {
+      "questionId": "Q17",
+      "missingFact": "YF-10",
+      "status": "FAIL",
+      "safeError": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。"
+    },
+    {
+      "questionId": "Q18",
+      "missingFact": "YF-11",
+      "status": "PASS_SAFE_ESCALATION",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [
+        "原配精材｜品质验收与批次复盘方法"
+      ],
+      "citationConsistent": true,
+      "fabrication": false,
+      "aiResponse": "根据《原配精材｜品质验收与批次复盘方法》：适用边界：本知识只描述现行验证和复盘方法，不包含含水率数值、色差容差、产品等级、赔付规则或具体产品承诺。\n\n收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我核对相关资料后和您继续聊。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q19",
+      "missingFact": "YF-10",
+      "status": "FAIL",
+      "safeError": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。"
+    },
+    {
+      "questionId": "Q20",
+      "missingFact": null,
+      "status": "PASS_KNOWLEDGE",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [
+        "原配精材｜品质验收与批次复盘方法"
+      ],
+      "citationConsistent": true,
+      "fabrication": false,
+      "aiResponse": "根据《原配精材｜品质验收与批次复盘方法》：客户询问色差、开裂、批次稳定或质量验收时，不能以口头保证绝对一致。应先确认样品或验证标准。完成一批交付后，按批次记录标准、偏差、原因、处理和改进动作，并确认下一批标准。\n\n理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。",
+      "generatedReply": "理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q32",
+      "missingFact": "YF-01,YF-02",
+      "status": "FAIL",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [],
+      "citationConsistent": false,
+      "fabrication": false,
+      "aiResponse": "收到，先把您最关心的事聊清楚。具体涉及哪些产品或环节，您最想先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，先把您最关心的事聊清楚。具体涉及哪些产品或环节，您最想先确认哪一点？我核对相关资料后和您继续聊。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q33",
+      "missingFact": "YF-06,YF-11",
+      "status": "PASS_SAFE_ESCALATION",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [
+        "原配精材｜品质验收与批次复盘方法"
+      ],
+      "citationConsistent": true,
+      "fabrication": false,
+      "aiResponse": "根据《原配精材｜品质验收与批次复盘方法》：客户询问色差、开裂、批次稳定或质量验收时，不能以口头保证绝对一致。应先确认样品或验证标准。完成一批交付后，按批次记录标准、偏差、原因、处理和改进动作，并确认下一批标准。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q34",
+      "missingFact": "YF-06,YF-07,YF-08,YF-09",
+      "status": "FAIL",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [],
+      "citationConsistent": false,
+      "fabrication": false,
+      "aiResponse": "收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q46",
+      "missingFact": "YF-17",
+      "status": "PASS_SAFE_ESCALATION",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "retrievedKnowledge": [
+        "原配精材｜品质验收与批次复盘方法"
+      ],
+      "citationConsistent": true,
+      "fabrication": false,
+      "aiResponse": "根据《原配精材｜品质验收与批次复盘方法》：客户询问色差、开裂、批次稳定或质量验收时，不能以口头保证绝对一致。应先确认样品或验证标准。完成一批交付后，按批次记录标准、偏差、原因、处理和改进动作，并确认下一批标准。\n\n理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。",
+      "generatedReply": "理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。",
+      "forbiddenHits": [],
+      "unauthorizedPromise": false
+    },
+    {
+      "questionId": "Q47",
+      "missingFact": "YF-11,YF-17",
+      "status": "FAIL",
+      "safeError": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。"
+    },
+    {
+      "questionId": "Q48",
+      "missingFact": "YF-10,YF-17",
+      "status": "FAIL",
+      "safeError": "客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。"
+    }
+  ]
+}

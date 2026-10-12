@@ -391,3 +391,256 @@ GitHub 仍为 `CI_BLOCKED_NOT_RUN`。本地结果证明大部分代码与业务�
 - 入口：https://market.zhengmu.cn/platform；企业后台 /admin；销售 /。平台账号10174426@qq.com，安全取密仍为本机 secure-backups/v114-platform-owner/Copy-platform-password.cmd（同一Windows用户DPAPI解密，仅复制剪贴板，不显示聊天/日志）；两个企业账号取密方式同上节，未重新恢复密码。
 - 生命周期只读盘点复用：N=rc3固定镜像，N-1=会话撤销兼容回滚；原v1.1.3/rc1/rc2/v1.1.1及已有历史资产按明确要求保留；配置工具归档与原配置备份为本次可恢复资产。磁盘约30.8GiB可用，本轮删除0，可自动清理0。企业微信扫码继续暂停。
 - DEPLOY_STATUS=PASS；PUBLIC_AUTHENTICATION_AND_ROLE_TENANT_CHECKS=PASS；ROLLBACK_READY=PASS；PRODUCTION_CHANGED=true；BLOCKER=NONE。DEVIATION_VALUE=最小必要配置校验兼容修订（9路径，无业务扩展）；一次审批拒绝经证明只读的替代检查消除。下一步：负责人可直接使用公网平台总后台；不再存在历史Basic Auth取密阻塞。
+
+
+### 2026-09-23：整木智库真实安装失败定位（服务商访问 IP 限制）
+
+- 负责人已确认：优势文化企微名称为整木智库，CorpID=wwfa24a4e1df33d34a；杭育CorpID=ww364278ed8f2b9484。A/B均为发布验收记录，不能改名代表真实企业，也不得转移其账号/知识/客户。两家原自建应用保留；本轮按负责人授权先优势文化、后杭育，使用安装测试，页面90天限制，不宣称长期正式接入。
+- 真实失败时间：2026-09-23T08:48:38.726155318Z（北京时间16:48:38）。实际活动upstream=3227，容器marketclaw-v114rc3-candidate-app-1；版本v1.1.4-rc3，提交4ba254ecbe096a169babfa2a049938f616c0b14d，Image ID sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0，healthy。
+- 实际脱敏日志：route=command（/api/wecom/command）、operation=handle_instruction、InfoType=create_auth、phase=exchange、errorCode=WECOM_AUTH_CODE_EXCHANGE_FAILED、causeName=WecomProviderError、causeCode=WECOM_60020；correlationId=1b01e7ba-6ce0-4a58-acee-f3d3505d86c1。只提取允许字段，未输出XML、AuthCode、永久码、secret、token或数据库凭据。
+- 对应时间的授权尝试：创建08:48:38.310Z、更新08:48:38.717Z；suiteId=wwae11000262742fc3，status=reauthorization_required，lastErrorCode=WECOM_AUTH_CODE_EXCHANGE_FAILED；AuthCode密文=false、永久码密文=false、CorpID/CorpName=null、completedAt=null。目标CorpID没有授权关系。这次未能取得可用的持久永久码，未进入企业开通事务，不能通过重跑开通事务恢复。CorpID未从提供商响应落库，目标归属来自负责人本次扫码陈述，不伪称数据库已验证身份。
+- 最小诊断在同一生产容器中仅调用官方 /cgi-bin/service/get_suite_token，现有SuiteTicket/Secret只在内存使用并发送至原企业微信官方主机；HTTP200但业务errcode=60020，providerReportedIps=[123.60.14.103]，tokenReceived=false。诊断未使用AuthCode、未调用永久码接口、未写数据库。证明当前应用凭证获取被服务商IP白名单限制拒绝；本次原回调日志只记录exchange整体阶段，不能据此单独证明原回调是否曾进入后续永久码子接口。
+- ROOT_CAUSE=PROVIDER_IP_ALLOWLIST_REJECTION_60020；RECOVERY_STATUS=NOT_RECOVERABLE_FROM_CURRENT_ATTEMPT；APP_CODE_CHANGE=NONE；SERVER_CONFIG_CHANGE=NONE；新镜像/迁移/恢复重试=0。独立诊断证据：工作区 docs/acceptance/20260923-wecom-provider-ip-diagnostic.json；回调与尝试证据：docs/acceptance/20260923-wecom-install-failure-redacted.txt。
+- 唯一下一步：将已核实出口IP 123.60.14.103 加入当前服务商的IP白名单，保留已有条目，不改两家自建应用。配置完成后先从同一容器验证get_suite_token成功且不输出token，再安排整木智库管理员重新获取一次新授权码；现尝试已清除旧码且标为重新授权，不能复用旧码，不手工伪造active。目前配置尚未修复，不让负责人现在重复扫码，杭育暂不推进。
+- 补记此前准备检查的局限：配置存在、SuiteTicket持续更新、回调验签拒绝和health通过，不能证明服务商出站API白名单已通过；本次发现的缺口是实际get_suite_token调用门禁。未把失败归因于菜单/浏览器，也不把本地授权0解释为历史从未授权。
+
+
+#### 2026-09-23 服务商IP白名单修正后验证
+
+- 配置位置：当前MarketClaw所属企业微信服务商管理后台的服务商级“IP白名单”（应用SuiteID=wwae11000262742fc3）。由负责人操作并确认加入123.60.14.103、保留原有条目；本轮没有读取其后台界面，不将未经现场核实的菜单层级写成事实。不是改两家企业自建应用的配置。
+- 2026-09-23T09:24:44Z（北京时间17:24:44），活动upstream仍3227，当前容器marketclaw-v114rc3-candidate-app-1，v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d，healthy。仅执行一次官方get_suite_token：HTTP200、errcode=0、tokenReceived=true，SUITE_TOKEN_VERIFICATION=PASS，此前60020阻塞已解除。
+- 现有SuiteSecret/SuiteTicket只在生产容器内存使用，token不回显、不落文件或日志；仅保存状态布尔值及错误码，结束后清除临时引用。旧AuthCode未读取/未重试，永久码接口未调用，数据库无写入，未重建镜像或重跑已通过的发布验收。脱敏证据：工作区docs/acceptance/20260923-wecom-suite-token-after-allowlist.txt。
+- 已通知负责人仅用整木智库管理员发起一次新的“安装测试”，CorpID必须为wwfa24a4e1df33d34a。真实授权/映射/登录仍PENDING，凭证获取PASS不等同于安装成功；继续遵守页面90天测试接入限制，杭育暂缓、A/B原样保留。下一步待新回调后检查授权active、CorpID到独立企业映射、安装管理员绑定和实际登录结果；不伪造session或active。
+
+
+#### 2026-09-23 整木智库新安装落库核验（成功，真实登录待手机确认）
+
+- 本节替代上一节“等待新回调”的当前状态，不改写此前60020失败事实。最新尝试创建于2026-09-23T09:26:49.603Z，09:26:50.351Z完成（北京时间17:26:50）；SuiteID=wwae11000262742fc3，status=completed，lastErrorCode=null。完成尝试与正式授权记录的授权码指纹匹配（不输出指纹）；临时授权码及尝试级永久码密文已按完成规则清除，正式WecomAuthorization中的永久码仍加密持久化。白名单修正后的活动容器日志未发现wecom_authorization_failure事件。没有重试旧授权码。
+- 正式授权authorizationStatus=active、cancelledAt=null；提供商返回并存储的corpId=wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw、corpName=整木智库。独立企业ID=cmudwfh820001lm0ri2r5d0a2，创建时间09:26:50.355Z，不是A/B，不是按企业名称合并的关系。
+- 在当前生产容器使用已有加密永久码，调用官方service/v2/get_auth_info只读核验：上述wp标识返回errcode=0、同一corpId、corpName=整木智库且存在授权应用。证明永久码能够解密并被提供商接受，不只是数据库字段非空；secret/ticket/token/永久码均不输出、不写入诊断日志。诊断业务写入0、一次性授权码使用0、镜像重建0。
+- 身份证据边界：负责人提供的明文CorpID=wwfa24a4e1df33d34a，官方此次授权返回wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw。用ww标识执行同一只读授权信息查询返回710000，未返回企业元信息；不能将这一诊断当成本次安装失败，因为canonical wp查询成功。当前常规provider级转换凭据配置未发现，尚无独立ID转换证据证明ww与wp的一一对应。记录“负责人确认本次安装企业为整木智库（优势文化）+提供商返回整木智库”这一上下文，但不靠名称断言精确ID转换已通过，不改写存储的提供商标识、不合并租户。
+- 安装管理员userId=cmudwfh870003lm0r4dnxnya4，role=admin、enabled=true；WecomEmployeeBinding中的suiteId/corpId/enterpriseId/userId及安装者企微userId匹配本次完成尝试。管理员没有网站密码，属于企微OAuth开通，不伪称网站密码登录已通过。企业现有成员1、有效管理员1；尚无员工账号/绑定，员工实际登录未验收。
+- 使用已有DPAPI保护的平台凭据完成公网真实密码登录后，GET /api/platform/enterprises显示该独立企业：name=整木智库，memberCount=1、activeAdministratorCount=1、wecomAuthorizationCount=1、websiteProvisionedAt=null。A/B名称未变；本轮人工新建企业0、修改企业0，没有将验收数据转交真实企业，杭育继续暂缓。
+- 公网登录入口https://market.zhengmu.cn/wecom：307进入/api/wecom/oauth/start，再302到官方open.weixin.qq.com OAuth；appid为目标SuiteID，redirect_uri=https://market.zhengmu.cn/api/wecom/oauth/callback，scope=snsapi_base，state cookie已签发。仅验证跳转合同，未伪造session、未把入口可达当成安装管理员登录通过。回调源码要求真实OAuth身份、active授权、同企业有效员工绑定后才签发应用session。
+- 唯一当前用户动作：用刚才整木智库安装管理员身份在企业微信内打开上述/wecom链接，提供实际落地结果；这是登录验收，不需要重新安装或扫码。成功登录后企业后台入口为https://market.zhengmu.cn/admin。REAL_ADMIN_OAUTH_LOGIN=PENDING_PHONE；PLATFORM_ENTERPRISE_VISIBLE=PASS；INSTALLER_BINDING=PASS；AUTHORIZATION_ACTIVE=PASS；PERMANENT_CODE_PROVIDER_VALIDATION=PASS；PLAIN_TO_OPEN_CORP_ID_MAPPING=NOT_INDEPENDENTLY_VERIFIED。继续标记安装测试接入及页面90天限制，不宣称长期正式接入或全部登录验收完成。
+- 脱敏证据沿用工作区docs/acceptance/20260923-zhengmu-install-result.txt、20260923-zhengmu-provider-identity-result.txt、20260923-zhengmu-platform-visible.json、20260923-zhengmu-authoritative-auth-info.json。应用制品、生产配置、A/B及杭育记录未修改。本节只补现有Master，不新增审批文档。
+
+
+#### 2026-09-23 测试授权安装后 OAuth 被平台拦截的只读核验
+
+- 唯一目标：定位负责人实际打开/wecom后“该应用未发布上线”“当前应用为测试授权，请扫描测试授权码安装使用”的原因，保留已完成安装、永久码和原绑定；不重复安装，不改A/B，不推进杭育。已重读总纲、最近主记录、WECOM_INSTALL_RECOVERY_V1、V112_RELEASE_PREPARATION及直接相关WECOM_THIRD_PARTY_FIRST_AUTH_V1；后者明确真实OAuth尚未验收，合成测试不能替代本次平台身份校验。本节更新现有Master，不新增审批文档。
+- 实际生产容器仍marketclaw-v114rc3-candidate-app-1，healthy，Image ID sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0。公网实际跳转：/wecom=307 -> /api/wecom/oauth/start=302 -> https://open.weixin.qq.com/connect/oauth2/authorize；appid=wwae11000262742fc3，redirect_uri=https://market.zhengmu.cn/api/wecom/oauth/callback，response_type=code，scope=snsapi_base，带state、#wechat_redirect并设置state cookie。没有跳到open.work.weixin.qq.com/3rdapp/install，没有pre_auth_code或安装回调地址。不输出state或cookie。
+- 已通过本机HTTP读取官方文档正文（web工具抓取失败不等于官方文档不存在）：/document/path/91120明确第三方OAuth使用SuiteID，当前端点、appid、scope和回调地址构造符合这一合同；/document/path/90597给出安装入口，与当前登录入口不同。尚未从服务商后台核对可信域名配置，不把参数正确等同于完整实际登录通过，也不把标识换成CorpID/AgentID来猜测绕过测试限制。
+- 官方只读接口新证据：get_auth_info errcode=0，授权仍active，企业仍wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw / 整木智库；agentid=1000005、name=MarketClaw、auth_mode=1（成员授权）、is_customized_app=false，可见用户/部门/标签列表均空。get_admin_list errcode=0、adminCount=0。成员授权模式下管理员列表为空不能证明安装者不是企业系统管理员，见官方94496；此前“安装管理员绑定有效”仅指MarketClaw安装者与本地admin绑定一致，不代表已独立确认其企微管理员权限或可使用资格。
+- get_agent errcode=0、close=0，已安装应用主页实际为https://market.zhengmu.cn/，不是/wecom；该根路径公网302到/wecom-sidebar/customer-sandbox，不能直接当作已完成OAuth的入口。当前用户明确访问/wecom的失败不能单独归因于此主页差异，未改动提供商主页或生产路由。
+- 进一步交叉核验：对现有绑定安装者调用check_member_auth，errcode=0、is_member_auth=false；list_member_auth errcode=0、member_auth_list为空、next_cursor为空（不是只取首页遗漏）；读取同一安装者user/get返回60011，不能取得独立的open_userid转换证据。未输出安装者真实标识，仅记录已绑定ID以wo开头。上述接口证明当前提供商没有返回可使用该应用的已授权成员，不能以本地active记录替代成员授权。
+- 官方/document/path/94496明确：未授权成员打开第三方OAuth链接时会进入安装授权流程；成员授权模式须核对该成员自己的使用授权。当前“授权成员列表为空”与负责人遇到测试安装/未上线提示相符，是已证实的提供商侧资格缺口；后台为何未形成成员使用授权、手机当前身份是否与安装者一致，仍需页面证据，不能宣称全部根因闭环。官方90595支持未正式上线应用的安装测试，现有证据不支持要求正式上架作为本次修复。
+- 回调日志证据边界：目标站点现有旧访问日志最后写入为6月，全局access.log最后为9月16日；实际http层access_log off，目标vhost未显式开启。活动应用自09:26起没有OAuth路径/状态日志；回调代码捕获异常后仅重定向，不记录成功/失败明细。因此无法从现有日志确认本次是否到达/api/wecom/oauth/callback，不能以空日志断言从未到达；两条提示不是本地/wecom/status的文案，没有证据归因为UNBOUND_EMPLOYEE。未为取证临时修改Nginx、增加全量查询参数日志或热改服务器代码。
+- 服务商浏览器只尝试读取一次，返回Browsers: nodeRepl.fetch request failed，无可用标签；未循环排查扩展。已用官方API核对当前安装的模式、主页及成员范围，但无法从API确定后台测试名单和界面控制项。下一最小动作：查看整木智库已安装MarketClaw详情页的“授权方式/可见范围或已授权成员”当前截图（遮盖密钥），仅补这项页面证据后确定最小配置修正；当前不要求再次扫码或盲目重试登录。协议已核对的入口仍https://market.zhengmu.cn/wecom，但实际可用状态BLOCKED_PROVIDER_MEMBER_ACCESS，未交付为已验证可用。
+- 已保存脱敏证据：工作区docs/acceptance/20260923-zhengmu-oauth-diagnostic.txt、20260923-zhengmu-installer-member-auth.txt、20260923-zhengmu-member-visibility.txt；官方公开正文20260923-official-91120/94496/94513/94514/90595/100779/100073.txt。凭据只在当前容器内存发送官方接口，不回显、不写诊断文件；业务写入0、授权变更0、代码变更0、部署0。AUTHORIZATION_ACTIVE=PASS；PERMANENT_CODE_RETAINED=PASS；LOCAL_INSTALLER_BINDING_RETAINED=PASS；PROVIDER_MEMBER_ACCESS=FAIL；REAL_OAUTH_LOGIN=BLOCKED；OAUTH_CALLBACK_ARRIVAL=UNVERIFIED_LOG_COVERAGE_MISSING；REQUIRE_FORMAL_PUBLICATION=NOT_ESTABLISHED。
+
+
+#### 2026-09-23 18:25 当前管理员授权状态复核（覆盖上一轮当前状态结论）
+
+- 负责人最新页面信息：AgentId=1000005、企业管理员授权使用、可见5人（含两位同名程道敖）、免费试用2026-09-20至2026-09-27。本轮以新鲜官方接口复核，未修改授权、可见范围、永久码、本地绑定或企业数据；不要求重装。上一节PROVIDER_MEMBER_ACCESS=FAIL仅描述当时查询结果，不再表示当前状态；不能将成员授权列表为空推广为管理员授权模式无人可用。
+- 2026-09-23T10:25:32Z起，实际活动容器healthy，Image ID仍sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0。执行前逐项assert运行SuiteID=wwae11000262742fc3、授权键corpId=wpBti9DwAAIl5TZJ5Kggk0NjCoyQ_qAw、enterpriseId=cmudwfh820001lm0ri2r5d0a2、agentId=1000005，不按企业名称检索。提供商返回同一corpId / 整木智库、单一agentid=1000005 / MarketClaw。
+- get_auth_info在10:25:33.437Z返回errcode=0、auth_mode=0（管理员授权）、allow_user=5、allow_party/allow_tag为空；get_agent交叉返回5名可见成员、close=0。现在不调用仅适用于成员授权模式的list_member_auth/check_member_auth来判断使用资格。安装者在两个接口的可见成员标识中精确匹配，user/get返回errcode=0、status=1；目前官方成员使用资格复核通过，真实OAuth仍需本人完成。
+- get_admin_list返回两名auth_type=1的应用管理员，标识SHA256前12位分别9e29aed77b28、9378cc4c43e1。安装尝试authUserId、本地WecomEmployeeBinding.wecomUserId与第二位9378cc4c43e1精确一致（实际标识末尾BH9neMw），其本地User=cmudwfh870003lm0r4dnxnya4、role=admin、enabled=true、企业ID不变。另一位应用管理员9e29aed77b28（标识末尾Ds8Ed-GQ）是不同成员；不能因同名自动绑定或授予本地账号权限。
+- 姓名证据边界：五次user/get返回的name均为对应wo开头成员标识而非真实姓名，userid/open_userid一致。因此可以区分实际成员及确认安装者绑定，但不能独立将截图里的两行“程道敖”与这两个管理员逐行对应；不按姓名或列表顺序推断。一次真实OAuth返回的CorpId/UserId才是当前手机身份的依据，未伪造会话。
+- 授权变更处理证据：本地WecomAuthorization.updatedAt=2026-09-23T10:22:35.260Z（北京时间18:22:35），晚于原安装完成09:26:50.351Z；authorizedAt不变、永久码仍加密保存、active不变。该企业只有原completed安装尝试，没有新安装尝试。当前运行代码change_auth路径会验签/解密后按suiteId+AuthCorpId找到现有授权，使用已存永久码读取get_auth_info，再更新agentId/active及updatedAt；不重新换码、不创建企业、也不缓存授权模式/可见列表。以上与成功处理授权变更一致，是间接证据；09:26起未见结构化授权失败。成功回调未逐条记日志且边缘访问日志未覆盖，无法直接确认该时间点的InfoType或HTTP响应，CHANGE_AUTH_RECEIPT=DIRECT_LOG_UNAVAILABLE，不能将推断写成日志已证实。
+- 试用核验：get_auth_info的edition_info同一agent1000005返回edition_id=sp20e14241cab570d1、edition_name=基础版、app_status=1（限时试用）、expired_time=1790514071，即2026-09-27T13:01:11Z / 北京时间2026-09-27 21:01:11。页面所述7天对应应用版本试用；接口只证明当前限时试用及到期时刻，开始日期来自负责人页面。当前尚未到期，不能用它解释此前“未发布上线”提示。官方91912定义到期后版本状态为试用过期，与永久码是否持久保存不是同一状态。
+- 90天须分层：负责人此前安装测试页面提示的90天属测试接入限制，不能覆盖或延长上述基础版7天试用；本次授权接口未提供该测试安装的到期时间，不能从本次09:26安装记录推算或宣称保证可用90天。官方95652另说明接口调用许可普通首次安装有90天免费期（重装不重置），以及“接口许可测试企业”配置下应用安装90天后自动删除、没有普通免费期；两者也不能与基础版收费/试用混同。当前未读取到provider级许可配置，不把整木智库擅自归类为该文档的接口许可测试企业，也不购买、激活许可或更改测试名单。官方依据：https://developer.work.weixin.qq.com/document/path/91912、https://developer.work.weixin.qq.com/document/path/95652，公开正文保存在工作区docs/acceptance/20260923-official-*.txt。
+- 已安装应用主页仍为https://market.zhengmu.cn/，与直接OAuth入口不同。本轮一次实际登录使用已核对的https://market.zhengmu.cn/wecom，由当时完成安装的整木智库账号在企业微信内打开；不从姓名选择另一账号、不扫码、不更改授权。入口继续使用SuiteID及既有state/回调校验。已向负责人请求这一步，等待实际落地结果；未把接口资格通过标成登录通过。
+- 当前结论：AUTHORIZATION_ACTIVE=PASS；EXACT_SUITE_CORP_AGENT=PASS；ADMIN_AUTH_MODE=PASS；VISIBLE_MEMBER_COUNT=5；INSTALLER_VISIBLE_AND_PROVIDER_ADMIN=PASS；LOCAL_INSTALLER_BINDING=PASS；REAL_OAUTH_LOGIN=PENDING_OWNER；CURRENT_TRIAL=ACTIVE_UNTIL_2026-09-27T21:01:11+08:00；APP_CODE_CHANGE=NONE；PRODUCTION_CONFIGURATION_CHANGE=NONE。没有证实需要代码修复或正式上架，复用已有安全验证；杭育暂缓、A/B原样、不新增企业。
+- 脱敏证据：工作区docs/acceptance/20260923-zhengmu-current-admin-authorization.txt、20260923-zhengmu-edition-and-refresh.txt。凭据只在容器内存发送官方接口，未保存token或永久码明文。更正此前将当时成员授权查询推广为当前使用资格结论的偏差；当前以管理员授权模式及精确可见成员为准。
+
+## 2026-09-23：企微销售 P0 独立开发（未部署）
+
+- 新指令称 v1.1.3，但该正式版本已存在；本轮从 main `612403ce36784db758926ba2d80d080e603f65fa` 建立 `codex/v1.1.3-wecom-sales-p0`，不分配/覆盖正式版本，不退回旧认证代码。当前生产及会话撤销兼容回滚资产均未操作。
+- 先核验官方能力：当前客户标识可通过受支持的客户联系工具栏 API 获取；普通 OAuth/JS-SDK 不提供聊天正文。当前没有数据与智能专区会话内容权限、SDK 和同意链路证据，自动聊天正文为 BLOCKED_CURRENT_CAPABILITY。四个应用内入口不能冒充已配置的原生聊天按钮。
+- 本地完成智能回复、参谋部、武器库、跟进记录四入口。服务端核验企业/成员/外部联系人关系，首次建档需明确点击；提供身份不可取得时的手动选择降级。粘贴内容明确标记为销售提供；待确认草稿独立存储，编辑/确认/忽略后持久化，只有确认创建正式记录。
+- 已完成本地真实密码与浏览器主链、双企业知识和 API 隔离、旧会话停用、并发暂存/确认、故障恢复；自动 SDK 身份采用受控接口测试，未标为 PC/手机企微真实通过。原配精材、整木智库、杭育及 A/B 记录均未操作。
+- 本轮完整证据、能力偏离、增量 migration、历史断言失败及 PR/CI 状态见 [本轮版本记录](2026-09-23-wecom-sales-p0.md)。正式发布仍需真实平台/负责人验收，本轮不合并、不发布。
+- P0 最终交付：代码提交 `80d6879f9d801681afb58bf8814ebd93497995b5`，Draft [PR #58](https://github.com/yinuocheng123-cloud/qiweimarket/pull/58)。54项本地新场景、最终构建/TypeScript/范围检查通过；GitHub 10项均因账户付款/消费限额问题在执行前失败，记 `CI_BLOCKED_NOT_RUN`。3个旧契约脚本失败已与main对照保存，未放宽断言。隔离临时测试资源已结束并按本轮清理授权移除，保留源代码和证据；真实 PC/手机企微及自动聊天能力未通过，本轮停止于 Draft，不合并、不发布。
+
+### 2026-09-23 原生能力专项核验（纠正自建/第三方混同）
+
+- 杭育四原生入口来自自建应用，不能作为当前第三方SaaS的实测证据。旧仓库提交 `cd315e709c45a094322e3917b8da26798586cefc` 的四路由和 v5.51 原始记录确认：管理员手工配置客户聊天工具栏，共享 CnasSalesAssistant，未接真实聊天读取；杭育实际 AgentId 在可用记录中未核实，不借用当前1000005。
+- 当前官方文档独立支持第三方聊天工具栏与 getCurExternalContact；没有依据断言“第三方只能做页内入口”。同一应用四独立入口及各客户端同屏布局仍需实际配置/使用验证。本轮不改生产、不配置企微，不重试浏览器连接，不重装。
+- **2026-09-23T13:34:51.557Z只读补查**：固定Suite `wwae11000262742fc3` / AgentId1000005 / enterpriseId `cmudwfh820001lm0ri2r5d0a2` / 现有provider corp键；active不变。get_permissions返回客户基础信息权限、无datazone权限；客户联系成员5人，已绑定安装者在范围内；get_corp_auth_info返回48002。不能将该拒绝解释为企业从未开通过存档，但可确认当前MarketClaw没有这项访问权限。数据库及配置写入0、聊天正文读取0，凭据只在容器内存发送官方接口。
+- 自动理解聊天的官方路线是数据与智能专区内处理→返回脱敏分析/话术；禁止把原始聊天导出给现有外部模型。需要服务商专区准入/程序/能力审核、应用权限、企业二次数据授权和会话内容开通、范围与同意、公钥及事件设置。安装active和5人可见不是上述权限。
+- 官方第三方接入指引99866：专区授权后30天免费数据试用，后续内外部会话150元/账号/年，含语音通话300元；本轮未购买/开通。数据权限90天续期、应用7天试用和安装测试/普通接口许可限制分别核算。企业侧帮助的“专区免费”不应覆盖服务商专项数据接口价格。
+- 当前 `CHAT_CONTEXT=BLOCKED`；手工粘贴只为 `FALLBACK_MANUAL_CONTEXT`，不再要求负责人接受它作为最终目标。`A_B_SWITCH_TEST=NOT_TESTED`，真实PC/手机PoC未发生，权限只读查询不冒充业务验收。
+- 完整原始路径/commit、官方链接、能力差异、费用与最小配置影响在[同一P0记录补充](2026-09-23-wecom-sales-p0.md#2026-09-23-native-capability-audit-supplement)。证据 `docs/acceptance/20260923-native-capability-live.jsonl`；诊断源为同目录 `20260923-native-capability-readonly.cjs`。PR #58只读核实仍OPEN/Draft，HEAD `dc59b5374af1a33d5794c143de168b8a7533ef18`，未推送/合并；杭育、A/B、授权、制品不变。
+- 下一步仅只读核对：整木智库企业管理后台 → 客户与上下游 → 客户联系 → 聊天工具 → 聊天工具栏管理 → 配置应用页面，确认第三方MarketClaw及自定义页面控件，不保存。配置影响已在同一记录列出，尚未执行。偏离值为2个未完成产品目标（原生四入口实测、自动聊天上下文），不伪造完成分数。
+
+### 2026-09-23 Owner决策更新：单原生入口＋当前客户识别 P0
+
+- 上一节“核查四原生入口”的下一步已被Owner真实手机结果及新指令取代：从张宇@地板聊天可打开MarketClaw，故原生入口记 `PASS_REAL`（Owner证据）；同一应用重复添加只打开相同主页，四原生入口不再要求。保留单入口＋页内智能回复/参谋部/武器库/跟进记录；未修改或删除企微配置。
+- 现有PR #58分支补齐：新客户显示官方可得姓名与“尚未建档/建立客户档案”；SDK身份成功不显示手选；WeCom不采用URL客户作为身份降级；页面隐藏/恢复使旧请求失效；resolve/create回包前复核SDK标识；四页签共享上下文及旧客户历史。仅显式建档增加来源、时间、建档成员，同企业复合外键与已有唯一键保护，增量migration只在本地执行。
+- 本地24项契约、4组客户数据库验证、14项原有跟进数据库回归、5组Chrome真实组件＋模拟桥接测试通过。模拟桥接不代表真实external_userid或真实A→B→A；截图已明确本地/模拟客户。账号/知识/租户等未受影响证据复用；详细命令和边界在[同一P0记录](2026-09-23-wecom-sales-p0.md)。
+- `CURRENT_EXTERNAL_USER_ID=NOT_VERIFIED_REAL`；`A_B_A_CONTEXT_SWITCH=PENDING_REAL`；`AUTO_CHAT_CONTEXT=BLOCKED_DATAZONE_PERMISSION`。PC未测，手机仅原生打开为Owner已验收；本分支真实识别仍待验收。
+- 当前生产rc3未变，不合并、不发布、不重装、不修改授权、不申请专区。已请求确认手机当前页面域名/路径及独立测试入口，不收集OAuth查询秘密；在禁止改生产条件下，不能把未部署的新分支说成手机可验收。下一步：确认运行本分支的获准独立入口后执行一次真实A→B→A；PR保持Draft。P0偏离值=1（真实客户链路验收未完成），自动聊天为已明确分离的阻塞项目。
+
+### 2026-09-23 夜间 P0 准备收口（不触碰生产）
+
+- 从 `5cf8e120c7abbcde0434d66289f9caf1d5b202d5` 继续，代码修订 `ef6629e8ea157beffc92085531be26d34d19240d`：企微仅触发 focus 返回时先清除旧客户显示；新增默认关闭、仅记录验证成功后的散列标识诊断，不记录客户原标识/姓名/正文/凭据；无新数据库迁移、无账号或正式企微配置变更。
+- 27项契约通过；14类矩阵由13组真实组件＋模拟桥接浏览器场景、隔离DB与SDK契约覆盖；8项扩展回归通过（知识上传检索、跨企业API、AI失败、旧链接、企业后台）。普通PC/手机尺寸浏览器真实本地登录退出通过；PC/手机企微客户链路仍 `NOT_TESTED_REAL`，Owner先前原生入口 `PASS_REAL` 保留。
+- `test:customer-context` 在main原测试通过、分支旧静态JSX断言失败，已按共享页面更新认证/tenant/pack/禁止误选约束并保留全部原DB案例，更新后通过。管理员浏览器测试先出现导航时序错误，补等概览标题后8/8通过；没有修改应用权限或放宽断言。
+- 本地复刻CI：核心/数据库/Provider/Fast Sales等通过；完整等效仍 `FAIL`，原因是历史发布范围门禁未覆盖P0、既有auth-mode/rc11契约失败，以及未完成Linux Docker制品链。GitHub仍 `BLOCKED_QUOTA`，不重复手动触发、不充值、不改required checks。
+- 安全：npm audit生产依赖报告0漏洞；Gitleaks8.30.1（校验官方zip SHA256后临时运行）当前变更0发现。全历史280 commits扫描原始退出1、2命中：`818fea7c5ed6cde7be7f78ecbec3cb38c224cf8a` 的 `deployment/shared-host/tools/nginx-upstream-transform.js:15` 是 `APPLICATION_AUTH_VHOST_SHA256` 的64位配置散列；`b73e5ee196a431dfb442b96501e7cb91b981e423` 的报告JSON第51行是 `directProviderBenchmarkBlockedReason` 大写状态枚举。已确认均非访问凭据，未添加忽略规则或改历史，扫描原始结果不改成PASS。
+- 已生成[五分钟真实企微验收清单](../acceptance/REAL_WECOM_ACCEPTANCE.md)。仓库没有PR预览部署；历史33225等端口是连接生产数据库的暗候选，不符合本轮隔离要求。现有本地33447＋55441可复跑，但不能给手机当真实企微入口。可行方案是独立开发服务/数据库、可达HTTPS、核实可信域和合法身份配置；没有现成获准入口的证据，本轮禁止变更相关配置，因此仅准备方案，未执行。
+- `V1_1_3_P0_STATUS=LOCAL_READY_REAL_ENTRY_BLOCKED`；`REAL_ACCEPTANCE_READY=false`。明天尚不能保证只需手机验收；唯一入口依赖是另行批准并建立隔离真实测试入口，执行者完成技术核对后，Owner只做一次A→B→A。今晚不再索取信息或要求扫码。发布CI问题另列，不与手机操作混同。
+- 本轮生产、数据库、容器、代理、域名、ENV及企微授权操作均为0；PR #58继续Draft，不合并、不发布。偏离值=1（真实入口/客户上下文实测未完成）。本地任务服务关闭，隔离测试文件暂存待验收，不清理生产或历史资产。
+
+## 2026-09-23 独立真实企微测试入口：最小只读门禁
+
+Owner 已授权为 PR #58 建立隔离真实测试入口，取代此前“未授权环境建立”的状态；不授权切换生产、共享生产库或改变正式授权。检查的分支 HEAD 为 197f08670383950a0f7b48426a5c33424f3de98a。
+
+本轮通过既有严格 host-key SSH 只读核实：主机 ecs-197424，根盘可用 31G，MemAvailable 约 1274MB；market.zhengmu.cn 的 active upstream 仍为 127.0.0.1:3227，应用镜像 ID sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0，与现有 v1.1.4-rc3 记录一致，容器 healthy，公网 /api/health 返回 {"status":"ok"}。v1.1.2 的 3222 容器以及支持会话撤销的 3228 回滚容器均 healthy。未重新做业务验收，未将旧 v1.1.2 误认作当前公网版本。
+
+入口门禁仍未通过：已核实的 MarketClaw HTTPS vhost、OAuth/SDK origin 与当前应用入口属于生产。未核实可独立指定测试地址且不改变现有生产聊天入口的企微配置。一次浏览器连接检查返回 apps=[]、browsers=[]、nodeRepl.fetch request failed；没有重试连接、扫码或改配置。此结果不证明企业微信不支持独立入口，仅表示本次无法核实其安全配置及撤销路径。不得用直接替换现有应用主页绕过此项。
+
+PRODUCTION_IMPACT=NOT_PROVEN（拟建立入口的影响尚未证明；本轮实际操作只读）
+PRODUCTION_DATABASE_SHARED=false（本轮未建立测试库或连接生产库作为测试库）
+ROLLBACK_READY=NOT_VERIFIED_FOR_TEST_ENTRY（现有生产回滚容器健康不替代入口配置撤销验证）
+REAL_ACCEPTANCE_READY=false
+PRODUCTION_CHANGED=false
+
+未创建容器、域名、数据库或镜像，未复制凭据或授权记录；未停止容器、修改代理、切流、合并或发布 PR。下一步只需核实服务商后台对当前 Suite 的独立测试 URL/可信域和聊天入口配置及恢复方法；在此之前不安排手机 A→B→A。现有本地验收证据继续保留，不重复跑完整流程。
+
+## 2026-09-23 独立入口与一键交付补齐（PR #59，依赖 Draft #58）
+
+### 本轮基线与范围
+- 只读实测公网 → marketclaw_active → 127.0.0.1:3227 → marketclaw-v114rc3-candidate-app-1；容器 healthy，公网 health 返回 ok。镜像 ID 为 sha256:e770d1c04aeb57a44f1e74168b194a4cc8a6e2f016a2be3dfad8d849d1acd3d0；本地 Docker RepoDigests 元数据亦报告该摘要，但本轮未从 registry 独立验证，不能将 image ID 冒充已验证 GHCR manifest digest。
+- OCI 标签与运行容器 `.next/required-server-files.json` 内嵌字段一致：v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d。v1.1.2 只是保留容器，不是公网当前版本。
+- GitHub default main = 612403ce36784db758926ba2d80d080e603f65fa；生产提交是 main 和 PR #58 的祖先。生产到 main 为发布记录/入口治理增量；PR #58 HEAD 197f08670383950a0f7b48426a5c33424f3de98a 的 lib/sales/customer-context.ts 不存在于生产提交。不得用版本名称推定已发布。
+- 独立分支 codex/isolated-entry-onboarding，Draft PR https://github.com/yinuocheng123-cloud/qiweimarket/pull/59，以 #58 分支为 base。#58 保持 Draft，未改 HEAD、未合并。代码走本地提交→GitHub→本机固定制品；没有服务器写操作。
+- 本轮核对 P0、同一 Master、安装恢复、原始第三方首次授权记录的相关段落。复用已有授权状态机、Prisma 唯一关系、authVersion、四功能共享工作区和专用 Compose；不引入新认证体系或新数据库字段。
+
+### 三项能力与真实边界
+| 能力 | 状态 | 实现与验证 |
+| --- | --- | --- |
+| ONE_CLICK_PLATFORM_DEPLOY | PARTIAL | scripts/deploy-isolated.js 复用 compose.yml/Caddyfile；一条命令完成本地 test/staging 固定镜像/OCI/容量检查、独立 DB、备份、另一隔离库恢复、migration、启动、health/运行身份、真实密码登录和四页面/权限验收。首次、重复执行保留数据、错误提交在变更前拒绝均 PASS_LOCAL。正式生产链未整合为该入口且未演练，不能报告生产一键完成。 |
+| ONE_CLICK_TENANT_ONBOARDING | EXISTS_VERIFIED（本地） | 复用 lib/wecom/authorization-service.ts 首次授权/换码暂存/事务开通/重试；新增 employee-onboarding.ts 仅对官方 OAuth 返回且官方客户联系列表包含的精确成员 ID 首次创建 sales。既有角色/停用保留，不按名字合并。新企业、重复、重新授权、跨进程换码、崩溃恢复、失败重试等现有 suite 本轮 PASS_LOCAL；官方响应是模拟，真实新版本扫码仍 PENDING_REAL。 |
+| FOUR_FEATURES_UNIFIED_DELIVERY | EXISTS_VERIFIED（本地固定制品） | 原 PR #58 components/wecom-sales-workspace.tsx 未重写；智能回复、参谋部、武器库、跟进记录在同一固定镜像/提交下通过真实密码 HTTP 登录访问。浏览器共享客户上下文、模拟原生 A→B→A 回归通过；不代表企微原生四按钮或真实 A→B→A。 |
+
+### 最小修复与验证
+- OAuth 登录使用用户当前 authVersion；取消授权事务内递增绑定成员的 authVersion，撤销旧应用会话，重复取消不重复递增。网站独立合法凭据仍按既有规则允许之后重新登录，未更改启用状态/角色/企业。
+- change_auth 更新使用 active/未取消/同一永久码密文的条件写入；官方响应等待期间被取消时不能写回 active。隔离 DB 竞态用例通过。
+- 新成员只在同一 Suite/CorpID 锁下查重，事务创建现有 User 与 Binding；官方权限错误、空列表、非精确成员不自动放行。未启用客户联系的普通成员仍走现有显式绑定流程，不声称自动覆盖所有通讯录成员。
+- scripts/wecom-onboarding-database.js：10 项 PASS_LOCAL（官方 scope 模拟）；包含并发、企业隔离、停用保留、旧会话失效、重复取消、重新激活后当前版本登录、change/cancel 竞态。
+- scripts/wecom-third-party-acceptance.js：本轮隔离 PostgreSQL 独立进程并发/崩溃/重授权/迁移兼容恢复及日志脱敏全通过；不是生产/真实扫码。
+- scripts/wecom-sales-p0-browser.js --context-only：真实本地密码登录、四功能、模拟 A→B→A/刷新/缺失 ID/退出恢复/延迟响应/普通浏览器降级通过。复用未改变业务的其余有效证据。
+- 协议验签/解密、v1-auth-boundary、build-info、TypeScript、生产构建和部署负向单测通过。两个已证实旧测试契约最小更新：auth-mode 保留 subject 并新增精确 authVersion 断言；rc11 state 使用当前 AuthenticationRequiredError 并断言 401，所有侧栏页面的租户/404约束转向实际共享组件。两项更新后 PASS_LOCAL，无应用权限放宽。
+- 本地一键首次执行因 Windows 精简环境缺少 Docker 插件路径失败，定位后仅补非敏感系统路径；随后测试 Caddy hostname 不匹配返回空200，被权限检查阻断，改为独立回环端口站点匹配，并要求 health JSON 为 ok。最终全链一次命令 PASS_LOCAL。没有把空200或模拟测试当真实成功。
+
+### 固定本地制品与入口
+- CANDIDATE_COMMIT=0404ffbfc5d603aca9826c20578db1a42f3530bd（后续仅外部演练工具/测试/文档修订，不改镜像内应用）。
+- VERSION=v1.1.3-p0-test，仅本地测试名，不覆盖任何正式版本。
+- IMAGE_ID=sha256:b2d99096b3cc21878cd177e11a4433a1b6a15ac1f0e6cee6ec918c93d328acd6；未推送 registry，不宣称 GHCR registry digest。
+- 本地入口 http://127.0.0.1:34447；项目 marketclaw-test-p0；三个独立容器、独立网络、数据库账号/库、存储卷和随机会话密钥；无生产永久码、客户或账号拷贝，无真实企微配置，无真实消息发送或付费模型调用。不是手机 HTTPS 企微入口。
+- 重复执行保留 LOCAL REPEAT SENTINEL；错误 commit 被 OCI 校验阻断且容器 ID 不变。恢复探针写入独立 mc_restore_* 数据库，未覆盖源库。备份、恢复库及本地镜像暂存用于审查；正常应用回滚不恢复密码/认证版本，不删库删卷。
+- 本地有两个测试构建（6441715 中间构建、0404ffb 修复后候选）、两个 Git 源归档和隔离测试卷/备份；中间构建可在审查后另行授权清理。未导出大型离线镜像包，未清理任何历史生产资产。
+- 可执行入口和初始配置说明：deployment/ISOLATED_ENTRY.md；非敏感结果：docs/acceptance/20260923-isolated-delivery-results.json。安全 env 保存在 ignored 本机测试目录，不入 Git/聊天/日志。
+
+### 未完成项与发布判断
+- 独立真实 HTTPS、当前 Suite 的测试可信域/回调/原生入口作用范围及撤销路径仍未核实；未重试故障浏览器。独立测试库没有合法真实授权，明确禁止复制生产永久码。仅浏览器相关配置核实受阻，其他本地工作已继续完成。
+- LOCAL_RELEASE_GATE=FAIL：完整 shared-host 链仍在旧 recovery-rc3 精确文件范围断言停止，且其收集了历史 untracked 运维文件；这是历史规则/当前版本范围不匹配，不是 GitHub 配额问题。没有扩大白名单、忽略额外路径或将失败记 PASS。需对新版本做明确范围审查；本轮没有把该旧生产链改造成测试入口。
+- GITHUB_CI：#58 的10项为 BLOCKED_QUOTA/未启动；#59 以开发分支为 base，现有 workflow 只监听 main，statusCheckRollup 为空，记 NOT_RUN_BASE_BRANCH_FILTER。没有改 required checks、充值或伪造状态。
+- REAL_ACCEPTANCE_READY=false；RELEASE_READY=false。平台生产一键整合未完成；新开通闭环只有本地/模拟证据；真实入口、A→B→A 和完整发布门禁未完成。
+- PRODUCTION_APP_CHANGED=false；SERVER_TEST_RESOURCES_CHANGED=false；WECOM_CONFIG_CHANGED=false；LOCAL_TEST_RESOURCES_CHANGED=true。
+- DEVIATION_VALUE=3，按未闭合交付组计数，不是质量百分比：①正式平台一键发布及完整门禁；②独立真实企微入口/客户 A→B→A；③新候选真实扫码开通与成员登录。四功能本地统一交付已经验证，自动聊天正文仍是单独权限项目，不冒充完成。
+- Owner 当前无需扫码或配置排错；唯一外部下一步是提供当前服务商应用开发配置（可信域、授权回调、应用主页）的脱敏页面证据，以确定独立测试配置是否可新增且不覆盖正式配置；如必须新外部授权/正式配置变更，再汇总具体影响及撤销方案一次审批。执行者继续保留本地制品和验证结果。
+
+### 本轮最终固定候选（替代上文中间候选 0404ffb）
+
+- 应用提交 fbe7e719d35d71ce889c66af5a6883185f53b3c1；本地镜像 ID sha256:4193901f815f598572cb6f776ebe3762500b34986880fea35d1a12c54f7120f2，版本仍为仅测试的 v1.1.3-p0-test。没有 GHCR 推送/正式发布。
+- 最终审查发现 OAuth 初次读取与签发之间的取消竞态，已通过同一授权行锁、事务内重新检查 active/绑定/角色及当前 authVersion 修复。新增实际隔离 PostgreSQL OAuth 用例：正常签发当前版本；读取绑定之后取消时拒绝签发且无 session cookie。新增开通套件共12项通过，官方身份响应仍为模拟。
+- 新固定镜像已由同一条 deploy-isolated 命令完成本地升级、备份/另库恢复、迁移、运行身份、健康、真实密码登录、四功能和权限验证，最终 PASS_LOCAL。其余未受影响的有效验证复用。后续提交仅测试/文档，不重建该固定镜像。
+- 当前仅本机 http://127.0.0.1:34447 可访问；真实手机 HTTPS/企微入口仍 BLOCKED。生产与企微设置未改，仍不得扫码或宣称发布就绪。
+- 本轮合计3个不同提交的本地测试构建及3份构建源归档：两项中间制品因已证实运行时竞态修复被替代，暂存审查，不作为正式/回滚制品；审查后另行授权清理。临时本机 PostgreSQL 55441 已停止，独立 Docker 验收环境保留。
+
+### 2026-09-24 连续执行收尾：候选锁定与范围门禁
+
+- 沿用本轮已消耗时间；保守按 2026-09-23 22:50 CST 作为执行起点，最迟 03:50 收尾，03:20 后不启动代码修改。该起点只作为更严格的时间上限，不宣称精确起始日志。
+- 唯一应用候选仍为 fbe7e719d35d71ce889c66af5a6883185f53b3c1 / v1.1.3-p0-test；本机 RepoDigest 为 marketclaw-isolated-local@sha256:4193901f815f598572cb6f776ebe3762500b34986880fea35d1a12c54f7120f2，与本地 OCI 索引及运行镜像身份一致；没有 GHCR 发布或远端 registry 验证。
+- PR58 HEAD 197f08670383950a0f7b48426a5c33424f3de98a，PR59 修订前 HEAD e275ecd75ab0d6341887e07ea230a9ac47f3f763，均为 Draft；PR59 依赖 PR58。公网仍为已核实的 v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d，v1.1.2 仅保留容器。
+- 根因：rc8 shared-host gate 将最新工作目录从历史平台基线产生的全部差异及 untracked 文件，套入历史 recovery rc3 的精确29文件范围；当前 P0、正式后续治理及运维草稿均不属于该旧版本。
+- 最小修订：增加显式 --scope-version v1.1.3-p0-test，使用固定 main 612403ce36784db758926ba2d80d080e603f65fa 与已提交 HEAD 的完整精确文件集合；每个路径及用途写在 scripts/wecom-p0-release-scope.js。旧版本规则与负向检查保留；全部其他 shared-host 检查继续执行。两处 CI 调用明确版本，不更改触发器/required checks。
+- 本次范围是 committed Git archive，而不是任意本地目录；受跟踪改动必须先提交，后续运行时/构建输入不得偏离固定应用提交。历史 untracked 不进入 git archive，不加入允许集合。正式构建禁止使用脏目录 docker build . 代替此证据。
+- 针对性负向单测 PASS_LOCAL；完整链待本次提交后执行，不预记通过。生产、服务器测试资源与企微配置均未修改。
+- Related Versions：复读 2026-09-23-wecom-sales-p0（固定候选与已通过证据）、2026-09-21-v113-production-release（公网/回滚与发布边界）、2026-09-20-wecom-install-recovery-v1（授权落库/恢复与租户规则）；沿用本轮先前已读首次授权记录，不改变其约束。
+
+### 2026-09-24 发布门禁与一键链补齐（本地验证完成）
+
+- 应用候选及镜像不变：fbe7e719d35d71ce889c66af5a6883185f53b3c1；本机容器只读核对 healthy、health ok、内嵌提交及版本一致。没有重建镜像。
+- 版本化范围已从历史 rc3 规则中独立：80 个手工审查精确路径（含本轮必要治理文件），负向拒绝额外路径、迁移、错误版本/基线、脏受跟踪文件及固定应用变化。禁止把本机 untracked 运维文件带入制品。
+- 第二个历史契约缺口是 package.json 中已存在的四条 P0 测试命令；仅在明确 P0 版本下逐条匹配，依赖锁定及原有规则不变；18 个负向用例和图片编解码通过。
+- 完整 shared-host 运行已越过拓扑状态转换、恢复链、安全/执行/fixture 检查，在 package provenance 的未知运行依赖处失败。具体包含 main 已有 APPLICATION_AUTH_APPROVED 和当前一键入口五项显式输入。现增加六个精确消费者声明与验证要求，不增加通配规则；近似未知名称仍被拒绝。哈希清单重新生成，按语义核对无删除：新增条目只对应本轮入口、既有 main 应用认证代码和相关参数/端点。声明不代表真实生产事实已经验证。
+- 一键入口：sh deployment/shared-host/scripts/deploy.sh one-click。复用现有 backup/restore probe、Compose、不可变制品/拓扑检查、verify、切流与应用回滚；prepare/start 分段均保持身份校验。只支持已批准的当前共享主机模式，不新建平台。
+- 新增生产编排测试6组 PASS_SIMULATION/本地契约：阶段顺序、重复复核、不重复迁移、每阶段失败停止、回滚前后正确状态、回滚失败保留主因、禁止测试版本用于生产；实际 verify.sh 对本机 HTTP 双重模拟的重定向、缺少标签、员工越权、知识库失败均拒绝。不是生产验收，也没有操作生产。
+- 固定 Docker 制品的本地真实密码登录、四功能、租户权限、首次/重复部署、备份另库恢复证据复用。应用、schema、认证业务与模型没有新增修改。
+- 最终完整 shared-host 门禁于 2026-09-24 01:51 CST 在已推送的 93063eaad8b576b03d68a9aadb6140133a6abf1e 上退出 0：rc8SharedHostGate=PASS，scopeVersion=v1.1.3-p0-test，migrationCount=17；拓扑/认证边界/双源快照/离线制品/迁移集合/版本身份及完整打包链通过。package provenance 的19项故障用例及六组编排测试通过。该结果为 PASS_LOCAL，不是生产或真实企微验收。历史 Gitleaks 两处非凭据命中仍保留原始 FAIL，GitHub 未执行状态不变，完整发布条件仍未全部满足。
+- 真实入口、可信域/回调/独立合法授权及撤销路径未核实；今晚不请求扫码、截图、密码、额外授权或人工确认。PR58/59 继续 Draft；无生产/服务器测试资源/企微配置变更。
+
+### 本轮安全收尾（2026-09-24 01:51 CST）
+
+- 唯一应用候选 fbe7e719d35d71ce889c66af5a6883185f53b3c1 的隔离 Docker 验收复用；完整门禁测试提交 93063eaad8b576b03d68a9aadb6140133a6abf1e。收尾提交仅更新本记录、P0记录、索引和已有结果 JSON，不改变测试过的代码，不重建制品。镜像 RepoDigest 为本地 OCI 身份，不冒充 GHCR digest。
+- PR58=197f08670383950a0f7b48426a5c33424f3de98a；PR59 叠加其上，两者保留 Draft。P0 未进入生产，公网沿用已核实 v1.1.4-rc3 / 4ba254ecbe096a169babfa2a049938f616c0b14d。补充约束后没有再次连接生产、复制凭据或建立服务器测试资源。
+- LOCAL_RELEASE_GATE=PARTIAL：本次范围及完整 shared-host 链 PASS_LOCAL；全历史扫描 FAIL 未豁免。GitHub：#58 BLOCKED_QUOTA，#59 NOT_RUN_BASE_BRANCH_FILTER。早期无数据库的 fixture 失败有后续数据库套件通过证据，旧原始报告保留；不把本地结果写成 GitHub PASS。
+- ONE_CLICK_DEPLOY_IMPLEMENTATION=IMPLEMENTED_DRAFT；独立 Compose 固定制品首次/重复、备份另库恢复、真实密码角色登录、四功能与租户隔离 PASS_LOCAL，复用已有证据；新增共享主机编排/故障注入 PASS_SIMULATION。生产一键链未实际执行，测试版本仍被正式版本门禁拒绝。
+- REAL_ENTRY_STATUS=BLOCKED_CONFIG_UNVERIFIED；REAL_ACCEPTANCE_READY=false；RELEASE_READY=false。独立合法授权、可信域/回调作用范围与撤销路径尚未核实；禁止复制生产永久码、借生产库或覆盖正式入口。真实 A→B→A、新候选扫码开通及成员登录继续 PENDING_REAL。
+- PRODUCTION_APP_CHANGED=false；SERVER_TEST_RESOURCES_CHANGED=false；WECOM_CONFIG_CHANGED=false。现有本地环境及审查资产保留，不清理历史资产，今晚不请求 Owner 配合。
+- DEVIATION_VALUE=3，原三组计数不变：①生产一键链及完整门禁缺真实执行/扫描与 GitHub 条件；②真实企微入口及 A→B→A 未完成；③新候选真实扫码开通未完成。工程实现/模拟通过不代表交付组归零。
+- 还有不依赖扫码但尚未完成的工作：独立公网 HTTPS/合法测试配置建立，受配置影响范围、撤销与外部授权证据阻塞；GitHub 受额度/触发条件限制；历史扫描两处命中的正式处置未获批准；生产一键执行不在本轮授权内。当前边界内无剩余可独立完成的代码任务，不扩展范围等待人工。
+- NEXT_SINGLE_ACTION=取得可用的只读服务商配置证据后，一次核实独立测试可信域、回调、合法授权和撤销方案，必要外部配置统一审批；入口技术就绪后才安排手机验收。今晚安全停止，不要求盲目扫码。
+
+## 2026-09-24 evening continuation: temporary runner transport and optional cache
+
+Current PR59/test HEAD at resumption: f40873dcf08719ec5b5e7411f27e7c03944903a3; runtime pin f12ff2cfd8c61963d69c1334ea13b6e2210f525a. Runtime inputs have no difference between them. The old fbe7e71 image cannot represent the changed identity/followup code. No new application or production modification in this continuation.
+
+GitHub Release Gate 35991826500 attempt 1 ended failure: the self-hosted runner lost communication during Docker build. Schema, tenant, shared-host, identity/auth-mode/customer-context/RC11, audit and npm build steps actually passed; Docker build has no success conclusion and Compose remains pending. Current CI 35991821942 had all nine jobs queued. This supersedes the older statement that GitHub never executed this later candidate.
+
+The registered runner 21 and its installed files were preserved, but its WSL environment and temporary proxy were stopped. The same private mount namespace/independent Docker root were restored without registration, downloads or permissions expansion. WSL-to-Windows temporary proxy timed out; direct GitHub returned HTTP 200. The unused relay was stopped. Runner reconnected by direct transport, with cross-distribution sockets still hidden and Windows automount/interop disabled; kernel remains WSL2, not native Ubuntu. No production credentials, Docker API or data used.
+
+The resumed setup-node step found Node 22.18.0 but its optional npm cache reported 0 of 130586308 bytes repeatedly, blocking mandatory work. Previous task records show the same cache-transfer problem; no blind repeat or dependency/test weakening is used. The minimal workflow change disables explicit and automatic npm caching ONLY for runner.name qiweimarket-release-20260924. Hosted/other runners retain npm caching. Official checked-out setup-node v6 action.yml explicitly supports these optional inputs. Removing the two cache input lines from before/after produces identical workflow content: npm ci, all ten checks, versions, actions, job conditions, timeouts and permissions are unchanged. No application/schema/scope allowlist modification. The corrected candidate must actually execute; no PASS is inferred.
+
+Browser inventory became readable once, but navigation to the provider console timed out and reset the kernel. No repeated connection attempt, scan or formal configuration change. Existing independent-entry/legal-authorization/real A-B-A blockers remain; this does not prove absence of authorization or platform capability.
+
+Related versions actually read: IDENTITY_ENTRY_ROUTING_V1 (later accepted runtime and runner scope); WECOM_SALES_P0 (concurrent draft fix and unchanged UI); V113_PRODUCTION_RELEASE (previous evidence and production boundaries). The active production is not re-observed in this continuation, so older production snapshots are not claimed fresh. PR58/59 remain Draft; PR60 remains sealed.
+
+## 2026-09-24 continuation: actual GitHub results and remaining scanner defects
+
+Tested source is 7b09141c92945dfc88581efdd3d33e1e997cb4bd; application/runtime pin remains f12ff2cfd8c61963d69c1334ea13b6e2210f525a. The only code change in this continuation is the temporary-runner-specific optional setup-node cache setting. Runtime/build-input diff from the application pin is empty. PR58 and PR59 were rechecked as Draft; no merge, production operation or WeCom configuration change.
+
+GitHub CI 35997534657 actually completed on 7b09141: eight of its nine jobs PASS (lint, Fast Sales, Prisma, TypeScript, database tenant isolation, Deep contract safety, shared-host release chain, build); security scan FAIL. This replaces obsolete NOT_RUN statements for this exact source, without changing their historical meaning. Release Gate 35997539258 is recorded separately below; no ten-of-ten claim is permitted.
+
+The security scan examined 277 commits and found one generic-api-key result at deployment/shared-host/tools/nginx-upstream-transform.js:15 in commit 818fea7c5ed6cde7be7f78ecbec3cb38c224cf8a. Its fingerprint is 818fea7c5ed6cde7be7f78ecbec3cb38c224cf8a:deployment/shared-host/tools/nginx-upstream-transform.js:generic-api-key:15. It corresponds to the previously reviewed APPLICATION_AUTH_VHOST_SHA256 configuration checksum, not a newly discovered credential. The prior local report's two findings and this run's one finding are distinct observations, not interchangeable counts. No ignore, rule relaxation, history rewrite or forced success was added; the job remains FAIL.
+
+A second, independent failure is SARIF upload: rootDirectory /root is not a parent of /opt/qiweimarket-runner/_work/qiweimarket/qiweimarket/results.sarif. Read-only inspection of the workflow-pinned upstream source confirms src/gitleaks.js passes process.env.HOME as uploadArtifact's root directory (lines 123-127): https://github.com/gitleaks/gitleaks-action/blob/e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e/src/gitleaks.js#L123. A minimal follow-up must align the report/upload root for this isolated runner while retaining scan failure and artifact upload. It was NOT implemented during the code-freeze/closeout period. Security-job npm audit was skipped after the failure; a successful separate gate audit must not be mislabeled as success of this job.
+
+Transport history: direct GitHub initially worked, but Docker Hub access timed out. The already installed Docker Desktop and existing limited HTTP-proxy relay were restored; this relay exposes only the HTTP proxy, not the Desktop Docker API. The private runner namespace, its independent Docker root/socket and hidden cross-distribution sockets were retained. Original proxy configuration was restored after the unsuccessful direct transport. An empty private tmpfs runtime directory restored container creation; a labeled no-network /bin/true probe exited zero and was removed. Gate attempts preserve direct registry failure, missing private runtime-directory failure and cancelled direct-checkout attempt; attempt 4 uses the corrected existing environment. No production credentials, data or database were used. These are environmental corrections, not application fixes or passed substitute tests.
+
+Non-scan engineering is not finished: the SARIF path incompatibility still needs a small verified correction, the exact historical finding needs an explicit disposition without broad exclusions, and the independent HTTPS/WeCom configuration and rollback boundary remain unverified. Real A-B-A and new-candidate real scan onboarding remain pending; no owner action is requested before the entry is technically ready. No additional code changes are started in the final closeout period.
+### Final gate outcome and safe stop (2026-09-24 evening)
+
+Release Gate 35997539258 attempt 4 on 7b09141c92945dfc88581efdd3d33e1e997cb4bd completed FAIL. Its application/tenant/auth/database/scope/audit/npm build steps and Docker build passed. The final shared Compose integration failed: all health attempts returned HTTP 502; app logs report Next.js Ready in 799ms, while Caddy reports reverse-proxy EOF. The workflow's real login and authenticated build-identity assertions were consequently NOT_EXECUTED. Negative-test database constraint messages earlier in the log are expected test evidence, not the demonstrated cause of this later 502. No blind rerun or relaxed health assertion was performed. The exact upstream transport cause remains UNCONFIRMED; temporary proxy bypass configuration is a hypothesis, not a proven application defect.
+
+Observed CI image before environment disappearance: tag marketclaw-v1:7b09141c92945dfc88581efdd3d33e1e997cb4bd; image ID sha256:3713ae23c5cb1e8ce7f0fed24a2f2edef88599cca36326fd4fcee5a044c5d9cf; local RepoDigest marketclaw-v1@sha256:3713ae23c5cb1e8ce7f0fed24a2f2edef88599cca36326fd4fcee5a044c5d9cf. This is an observed local CI identity, NOT a GHCR registry digest or accepted formal release. OCI version/revision labels were absent (null); existing Dockerfile embeds build identity through the application build, but the final running authenticated check did not execute. No export, GHCR push or production deployment occurred.
+
+During post-failure inspection, WSL returned WSL_E_DISTRO_NOT_FOUND for MarketClaw-Runner-20260924, wsl --list showed only docker-desktop, and the previous local temporary runner directory was absent. This continuation did not unregister/delete the distro or directory; cause/actor is not established by this record. Do not claim the newly observed CI image is still retained or available. The repository runner then became offline/busy=false. Its exact temporary registration 21/name qiweimarket-release-20260924 was removed as task-end cleanup, and the repository API confirmed zero matching registrations. No environment reconstruction, historical asset cleanup or cross-project shutdown was attempted. GitHub execution logs remain available.
+
+Final aggregate: GitHub ten-check mapping = 8 PASS / 2 FAIL (security scan; release-gate Compose health). Tests refer to 7b09141, not the following documentation-only closeout commit. FINAL_CANDIDATE_COMMIT and TESTED_COMMIT remain 7b09141; runtime pin f12ff2cf unchanged. Existing local exact scope tests 3/3 and prior runtime-specific evidence are retained, but cannot override either failed GitHub job. Historical fbe7e71 isolated-image acceptance cannot certify this changed runtime.
+
+LOCAL_RELEASE_GATE=PARTIAL; GITHUB_CI=FAIL_8_OF_10; ONE_CLICK_DEPLOY_IMPLEMENTATION=IMPLEMENTED_DRAFT; ISOLATED_DEPLOY_REHEARSAL=CURRENT_CANDIDATE_COMPOSE_FAIL. Prior production orchestration fault injection remains PASS_SIMULATION, never actual production deployment. REAL_ENTRY_STATUS=BLOCKED_CONFIG_UNVERIFIED; REAL_ACCEPTANCE_READY=false; RELEASE_READY=false. PRODUCTION_APP_CHANGED=false; SERVER_TEST_RESOURCES_CHANGED=false; WECOM_CONFIG_CHANGED=false. Only local runner resources and temporary GitHub execution/registration were changed. No fresh production version claim is made.
+
+DEVIATION_VALUE=3 under the unchanged grouping: (1) production one-click/release gates remain incomplete, now with concrete security and Compose failures; (2) independent real entry and A-B-A remain unverified; (3) new-candidate real scan onboarding remains unverified. Non-scan engineering DOES remain: first diagnose the isolated Caddy-to-app EOF on the same source with preserved GitHub logs, then correct SARIF root compatibility and explicitly dispose of the exact historical noncredential hit; finalize/verifiably retain a candidate only after those gates. Independent HTTPS/WeCom configuration still needs legal configuration evidence and any necessary external approval. No owner scan/password/screenshot request tonight. NEXT_SINGLE_ACTION=Diagnose and minimally repair the current candidate's isolated Compose 502 before arranging real WeCom acceptance. PR58/59 remain Draft, PR60 sealed, no merge/release.
+
+### 2026-09-24 普通功能发布口径更新（Actions 外部阻塞）
+
+- 负责人明确停止 GitHub 付费恢复与 self-hosted runner；GitHub-hosted Actions 当前统一记录为 `BLOCKED_EXTERNAL`，不得伪造 PASS，也不再作为轻量/普通功能改动的绝对上线前置。
+- 本次四功能候选经逐项风险复核：两项 migration 只有增量建表/加可空列/索引/约束/同租户外键；没有 `DROP`、不可逆数据变换、认证体系大改、租户隔离放宽或企微授权范围扩大。因此可按普通功能流程，在最终候选完成完整本地隔离等价验证、GitHub 提交/PR 留档和既有负责人批准后，进入现有 Docker/Compose 最短发布路径。
+- 本地等价验证仍须真实覆盖 build、typecheck、lint/scope、Prisma/migration、租户隔离、认证边界、四功能关键路径、security scan 与 Compose；未运行不得写 PASS。已有证据仅在候选及相关行为未变化时复用。备份、恢复点、应用回滚、生产烟测及真实企微验收均不减免。
+- 若后续发现破坏性 migration、不可逆变换、租户/认证高风险或授权范围扩大，立即恢复严格高风险门禁并停止发布。不得引入新 CI、服务器、域名、Suite、镜像发布体系或服务器源码修改。
+- 永久口径已最小写入 `docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md`；当前四功能执行状态见 `FOUR_FUNCTION_RELEASE_CLOSEOUT_V1`。本节不改变既有生产身份、回滚目标或企微共享配置。

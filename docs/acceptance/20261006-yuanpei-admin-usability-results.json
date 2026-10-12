@@ -1,0 +1,28 @@
+{
+  "status": "PASS_WITH_2_NON_BLOCKING_USABILITY_GAPS",
+  "executedAt": "2026-10-06T02:26:44.938Z",
+  "productionChanged": false,
+  "otherTenantChanged": false,
+  "importedActiveKnowledge": 8,
+  "adminVisible": "PASS_8_ACTIVE_VISIBLE",
+  "openAndSourcePreview": "PASS",
+  "categoryModifyAndRestore": "PASS",
+  "lifecycleDisableAndEnable": "PASS",
+  "createTemporaryKnowledge": "PASS",
+  "softDeleteTemporaryKnowledge": "PASS",
+  "tenantRetrieval": "PASS",
+  "tenantIsolation": "PASS_CONTROL_ZERO",
+  "activePendingDistinction": "PASS_ACTIVE_IN_UI_PENDING_IN_OWNER_PACK",
+  "productUsabilityGaps": [
+    {
+      "id": "YUG-01",
+      "gap": "知识正文不支持原位编辑，只能删除后重新新增",
+      "severity": "P1_WORKAROUND_EXISTS"
+    },
+    {
+      "id": "YUG-02",
+      "gap": "PENDING_CONFIRMATION 不进入正式知识表，需在业务负责人确认包维护",
+      "severity": "P1_PACKAGE_WORKFLOW"
+    }
+  ]
+}

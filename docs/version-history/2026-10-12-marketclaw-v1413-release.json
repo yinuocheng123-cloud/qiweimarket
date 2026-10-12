@@ -1,0 +1,30 @@
+{
+  "project": "MarketClaw",
+  "version": "v1.4.13",
+  "date": "2026-10-12",
+  "author": "Codex",
+  "approval": "Owner explicitly approved v1.4.13 FAQ fix release and local-to-GitHub-to-server process",
+  "application": "4cf938fa20d6154bc8d864b005fcfb71a5cf94c1",
+  "changeScope": {
+    "runtime": [
+      "lib/knowledge/knowledge-mvp.ts",
+      "lib/battle-store.ts",
+      "lib/ai/fast-sales-runtime.ts"
+    ],
+    "tests": "FAQ pair boundaries, model evidence input, existing knowledge preservation; existing release-profile tests",
+    "releaseMetadata": "Version and exact scope profile; existing deployment knowledge count compares pre/post instead of outdated literal29; regenerate existing dependency lock",
+    "database": "NONE",
+    "permissions": "NONE",
+    "ui": "NONE",
+    "oauth": "NONE",
+    "dataZone": "NONE",
+    "unrelated": "Excluded"
+  },
+  "acceptance": "Local real source FAQ024-028 complete retrieval 5/5; actual Ark 15 independent replies reviewed; six focused tests, existing fast-sales and knowledge MVP, TypeScript passed; owner accepted",
+  "productionStatus": "PENDING_GITHUB_AND_DEPLOYMENT",
+  "rollback": "Preserve v1.4.12 immutable image/env and new verified backup",
+  "relatedVersions": [
+    "2026-10-11-marketclaw-v1412-release.md",
+    "2026-09-15-enterprise-knowledge-mvp-v1.md"
+  ]
+}

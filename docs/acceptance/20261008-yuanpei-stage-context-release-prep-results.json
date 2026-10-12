@@ -1,0 +1,102 @@
+{
+  "recordedAt": "2026-10-08T11:07:26+08:00",
+  "enterprise": "原配精材",
+  "scope": "YUANPEI_TENANT_ONLY_LOCAL_ACCEPTANCE",
+  "objective": "发布前最小修复阶段上下文偏差并恢复负责人复验环境",
+  "head": "b39e1a0157b6938d62d0bfa95abcdec4d1c370a2",
+  "branch": "codex/marketclaw-datazone-adapter",
+  "productionChanged": false,
+  "wecomRealConfigurationChanged": false,
+  "otherTenantChanged": false,
+  "databaseScope": "LOCAL_ONLY_ISOLATED",
+  "productionWriteConnection": false,
+  "changes": [
+    {
+      "path": "lib/smart-reply.ts",
+      "scope": "仅把可能虚构既有沟通的通用阶段后缀改为中性澄清表达；保留 genericFallbackTriggered、deferralIntent、decisionPending、needDecision=CLARIFY 触发逻辑"
+    },
+    {
+      "path": "scripts/smart-reply-v131-acceptance.js",
+      "scope": "保留阶段行为断言，按 DataZone 与确认发送现行设计校准过时常量断言，并增加无数据库写入的跨租户共享函数兼容性检查"
+    }
+  ],
+  "stageRulesChanged": false,
+  "sevenStageDefinitionsChanged": false,
+  "browserAcceptance": {
+    "url": "http://127.0.0.1:3224/login",
+    "runtimeMatchesTestedWorktree": true,
+    "salesLogin": "PASS",
+    "adminLogin": "PASS",
+    "salesAdminPermissionDenied": "PASS",
+    "adminAiProvider": "火山引擎 Ark",
+    "adminAiModel": "豆包 Seed 2.0 Lite",
+    "arkFinalQ1ToQ8": "8/8 PASS",
+    "arkSessionFresh": "8/8 PASS",
+    "defaultStandard": "8/8 PASS",
+    "threeLevelDensity": "8/8 PASS",
+    "internalLeakCount": 0,
+    "urgentHighRequirementTopic": "PASS_NOT_PRICE_OBJECTION",
+    "deferralStageContext": "PASS_NEUTRAL_STAGE_SUFFIX_WITHOUT_CLAIMING_PRIOR_CONFIRMATION",
+    "citationClick": "PASS",
+    "citationFragmentLocation": "PASS_PARAGRAPH_2_HIGHLIGHTED",
+    "citationPreservesReply": "PASS",
+    "citationAddsArkCall": false,
+    "followupFormalWriteBeforeSave": 0
+  },
+  "arkObservation": {
+    "q5FirstAttempt": "RULE_FALLBACK",
+    "q5ImmediateSameQuestionRetest": "ARK_PASS",
+    "providerUsageRows": "10/10 SUCCESS",
+    "releaseRisk": "一次输出守卫触发的瞬时规则降级；同题立即复测恢复，保留为非阻断观察项"
+  },
+  "automatedVerification": {
+    "smartReplyV131": "PASS",
+    "typescript": "PASS",
+    "webpackBuild": "PASS_33_STATIC_PAGES",
+    "finalClosure": "PASS",
+    "citationRoute": "PASS",
+    "fastSalesMode": "PASS_7_CONTRACT_SCENARIOS",
+    "salesInformationArchitecture": "PASS",
+    "aiOperations": "PASS",
+    "secretScan": "PASS_ZERO",
+    "runtimeLogSecretScan": "PASS_ZERO_13_LOGS"
+  },
+  "crossTenant": {
+    "sharedStageFunction": "PASS_IN_MEMORY_NO_DATABASE_WRITE",
+    "citationCrossTenantDenied": "PASS_CONTROLLED_IN_MEMORY_FIXTURE",
+    "serverDerivedTenantIdentity": "PASS",
+    "otherTenantDatabaseWritesExecuted": false
+  },
+  "outOfScopePreexistingTestDrift": [
+    "scripts/rc11-api-state-tenant-contract-acceptance.js: stale requirePlatformImpersonationIdentity stub",
+    "scripts/identity-entry.test.js: stale authentication/session expectations",
+    "scripts/platform-impersonation.test.js: stale authentication expectation",
+    "scripts/enterprise-operation-config-acceptance.js: stale Prisma relatedStageId expectation"
+  ],
+  "dirtyPathAuditBeforeThisEvidenceRecord": {
+    "instructionSnapshotCount": 83,
+    "currentObservedCount": 105,
+    "snapshotMismatch": true,
+    "categories": {
+      "currentTask": 2,
+      "otherTrackedDevelopment": 33,
+      "historicalAndAcceptanceEvidence": 47,
+      "otherUntracked": 23
+    }
+  },
+  "recommendedCommitScope": {
+    "requiresOwnerAcceptance": true,
+    "requiresHunkLevelStaging": true,
+    "paths": [
+      "lib/smart-reply.ts",
+      "scripts/smart-reply-v131-acceptance.js",
+      "docs/acceptance/20261008-yuanpei-stage-context-release-prep-results.json",
+      "docs/version-history/2026-10-08-yuanpei-stage-context-release-prep-v1.md"
+    ],
+    "warning": "不得 git add .；lib/smart-reply.ts 含此前未提交改动，提交前必须逐 hunk 复核"
+  },
+  "ownerAcceptance": "PENDING",
+  "commit": "NOT_EXECUTED",
+  "push": "NOT_EXECUTED",
+  "deploy": "NOT_EXECUTED"
+}

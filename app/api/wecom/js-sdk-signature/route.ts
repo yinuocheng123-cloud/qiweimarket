@@ -3,10 +3,12 @@ import { requireApplicationIdentity } from "@/lib/auth-mode";
 import { prisma } from "@/lib/prisma";
 import { configuredSuiteId, thirdPartyConfiguration } from "@/lib/wecom/configuration";
 import { createJsSdkSignature } from "@/lib/wecom/provider-client";
+import { salesError, SalesFlowError } from "@/lib/sales/api-error";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  try {
   const identity = await requireApplicationIdentity();
   const body = await request.json().catch(() => null) as { url?: unknown; type?: unknown } | null;
   const type = body?.type === "agent" ? "agent" : body?.type === "config" ? "config" : null;
@@ -19,20 +21,21 @@ export async function POST(request: Request) {
   }
   pageUrl.hash = "";
   const suiteId = configuredSuiteId();
-  const binding = await prisma.wecomEmployeeBinding.findFirst({
+  const bindings = await prisma.wecomEmployeeBinding.findMany({
     where: {
       suiteId,
       userId: identity.userId,
-      enterpriseId: identity.enterpriseId,
-      authorization: { authorizationStatus: "active", cancelledAt: null }
+      enterpriseId: identity.enterpriseId
     },
-    include: { authorization: true }
+    include: { authorization: true }, take: 2
   });
-  if (!binding || !binding.authorization.agentId) return NextResponse.json({ error: "当前员工未绑定可用的企微应用" }, { status: 403 });
-  try {
+  if (bindings.length !== 1) throw new SalesFlowError("MEMBER_FORBIDDEN", 403, "当前员工未绑定唯一的企微身份");
+  const binding = bindings[0];
+  if (binding.authorization.authorizationStatus !== "active" || binding.authorization.cancelledAt) throw new SalesFlowError("AUTH_INVALID", 403, "企业授权失效");
+  if (!binding.authorization.agentId) throw new SalesFlowError("MEMBER_FORBIDDEN", 403, "当前员工未绑定可用的企微应用");
     const signature = await createJsSdkSignature(binding.corpId, pageUrl.toString(), type);
     return NextResponse.json({ corpId: binding.corpId, suiteId, agentId: binding.authorization.agentId, ...signature }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return NextResponse.json({ error: "企微页面签名暂时不可用" }, { status: 503 });
+  } catch (error) {
+    return salesError(error);
   }
 }

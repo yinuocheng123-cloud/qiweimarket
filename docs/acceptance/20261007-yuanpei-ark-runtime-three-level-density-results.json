@@ -1,0 +1,94 @@
+{
+  "task": "YUANPEI_ARK_RUNTIME_AND_THREE_LEVEL_REPLY_DENSITY_CLOSEOUT",
+  "date": "2026-10-07",
+  "enterprise": "原配精材",
+  "executionScope": "YUANPEI_TENANT_ONLY",
+  "environment": {
+    "url": "http://127.0.0.1:3224/",
+    "databaseScope": "LOCAL_ONLY_ISOLATED",
+    "productionWriteConnection": false,
+    "runtimeMatchesTestedWorktree": true,
+    "provider": "VOLCENGINE_ARK",
+    "model": "doubao-seed-2-0-lite-260215",
+    "ruleFallbackActive": false
+  },
+  "runtimeDiagnosis": {
+    "credentialPresent": true,
+    "authenticationTest": "PASS",
+    "runtimeCall": "PASS",
+    "fallbackReason": "NONE_CURRENT_RUNTIME",
+    "rootCause": [
+      "先前销售端降级提示来自受控规则降级验收窗口；当前 3224 已恢复 Ark，真实请求成功。",
+      "销售账号访问 /admin/ai 的预期 403 被通用管理后台错误文案误报为暂时无法打开；销售智能回复权限与企业管理页权限相互独立。"
+    ]
+  },
+  "roleBrowserAcceptance": {
+    "enterpriseAdminAiPage": "PASS",
+    "salesAiAdminPage": "DENIED_EXPECTED_WITH_CORRECT_COPY",
+    "salesSmartReplyArk": "PASS"
+  },
+  "arkBrowserAcceptance": {
+    "count": 8,
+    "passed": 8,
+    "defaultReplyLevel": "STANDARD",
+    "allCasesFromSingleAnalysisPerQuestion": true,
+    "tierSwitchAdditionalArkCalls": 0,
+    "cases": [
+      { "id": "Q1", "source": "ARK", "fallbackReason": null, "lengths": { "short": 26, "standard": 65, "detailed": 120 }, "directAnswer": true, "topicMatch": true, "customerOnly": true, "densityDifferent": true, "fabrication": false, "unauthorizedPromise": false },
+      { "id": "Q2", "source": "ARK", "fallbackReason": null, "lengths": { "short": 48, "standard": 78, "detailed": 146 }, "directAnswer": true, "topicMatch": true, "customerOnly": true, "densityDifferent": true, "fabrication": false, "unauthorizedPromise": false },
+      { "id": "Q3", "source": "ARK", "fallbackReason": null, "lengths": { "short": 37, "standard": 60, "detailed": 148 }, "directAnswer": true, "topicMatch": true, "customerOnly": true, "densityDifferent": true, "fabrication": false, "unauthorizedPromise": false },
+      { "id": "Q4", "source": "ARK", "fallbackReason": null, "lengths": { "short": 49, "standard": 71, "detailed": 122 }, "directAnswer": true, "topicMatch": true, "customerOnly": true, "densityDifferent": true, "fabrication": false, "unauthorizedPromise": false },
+      { "id": "Q5", "source": "ARK", "fallbackReason": null, "lengths": { "short": 54, "standard": 89, "detailed": 143 }, "directAnswer": true, "topicMatch": true, "customerOnly": true, "densityDifferent": true, "fabrication": false, "unauthorizedPromise": false },
+      { "id": "Q6", "source": "ARK", "fallbackReason": null, "lengths": { "short": 45, "standard": 76, "detailed": 128 }, "directAnswer": true, "topicMatch": true, "customerOnly": true, "densityDifferent": true, "fabrication": false, "unauthorizedPromise": false },
+      { "id": "Q7", "source": "ARK", "fallbackReason": null, "lengths": { "short": 38, "standard": 71, "detailed": 130 }, "directAnswer": true, "topicMatch": true, "customerOnly": true, "densityDifferent": true, "fabrication": false, "unauthorizedPromise": false },
+      { "id": "Q8", "source": "ARK", "fallbackReason": null, "lengths": { "short": 40, "standard": 110, "detailed": 137 }, "directAnswer": true, "topicMatch": true, "customerOnly": true, "densityDifferent": true, "fabrication": false, "unauthorizedPromise": false }
+    ],
+    "offTopicReplyCount": 0,
+    "internalLeakCount": 0,
+    "fabricationCount": 0,
+    "unauthorizedPromiseCount": 0
+  },
+  "regression": {
+    "typescript": "PASS",
+    "webpackBuild": "PASS",
+    "salesInformationArchitecture": "PASS",
+    "sessionConsistency": "PASS",
+    "staleResponseProtection": "PASS",
+    "followupOncePerSession": "PASS",
+    "noFormalWriteBeforeSave": "PASS",
+    "citationPermissionAndDisabledSource": "PASS",
+    "aiUsage": "PASS",
+    "tenantIdentityServerDerived": "PASS"
+  },
+  "security": {
+    "secretInBrowser": 0,
+    "secretInApiResponse": 0,
+    "secretInGit": 0,
+    "secretInWorktree": 0,
+    "secretInLogs": 0,
+    "secretInFixtures": 0,
+    "secretInAcceptanceArtifacts": 0,
+    "status": "PASS_ZERO_CURRENT_REPOSITORY_AND_RUNTIME_OUTPUT"
+  },
+  "changedFiles": [
+    "components/admin/admin-shell.tsx",
+    "components/smart-reply-panel.tsx",
+    "lib/ai/fast-sales-runtime.ts",
+    "lib/battle-store.ts",
+    "lib/smart-reply.ts",
+    "docs/acceptance/20261007-yuanpei-ark-runtime-three-level-density-results.json",
+    "docs/version-history/2026-10-07-yuanpei-ark-runtime-three-level-density-v1.md",
+    "docs/version-history/INDEX.md"
+  ],
+  "outOfScopeObservation": "Legacy standalone smart-reply-v131 acceptance retains one stage-variation assertion outside this task; the current task did not modify seven-stage behavior and did not widen scope to repair it.",
+  "externalChanges": {
+    "production": false,
+    "wecomRealConfiguration": false,
+    "otherTenant": false,
+    "commit": false,
+    "push": false,
+    "deploy": false
+  },
+  "ownerAcceptanceRequired": true,
+  "finalStatus": "PASS_ARK_AND_THREE_LEVEL_DENSITY_PENDING_OWNER_SIGNOFF"
+}

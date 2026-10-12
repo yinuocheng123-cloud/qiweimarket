@@ -4,6 +4,7 @@ const path = require("node:path");
 const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.resolve(__dirname, "..");
+class AuthenticationRequiredError extends Error {}
 
 class BusinessPackUnavailableError extends Error {
   constructor() {
@@ -31,8 +32,9 @@ const route = loadTypescriptModule(path.join(root, "app/api/state/route.ts"), {
     }
   },
   "@/lib/auth-mode": {
+    AuthenticationRequiredError,
     async requireApplicationIdentity() {
-      if (scenario === "invalid-session") throw new Error("Authentication is required");
+      if (scenario === "invalid-session") throw new AuthenticationRequiredError("Authentication is required");
       return { enterpriseId: "qa-tenant-a", role: "admin" };
     }
   },
@@ -59,7 +61,9 @@ async function main() {
     assert.deepEqual(await ok.json(), syntheticState);
 
     scenario = "invalid-session";
-    await assert.rejects(invoke("qa-pack-a"), /Authentication is required/);
+    const unauthenticated = await invoke("qa-pack-a");
+    assert.equal(unauthenticated.status, 401);
+    assert.deepEqual(await unauthenticated.json(), { error: "Authentication required" });
 
     scenario = "cross-tenant";
     const crossTenant = await invoke("qa-pack-b");
@@ -93,11 +97,7 @@ async function main() {
     assert.match(String(logs[0][1]?.correlationId || ""), /^[0-9a-f-]{36}$/i);
 
     const pageContracts = [
-      ["app/page.tsx", "notFound"],
-      ["app/wecom-sidebar/customer-sandbox/page.tsx", "notFound"],
-      ["app/wecom-sidebar/arsenal/page.tsx", "/wecom-sidebar/arsenal?context=unavailable"],
-      ["app/wecom-sidebar/action-log/page.tsx", "notFound"],
-      ["app/wecom-sidebar/advisor/page.tsx", "notFound"]
+      ["app/page.tsx", "notFound"]
     ];
     for (const [file, behavior] of pageContracts) {
       const source = fs.readFileSync(path.join(root, file), "utf8");
@@ -106,6 +106,60 @@ async function main() {
       else assert.ok(source.includes(`if (!safeContextUnavailable && context.failure) redirect(\`${behavior}\`)`));
       assert.match(source, /contextFailure=\{renderedFailure\}/);
     }
+    // P0 routes delegate the same boundary to one component; preserve every route
+    // and require exact server-tenant checks at that boundary rather than old JSX.
+    for (const [route, tab] of [["reply", "reply"], ["customer-sandbox", "advisor"], ["advisor", "advisor"], ["arsenal", "arsenal"], ["action-log", "followup"]]) {
+      const page = fs.readFileSync(path.join(root, `app/wecom-sidebar/${route}/page.tsx`), "utf8");
+      assert.ok(page.includes(`<WecomSalesPage tab="${tab}" searchParams={searchParams}`));
+    }
+    const shared = fs.readFileSync(path.join(root, "components/wecom-sales-page.tsx"), "utf8");
+    assert.match(shared, /import \{ requireWorkspacePageIdentity \} from "@\/lib\/auth\/workspace-page-identity"/);
+    assert.match(shared, /const identity = await requireWorkspacePageIdentity\(/);
+    // Validate the accepted page-only wrapper, not the previous inline location.
+    // APIs above still return 401; invalid page sessions redirect without granting
+    // platform identities access to enterprise data or swallowing database errors.
+    let pageScenario = "enterprise";
+    const enterpriseIdentity = { enterpriseId: "qa-tenant-a", role: "sales" };
+    const databaseError = new Error("synthetic database unavailable");
+    class PageRedirect extends Error { constructor(location) { super("redirect"); this.location = location; } }
+    const pageBoundary = loadTypescriptModule(path.join(root, "lib/auth/workspace-page-identity.ts"), {
+      "@/lib/auth-mode": {
+        AuthenticationRequiredError,
+        async requireApplicationIdentity() {
+          if (pageScenario === "enterprise") return enterpriseIdentity;
+          if (pageScenario === "database-error") throw databaseError;
+          throw new AuthenticationRequiredError();
+        },
+        async requirePlatformAdminIdentity() {
+          if (pageScenario === "platform") return { role: "platform_admin" };
+          if (pageScenario === "platform-database-error") throw databaseError;
+          throw new AuthenticationRequiredError();
+        },
+        async requirePlatformImpersonationIdentity() {
+          if (pageScenario === "delegated-admin") return { role: "admin", enterpriseId: "qa-tenant-a" };
+          throw new AuthenticationRequiredError();
+        }
+      },
+      "next/navigation": { redirect(location) { throw new PageRedirect(location); } }
+    });
+    const returnTo = "/wecom-sidebar/customer-sandbox";
+    assert.equal(await pageBoundary.requireWorkspacePageIdentity(returnTo), enterpriseIdentity);
+    pageScenario = "invalid-session";
+    await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === `/login?redirect=${encodeURIComponent(returnTo)}`);
+    pageScenario = "platform";
+    await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === "/platform");
+    pageScenario = "delegated-admin";
+    await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === "/admin");
+    for (pageScenario of ["database-error", "platform-database-error"]) {
+      await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error === databaseError);
+    }
+    assert.match(shared, /query\?\.context !== "unavailable"/);
+    assert.match(shared, /id: query\.businessPackId, enterpriseId: identity\.enterpriseId, enabled: true/);
+    assert.match(shared, /id: query\.customerId, enterpriseId: identity\.enterpriseId/);
+    assert.match(shared, /businessPack: \{ enabled: true \}/);
+    assert.match(shared, /if \(!customer\) notFound\(\)/);
+    assert.match(shared, /enabled: true \}.*\)\) notFound\(\)/);
+    assert.doesNotMatch(shared, /redirect\(/, "foreign identifiers must not be reflected into a redirect");
 
     console.log(JSON.stringify({
       status: "RC11_API_STATE_TENANT_CONTRACT_PASS",

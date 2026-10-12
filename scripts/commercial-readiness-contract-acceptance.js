@@ -9,12 +9,12 @@ const battleStore = read("lib/battle-store.ts");
 const analyzeRoute = read("app/api/battle/analyze/route.ts");
 const deepBrowser = read("scripts/deep-product-browser-acceptance.js");
 
-assert.match(battleConsole, /updateActiveRecord/);
+assert.doesNotMatch(battleConsole, /updateActiveRecord/);
 assert.match(battleConsole, /analysisSessionId/);
 assert.match(battleConsole, /最佳推荐资料/);
 assert.match(battleConsole, /更多资料推荐/);
 assert.match(battleStore, /analysisSessionId/);
-assert.match(analyzeRoute, /saveBattleRecord/);
+assert.doesNotMatch(analyzeRoute, /saveBattleRecord/);
 for (const removed of [
   "app/businesspack-studio/page.tsx",
   "app/api/businesspack-studio/route.ts",
@@ -25,7 +25,7 @@ assert.doesNotMatch(deepBrowser, /networkidle/, "browser readiness must use expl
 
 console.log(JSON.stringify({
   status: "PASS",
-  oneAnalysisSessionOneRecord: true,
+  adviceGenerationDoesNotCreateRecord: true,
   standaloneStudioRemoved: true,
   explicitBrowserReadiness: true,
   manualSendBoundaryPreserved: true,

@@ -20,7 +20,7 @@ export default function NewCustomerPage() {
     const response = await fetch("/api/customers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: form.get("name"), contact: form.get("contact"), currentConcern: form.get("currentConcern"), wecomExternalUserId })
+      body: JSON.stringify({ name: form.get("name"), contact: form.get("contact"), customerSource: form.get("customerSource"), currentConcern: form.get("currentConcern"), wecomExternalUserId })
     }).catch(() => null);
     const result = await response?.json().catch(() => null);
     if (!response?.ok || !result?.customer) {
@@ -34,17 +34,19 @@ export default function NewCustomerPage() {
 
   return <main className="shell tenant-entry-form-shell">
     <section className="hero compact-hero">
-      <p className="eyebrow">添加第一个客户</p>
-      <h1>先记录最少信息，马上开始判断</h1>
-      <p>只需客户名称。联系人和当前关注点可以稍后补充，不需要业务包或技术 ID。</p>
+      <p className="eyebrow">客户档案补录</p>
+      <h1>手工录入客户</h1>
+      <p>用于录入尚未通过企业微信自动进入的客户，例如展会、电话、转介绍或老客户补录。</p>
       {wecomExternalUserId ? <small className="context-confirmation">已识别当前企微客户，保存后将自动关联。</small> : null}
     </section>
     <form className="card tenant-entry-form" onSubmit={event => void createCustomer(event)}>
       <label>客户名称<input name="name" required maxLength={120} autoFocus placeholder="例如：某某公司" /></label>
-      <label>联系人或角色（选填）<input name="contact" maxLength={120} placeholder="例如：采购负责人" /></label>
-      <label>当前最关心的问题（选填）<textarea name="currentConcern" maxLength={1000} placeholder="粘贴一句客户原话，进入后即可生成第一份判断。" /></label>
+      <label>联系人 / 角色（选填）<input name="contact" maxLength={120} placeholder="例如：采购负责人" /></label>
+      <label>客户来源（选填）<select name="customerSource" defaultValue=""><option value="">请选择</option><option value="exhibition">展会</option><option value="phone">电话</option><option value="referral">转介绍</option><option value="existing">老客户</option><option value="other">其他</option></select></label>
+      <label>当前关注点 / 客户原话（选填）<textarea name="currentConcern" maxLength={1000} placeholder="仅填写客户已经明确表达的内容；没有则留空。" /></label>
+      <p className="tenant-entry-owner"><strong>销售负责人</strong><span>当前登录销售</span></p>
       {error ? <p role="alert" className="state-message error">{error}</p> : null}
-      <div className="action-row"><a className="secondary-action" href="/">返回</a><button className="primary-action" disabled={submitting} type="submit">{submitting ? "正在创建…" : "创建并进入参谋部"}</button></div>
+      <div className="action-row"><a className="secondary-action" href="/">返回</a><button className="primary-action" disabled={submitting} type="submit">{submitting ? "正在保存…" : "保存客户"}</button></div>
       <small>系统只保存你确认提交的信息，不会自动发送消息。</small>
     </form>
   </main>;

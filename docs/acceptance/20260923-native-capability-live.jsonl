@@ -1,0 +1,5 @@
+{"stage":"identity","checkedAt":"2026-09-23T13:34:51.557Z","suiteId":"wwae11000262742fc3","agentId":"1000005","enterpriseId":"cmudwfh820001lm0ri2r5d0a2","active":true}
+{"stage":"get_permissions","errcode":0,"permissions":["contact:base:base","externalcontact:base:base","externalcontact:contact:tag","externalcontact:contact:group_msg","externalcontact:contact:welcome_msg","externalcontact:contact:qrcode","externalcontact:contact:stat","externalcontact:contact:transfer","externalcontact:contact:resigned","externalcontact:contact:product_album","externalcontact:contact:intercept_rule","externalcontact:groupchat:welcome_msg","externalcontact:groupchat:resigned","externalcontact:groupchat:stat","externalcontact:groupchat:transfer","externalcontact:moment:list","externalcontact:moment:post","calendar:base:base","doc:base:base"],"timedPermissions":[]}
+{"stage":"get_corp_auth_info","errcode":48002,"editions":[]}
+{"stage":"customer_contact_member_scope","errcode":0,"enabledMemberCount":5,"installerInScope":true}
+{"stage":"complete","databaseWrites":0,"configurationWrites":0,"messageReads":0,"credentialsRecorded":false}

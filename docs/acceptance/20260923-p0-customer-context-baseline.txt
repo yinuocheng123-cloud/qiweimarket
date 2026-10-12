@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "zeroCustomerFlow": true,
+  "singleCustomerAutoResolution": true,
+  "multipleCustomerSelectionRequired": true,
+  "invalidCustomerRejected": true,
+  "invalidBusinessPackRejected": true,
+  "mismatchedCustomerBusinessPackRejected": true,
+  "enterpriseArsenalWithoutCustomer": true,
+  "wecomCustomerMappingTenantScoped": true,
+  "automaticSendEnabled": false
+}

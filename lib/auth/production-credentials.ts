@@ -5,6 +5,18 @@ const USER_PASSWORD_ITERATIONS = 310_000;
 export const MINIMUM_USER_PASSWORD_LENGTH = 12;
 export const MAXIMUM_USER_PASSWORD_LENGTH = 512;
 
+export function parseAdministratorTemporaryCredential(value: unknown, confirmation: unknown) {
+  if (value === undefined && confirmation === undefined) return { temporaryCredential: undefined };
+  if (typeof value !== "string" || typeof confirmation !== "string") {
+    return { error: "临时密码输入无效" };
+  }
+  if (value !== confirmation) return { error: "两次输入的临时密码不一致" };
+  if (value.length < MINIMUM_USER_PASSWORD_LENGTH || value.length > MAXIMUM_USER_PASSWORD_LENGTH) {
+    return { error: `临时密码长度必须为 ${MINIMUM_USER_PASSWORD_LENGTH}-${MAXIMUM_USER_PASSWORD_LENGTH} 个字符` };
+  }
+  return { temporaryCredential: value };
+}
+
 function encodeBase64Url(value: Uint8Array) {
   let binary = "";
   for (const byte of value) binary += String.fromCharCode(byte);
@@ -85,4 +97,10 @@ export async function verifyProductionCredentials(emailInput: string, password: 
   const normalizedEmail = emailInput.trim().toLowerCase();
   if (normalizedEmail !== configuredEmail()) return null;
   return await verifyUserPassword(password, configuredHash()) ? normalizedEmail : null;
+}
+
+export function legacyProductionCredentialHash(emailInput: string) {
+  const normalizedEmail = emailInput.trim().toLowerCase();
+  const hash = configuredHash();
+  return normalizedEmail === configuredEmail() && parsePasswordHash(hash) ? hash : null;
 }

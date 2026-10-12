@@ -1,0 +1,95 @@
+{
+  "task": "YUANPEI_ARK_SECURITY_RECOVERY_AND_ORIGINAL_ACCEPTANCE_RESUME",
+  "date": "2026-10-07",
+  "enterprise": "原配精材",
+  "environment": {
+    "url": "http://127.0.0.1:3224/",
+    "databaseScope": "LOCAL_ONLY_ISOLATED",
+    "productionWriteConnection": false,
+    "runtimeMatchesTestedWorktree": true,
+    "runtimeSourceFingerprint": "217af4343a10659a7cfc617562500d3fefb01de81636e83760d359c77b081216",
+    "provider": "VOLCENGINE_ARK",
+    "ruleFallbackActive": false
+  },
+  "securityRecovery": {
+    "credentialPresent": true,
+    "authenticationTest": "PASS",
+    "oldCredentialRevoked": "YES_OWNER_CONFIRMED",
+    "secretInGit": 0,
+    "secretInWorktree": 0,
+    "secretInLogs": 0,
+    "secretInFixtures": 0,
+    "secretInAcceptanceArtifacts": 0,
+    "status": "PASS_ZERO_CURRENT_REPOSITORY_AND_RUNTIME_OUTPUT"
+  },
+  "arkBrowserAcceptance": {
+    "count": 12,
+    "passed": 12,
+    "cases": [
+      { "id": "R01", "status": "PASS", "source": "ARK" },
+      { "id": "R02", "status": "PASS", "source": "ARK" },
+      { "id": "R03", "status": "PASS", "source": "ARK" },
+      { "id": "R04", "status": "PASS", "source": "ARK" },
+      { "id": "R05", "status": "PASS", "source": "ARK" },
+      { "id": "R06", "status": "PASS", "source": "ARK" },
+      { "id": "R07", "status": "PASS", "source": "ARK" },
+      { "id": "R08", "status": "PASS", "source": "ARK" },
+      { "id": "R09", "status": "PASS", "source": "ARK" },
+      { "id": "R10", "status": "PASS", "source": "ARK" },
+      { "id": "R11", "status": "PASS", "source": "ARK" },
+      { "id": "R12", "status": "PASS", "source": "ARK" }
+    ],
+    "urgentHighRequirementRetest": "PASS_NO_PRICE_OBJECTION_TOPIC",
+    "internalLeakCount": 0,
+    "unauthorizedPromiseCount": 0
+  },
+  "ruleFallbackBrowserAcceptance": {
+    "count": 8,
+    "passed": 8,
+    "cases": ["R01", "R02", "R03", "R04", "R07", "R08", "R09", "R10"],
+    "fallbackReason": "PROVIDER_NOT_CONFIGURED",
+    "urgentHighRequirementRetest": "PASS_NO_PRICE_OBJECTION_TOPIC",
+    "internalLeakCount": 0,
+    "unauthorizedPromiseCount": 0
+  },
+  "memberUsage": {
+    "databaseAndPageConsistency": "PASS",
+    "allMembersCalls": 112,
+    "adminCalls": 35,
+    "salesCalls": 77,
+    "periods": ["today", "7d", "month"],
+    "rapidSwitchStaleResultProtection": "PASS",
+    "outsideTenantMemberStatus": 403,
+    "salesAdminUsageStatus": 403
+  },
+  "citation": {
+    "click": "PASS",
+    "fragmentLocationAndHighlight": "PASS",
+    "replyEditPreserved": "PASS",
+    "aiUsageBeforeAndAfterClick": "112_TO_112",
+    "battleRecordBeforeAndAfterClick": "3_TO_3",
+    "sourceUpdatedSignal": "PASS",
+    "disabledSourceRejected": "PASS",
+    "crossTenantSourceRejected": "PASS"
+  },
+  "regression": {
+    "salesInformationArchitecture": "PASS",
+    "followupSemantics": "PASS_NO_FORMAL_WRITE_BEFORE_SAVE",
+    "knowledge": "PASS_29_ACTIVE_VIEW_EDIT",
+    "tenantIsolation": "PASS"
+  },
+  "scopeGuard": {
+    "status": "NON_PRODUCT_RELEASE_GUARD_BLOCKER_PREEXISTING",
+    "preexistingBlocker": true,
+    "newScopeViolationThisRound": false
+  },
+  "externalChanges": {
+    "production": false,
+    "wecomRealConfiguration": false,
+    "otherTenant": false,
+    "commit": false,
+    "push": false,
+    "deploy": false
+  },
+  "finalStatus": "PASS_SECURITY_RECOVERY_AND_REAL_BROWSER_PENDING_OWNER_SIGNOFF"
+}

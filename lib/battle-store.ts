@@ -1,21 +1,27 @@
 import { prisma } from "@/lib/prisma";
+import type { Customer as PrismaCustomer, Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { reasoningArchitectureMode } from "@/lib/ai/reasoning-v3-runtime";
 import { V3_SAFE_UNAVAILABLE_MESSAGE, runAdvisorV3Shadow, selectVisibleAdvisorAnalysis } from "@/lib/ai/reasoning-v3-shadow";
+import { markAiUsageKnowledge } from "@/lib/ai/usage-ledger";
 import { fastSalesResponseMode, prepareFastSalesContract, runFastSalesRuntime } from "@/lib/ai/fast-sales-runtime";
 import { assertAdvisorCustomerFacingBoundary, assertCustomerFacingContent, formatHumanSendDraft, formatSalesNextAction, isCustomerSendableScript, salutationPrefix, sanitizeAdvisorVisibleOutput, sanitizeVisibleSalesOutput } from "@/lib/internal-metadata-guard";
 import { enrichSemanticFrameWithMeaning, extractMeaningAnalysis } from "@/lib/sales/meaning-units";
 import { applyBusinessReasoningGuidance, buildBusinessReasoning } from "@/lib/sales/business-reasoning";
 import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
-import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
+import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, KnowledgeCitation, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 import { availableArsenalWhere, rejectSuppliedSendRecord } from "@/lib/integration/arsenal-access";
 import { groundAnalysisWithKnowledge, retrieveKnowledgeSources, type KnowledgeStore } from "@/lib/knowledge/knowledge-mvp";
+import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
 
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
 export const FALLBACK_BUSINESS_PACK_ID = "bp-local-default";
 export const SALES_BUSINESS_PACK_ID = "bp-sales-sample";
 
-type CustomerRow = Awaited<ReturnType<typeof prisma.customer.findFirstOrThrow>>;
+type CustomerRow = PrismaCustomer & {
+  currentStage?: { id: string; label: string } | null;
+  tagAssignments?: Array<{ tag: { id: string; name: string; enabled: boolean } }>;
+};
 type SalesScenario = "first_inquiry" | "objection" | "next_step" | "general";
 type ScopedReplyPhrase = { id: string; title: string; content: string };
 
@@ -98,6 +104,7 @@ function toCustomer(item: CustomerRow): Customer {
   return {
     id: item.id,
     businessPackId: item.businessPackId,
+    source: item.source ?? "",
     name: productionDisplayName(item.name, "未命名客户"),
     contact: productionDisplayName(item.contact, "联系人待补充"),
     enterprise: "",
@@ -109,7 +116,11 @@ function toCustomer(item: CustomerRow): Customer {
     risk: item.risk,
     opportunity: item.opportunity,
     nextAction: item.nextAction,
-    nextFollowUpAt: item.nextFollowUpAt?.toISOString() ?? ""
+    nextFollowUpAt: item.nextFollowUpAt?.toISOString() ?? "",
+    lastFollowUpAt: item.lastFollowUpAt?.toISOString() ?? "",
+    currentStageId: item.currentStageId ?? "",
+    stageLabel: item.currentStage?.label ?? customerStageDisplayName(normalizeStage(item.stage)),
+    tags: item.tagAssignments?.map(assignment => assignment.tag) ?? []
   };
 }
 
@@ -132,17 +143,20 @@ function generatedDefaultBusinessPackId(enterpriseId: string) {
   return `bp-${createHash("sha256").update(enterpriseId).digest("hex").slice(0, 16)}-default`;
 }
 
-export async function resolveOrCreateDefaultBusinessPackId(enterpriseId: string) {
-  const existing = await prisma.businessPack.findFirst({
+export async function resolveOrCreateDefaultBusinessPackId(
+  enterpriseId: string,
+  database: Pick<Prisma.TransactionClient, "businessPack"> = prisma
+) {
+  const existing = await database.businessPack.findFirst({
     where: { enterpriseId, enabled: true },
     orderBy: { id: "asc" },
     select: { id: true }
   });
   if (existing) return existing.id;
   const id = generatedDefaultBusinessPackId(enterpriseId);
-  const occupied = await prisma.businessPack.findUnique({ where: { id }, select: { enterpriseId: true } });
+  const occupied = await database.businessPack.findUnique({ where: { id }, select: { enterpriseId: true } });
   if (occupied && occupied.enterpriseId !== enterpriseId) throw new Error("默认业务包标识冲突");
-  const created = await prisma.businessPack.upsert({
+  const created = await database.businessPack.upsert({
     where: { id },
     update: { enabled: true },
     create: { id, enterpriseId, name: "企业基础资料", enabled: true },
@@ -166,7 +180,7 @@ async function resolveBusinessPackId(enterpriseId: string, requested?: string) {
   return enabled[0].id;
 }
 
-function arsenalResourceUrl(contentJson: string) {
+export function arsenalResourceUrl(contentJson: string) {
   try {
     const value = JSON.parse(contentJson) as { url?: unknown };
     const url = typeof value.url === "string" ? value.url.trim() : "";
@@ -178,14 +192,21 @@ function arsenalResourceUrl(contentJson: string) {
   }
 }
 
-async function readBattleState(enterpriseId: string, businessPackId: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
+async function readBattleState(enterpriseId: string, businessPackId: string, options: { enterpriseArsenal?: boolean; recordLimit?: number } = {}): Promise<BattleState> {
   const [enterprise, businessPacks, currentBusinessPack, customers, arsenal, records] = await Promise.all([
     prisma.enterprise.findUniqueOrThrow({ where: { id: enterpriseId } }),
     prisma.businessPack.findMany({ where: { enterpriseId, enabled: true }, orderBy: { id: "asc" } }),
     prisma.businessPack.findFirstOrThrow({ where: { id: businessPackId, enterpriseId, enabled: true } }),
-    prisma.customer.findMany({ where: { enterpriseId }, orderBy: { name: "asc" } }),
-    prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, orderBy: { title: "asc" } }),
-    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId } }, orderBy: { createdAt: "desc" } })
+    prisma.customer.findMany({
+      where: { enterpriseId },
+      include: {
+        currentStage: { select: { id: true, label: true } },
+        tagAssignments: { include: { tag: { select: { id: true, name: true, enabled: true } } } }
+      },
+      orderBy: { name: "asc" }
+    }),
+    prisma.arsenalItem.findMany({ where: { ...(options.enterpriseArsenal ? { enterpriseId } : { enterpriseId, businessPackId }), ...availableArsenalWhere() }, include: { relatedStage: { select: { label: true } } }, orderBy: { title: "asc" } }),
+    prisma.battleRecord.findMany({ where: { businessPackId, customer: { enterpriseId }, NOT: { actionTaken: { startsWith: "已生成建议" } } }, orderBy: { createdAt: "desc" }, ...(options.recordLimit ? { take: options.recordLimit } : {}) })
   ]);
   return {
     enterprise: { id: enterprise.id, name: productionDisplayName(enterprise.name, "企业工作空间") },
@@ -201,6 +222,8 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
       recommendedScript: isCustomerSendableScript(item.script) ? item.script : "",
       url: arsenalResourceUrl(item.contentJson),
       stage: normalizeStage(item.category),
+      applicableStage: item.relatedStage?.label ?? "",
+      ...parseArsenalSolutionContent(item.contentJson),
       ...(item.sourceAssetId ? { sourceAssetId: item.sourceAssetId } : {})
     })),
     records: records.map(item => ({
@@ -219,7 +242,7 @@ async function readBattleState(enterpriseId: string, businessPackId: string, opt
   };
 }
 
-export async function getBattleState(enterpriseId: string, requested?: string, options: { enterpriseArsenal?: boolean } = {}): Promise<BattleState> {
+export async function getBattleState(enterpriseId: string, requested?: string, options: { enterpriseArsenal?: boolean; recordLimit?: number } = {}): Promise<BattleState> {
   return readBattleState(enterpriseId, await resolveBusinessPackId(enterpriseId, requested), options);
 }
 
@@ -277,7 +300,9 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const durationConcept = hasAny(text, [/周期|工期|排期|多长时间|几个月|多少天|多久|什么时候|何时|年底|年内|月底|节点|阶段|进度/]);
   const completionConcept = hasAny(text, [/下来|拿到|完成|做完|推进完|结束|来得及|怎么排|耗时|赶上|交付/]);
   const speedConcept = hasAny(text, [/最快|加快|赶|速度|快一点|提速/]);
-  const timelineIntent = (durationConcept && (completionConcept || /几|多少|怎么|哪|吗|？/.test(text) || /(?:想|要)?(?:确认|了解|咨询).{0,8}(?:周期|工期|排期|时间|进度)/.test(text))) || speedConcept || /(?:时间|排期|进度).{0,8}(?:安排|计划|怎么走|如何走|怎么排|如何排)/.test(text);
+  const processParameterQuestion = hasAny(text, [/温度|压力|含水率|工艺参数|设备参数|胶黏参数|养生环境|检测频次|抽检比例|测量部位/])
+    && hasAny(text, [/多久|时长|时间|多少|参数|条件/]);
+  const timelineIntent = !processParameterQuestion && ((durationConcept && (completionConcept || /几|多少|怎么|哪|吗|？/.test(text) || /(?:想|要)?(?:确认|了解|咨询).{0,8}(?:周期|工期|排期|时间|进度)/.test(text))) || speedConcept || /(?:时间|排期|进度).{0,8}(?:安排|计划|怎么走|如何走|怎么排|如何排)/.test(text));
   const timelineQuestionType = !timelineIntent ? undefined
     : /来得及|赶上|年底|年内|月底/.test(text) ? "deadline_feasibility" as const
     : speedConcept ? "speed" as const
@@ -301,7 +326,9 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const riskResponsibilityQuestion = hasAny(text, [
     /(?:如果|万一|要是|一旦).{0,10}(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁|哪方|你们|我们).{0,4}(?:负责|承担|处理)/,
     /(?:出|发生|出现).{0,6}(?:问题|故障|异常|损坏).{0,8}(?:谁负责|责任归谁|怎么负责|如何负责)/,
-    /(?:色差|质量|品质|开裂|裂纹|裂缝|问题|异常|损坏).{0,12}(?:后续)?责任.{0,5}(?:怎么算|怎么界定|如何界定|归谁|谁负责)/
+    /(?:色差|质量|品质|开裂|裂纹|裂缝|问题|异常|损坏).{0,12}(?:后续)?责任.{0,5}(?:怎么算|怎么界定|如何界定|归谁|谁负责)/,
+    /(?:质量|品质).{0,8}(?:出|发生|出现).{0,4}(?:问题|异常).{0,8}(?:怎么赔|如何赔|赔偿|怎么处理)/,
+    /(?:怎么赔|如何赔偿|赔偿).{0,8}(?:质量|品质|问题)?/
   ]);
   const warrantyCoverageQuestion = (requestLikeUtterance && semantic.subjects.includes("WARRANTY") && (semantic.speechActs.includes("QUESTION") || semantic.speechActs.includes("REQUEST"))) || hasAny(text, [
     /(?:开裂|裂纹|裂缝|变形|损坏|故障|问题).{0,8}(?:有|有没有|是否有|算不算|在不在|属于).{0,5}(?:保障|质保|保修|售后|保)/,
@@ -317,7 +344,11 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   ]);
 
   const discountNegated = hasAny(text, [/(?:不用|不需要|不要).{0,5}(?:优惠|折扣|便宜|让价)/, /按原价/]);
-  const discountRequest = !discountNegated && ((semantic.subjects.includes("DISCOUNT") && (semantic.speechActs.includes("REQUEST") || semantic.speechActs.includes("QUESTION"))) || hasAny(text, [
+  const competitorCheaperObjection = hasAny(text, [
+    /(?:别人|别家|其他供应商).{0,10}(?:比你们)?(?:便宜|价格低)/,
+    /你们.{0,8}(?:比|相较).{0,8}(?:别人|别家|其他供应商).{0,8}(?:贵|价格高)/
+  ]);
+  const discountRequest = !discountNegated && !competitorCheaperObjection && ((semantic.subjects.includes("DISCOUNT") && (semantic.speechActs.includes("REQUEST") || semantic.speechActs.includes("QUESTION"))) || hasAny(text, [
     /(?:给|报|来|做|算).{0,6}(?:优惠价|折扣价|优惠|折扣|便宜点|便宜一点)/,
     /(?:优惠|便宜|让).{0,3}(?:一点|点|一些)/,
     /(?:再)?便宜(?:\d+(?:\.\d+)?%|百分之[一二三四五六七八九十百]+|\d+元)/,
@@ -327,7 +358,15 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /让个价/
   ]));
   const historicalLowPriceSensitivity = hasAny(text, [/(?:原来|以前|过去).{0,10}(?:对)?价格.{0,10}(?:没|不).{0,5}敏感/, /(?:原来|以前|过去).{0,10}敏感度.{0,5}(?:没|不).{0,5}(?:大|高)/]);
-  const priceObjection = !historicalLowPriceSensitivity && !discountRequest && !discountNegated && ((semantic.subjects.includes("PRICE") && semantic.polarity === "NEGATIVE") || hasAny(text, [/(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/, /(?:太贵|有点贵|价格高|报价高)/]));
+  const priceObjectionNegated = hasAny(text, [
+    /(?:不是|并非|没有|并没有).{0,8}(?:嫌|说|认为|觉得)?.{0,5}(?:价格|报价|费用|成本).{0,5}(?:高|贵)/,
+    /(?:价格|报价|费用|成本).{0,5}(?:高|贵).{0,6}(?:不是|并非).{0,4}(?:问题|重点|顾虑)/,
+    /(?:不是|并非).{0,5}(?:价格问题|价格异议|嫌贵)/
+  ]);
+  const priceObjection = !historicalLowPriceSensitivity && !discountRequest && !discountNegated && !priceObjectionNegated && ((semantic.subjects.includes("PRICE") && semantic.polarity === "NEGATIVE") || competitorCheaperObjection || hasAny(text, [
+    /(?:价格|报价|费用|成本).{0,8}(?:高|贵|不低|超预算|有压力)/,
+    /(?:太贵|有点贵|价格高|报价高)/
+  ]));
   const comparisonNegated = hasAny(text, [/(?:不用|无需|不需要|不要).{0,5}(?:再)?(?:比较|对比|比价)/, /别(?:再)?(?:比较|对比|比价)/, /(?:已经|早就).{0,4}(?:比较|对比).{0,4}(?:完|过)/]);
   const comparisonIntent = !comparisonNegated && hasAny(text, [/比价|对比|别家|其他供应商|哪家更|划算|比较.{0,8}(?:其他|供应商|方案|报价|价格)/, /(?:再|还要|需要|想|先)比较(?:一下|下|看看)?/, /比较(?:一下|下|看看)/]);
   const comparisonTargetKnown = comparisonIntent && hasAny(text, [/比价|别家|其他供应商|哪家更|划算|(?:比较|对比).{0,8}(?:其他|供应商|方案|报价|价格|成本|产品)/, /(?:和|跟|与).{0,8}(?:比较|对比)/]);
@@ -354,7 +393,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   ];
   const explicitOperationalStability = hasAny(text, [/稳定交付|交付(?:不)?稳定|批次(?:不)?稳定/]);
   const stabilityConcern = explicitOperationalStability || (!qualityConcern && hasAny(text, [/不稳定|稳定性/]));
-  const deliveryIntent = semantic.deliverySemantics.includes("CURRENT_DELIVERY_DATE") || semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") || hasAny(text, [/交期|交货|交付|到货|排期|发货|延期|延误|推迟|多久能(?:做|到|交)|什么时候能(?:做|到|交)/]);
+  const deliveryIntent = semantic.deliverySemantics.includes("CURRENT_DELIVERY_DATE") || semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") || hasAny(text, [/交期|交货|交付|到货|排期|发货|延期|延误|推迟|多久能(?:做|到|交)|什么时候能(?:做|到|交)|(?:三天|3天).{0,6}(?:能不能|能否)?(?:交|到|发)/]);
   const standardDeliveryCycleQuestion = semantic.deliverySemantics.includes("GENERAL_LEAD_TIME") || (deliveryIntent && hasAny(text, [
     /(?:你们|贵司|公司).{0,6}(?:通常|一般|正常|标准)?(?:交货|交付).{0,5}(?:周期|多久)/,
     /(?:标准|通常|一般|正常).{0,6}(?:交期|交货|交付).{0,5}(?:周期|多久)/
@@ -377,7 +416,11 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
     /(?:你们的人|你们人员|员工|工作人员|服务|态度|办事|处理).{0,10}(?:真差|太差|很差|不行|不专业|不负责)/,
     /投诉|不满.{0,8}(?:服务|人员|办事|处理|售后)/
   ]);
-  const positiveFeedback = semantic.polarity === "POSITIVE";
+  const existingSupplier = hasAny(text, [
+    /已有供应商|已经有供应商|现有供应商|现在的供应商|现在供应商|固定供应商|别家|其他供应商/,
+    /供应商.{0,8}(?:用得|合作).{0,4}(?:挺好|很好|稳定|没问题)/
+  ]);
+  const positiveFeedback = semantic.polarity === "POSITIVE" && !existingSupplier;
   const negativeFeedback = !positiveFeedback && !serviceComplaint && semantic.polarity === "NEGATIVE" && semantic.subjects.includes("UNKNOWN");
   const resolutionTimelineQuestion = semantic.deliverySemantics.includes("RESOLUTION_TIME") || hasAny(text, [
     /(?:什么时候|何时|多久).{0,6}(?:能|可以)?(?:好|解决|处理完|弄好|恢复|完成)/,
@@ -426,7 +469,6 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   const explicitTrustConcern = orderContinuationConcern || semantic.trustSemantics.includes("TRUST_CONCERN") || semantic.trustSemantics.includes("FUTURE_GUARANTEE") || hasAny(text, [/不信任|不放心|信不过|信任顾虑|踩过坑|失败经历/]);
   const trustConcernInferred = !explicitTrustConcern && explicitPastIssue;
   const trustConcern = explicitTrustConcern || trustConcernInferred;
-  const existingSupplier = hasAny(text, [/已有供应商|现有供应商|现在的供应商|固定供应商|别家|其他供应商/]);
   const deferralIntent = hasAny(text, [
     /暂时不考虑|先不考虑|以后再说|过段时间再说|过几天再说|先放一放|先放着|晚点再看|下个月再联系|下周再联系|月底再联系/,
     /(?:^|[，,。！？!?]\s*)(?:我|我们)?(?:先|再)(?:考虑(?:考虑|一下|下)?|想想)(?:吧|哈|再回复|再联系|，?回头(?:再)?联系)?[。！？!?\s]*$/,
@@ -434,7 +476,7 @@ export function analyzeSalesSignals(communication: string): SalesSignalAnalysis 
   ]);
   const browseIntent = hasAny(text, [/先看看|先了解|了解一下|随便看看|先发来看看/]);
   const quoteRequest = requestLikeUtterance && hasAny(text, [/报价|报个价|价格表|多少钱|询价/]) && !priceObjection;
-  const sampleRequest = requestLikeUtterance && hasAny(text, [/样品|寄样|打样|样板|试样/]);
+  const sampleRequest = requestLikeUtterance && hasAny(text, [/样品|寄样|打样|样板|试样|少量(?:做|试|订)|小批量|试单/]);
   const materialRequest = requestLikeUtterance && hasAny(text, [/要资料|发资料|资料发|产品资料|目录|说明书|方案发/]);
   const explicitMaterialQuestion = hasAny(text, [/[？?]/, /(?:是不是|是否|属于|用的是).{0,8}(?:原木|实木|复合材|复合板|板材|木材)/, /(?:材质|材料构成|成分).{0,8}(?:是什么|怎么确认|如何确认)/]);
   const materialOperatingStatement = !explicitMaterialQuestion && meaning.meaningUnits.some(unit => ["BUSINESS_PRACTICE", "REQUIREMENT"].includes(unit.type) && ["ORDER", "PURCHASE", "MATERIAL"].includes(unit.subject));
@@ -657,7 +699,7 @@ export type ResolvedBattleContext = {
   failure: "invalid_customer" | "invalid_business_pack" | "customer_business_pack_mismatch" | null;
 };
 
-export async function resolveBattleContext(input: { enterpriseId: string; businessPackId?: string; customerId?: string; enterpriseArsenal?: boolean; autoSelectSingleCustomer?: boolean }): Promise<ResolvedBattleContext> {
+export async function resolveBattleContext(input: { enterpriseId: string; businessPackId?: string; customerId?: string; enterpriseArsenal?: boolean; autoSelectSingleCustomer?: boolean; recordLimit?: number }): Promise<ResolvedBattleContext> {
   const requestedCustomerId = input.customerId?.trim() || "";
   const requestedBusinessPackId = input.businessPackId?.trim() || "";
   const requestedBusinessPack = requestedBusinessPackId
@@ -683,7 +725,7 @@ export async function resolveBattleContext(input: { enterpriseId: string; busine
   const resolvedBusinessPackId = failure === "customer_business_pack_mismatch"
     ? requestedBusinessPack!.id
     : requestedCustomer?.businessPackId ?? requestedBusinessPack?.id ?? await resolveBusinessPackId(input.enterpriseId);
-  const state = await readBattleState(input.enterpriseId, resolvedBusinessPackId, { enterpriseArsenal: input.enterpriseArsenal });
+  const state = await readBattleState(input.enterpriseId, resolvedBusinessPackId, { enterpriseArsenal: input.enterpriseArsenal, recordLimit: input.recordLimit });
   const resolvedCustomerId = failure ? "" : requestedCustomer?.id ?? (input.autoSelectSingleCustomer !== false && state.customers.length === 1 ? state.customers[0].id : "");
   return {
     state,
@@ -1057,7 +1099,7 @@ function meaningDrivenGuidance(signals: SalesSignals) {
     realNeed: "理解客户陈述的经营事实、习惯与判断",
     possibility: "这是一条可用于销售判断的经营陈述，即使不是标准问句，也不能视为信息不足。",
     strategy: "先区分客户明说的事实与系统推断，再确认它对采购、合作或下一步的实际影响。",
-    action: "确认该经营陈述适用的范围、条件和对当前合作的影响"
+    action: "今天由销售向客户确认这项经营陈述对应的订单或产品、适用范围和条件，确认后再评估对当前合作的影响"
   };
   return null;
 }
@@ -1108,7 +1150,8 @@ function shouldUseMeaningFirst(signals: SalesSignals, hasMeaningGuidance: boolea
   return false;
 }
 
-function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: SalesSignals) {
+function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: SalesSignals, communication: string) {
+  const moistureQuestion = /含水率/.test(communication);
   if (signals.confirmedCustomerFacts.length) {
     const factLabels = [
       signals.confirmedCustomerFacts.includes("COLOR_DIFFERENCE_OCCURRED") ? "色差" : "",
@@ -1176,7 +1219,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.customerConfirmationPending ? "当前业务状态是等待终端客户确认；待确认内容、确认人和时间节点尚未明确" : "",
     signals.unresolvedPastIssue ? "客户明确表示此前问题尚未解决；具体事项和当前处理状态待确认" : "",
     signals.historicalFactQuestion ? "企业过去是否发生过同类问题；历史记录待核实" : "",
-    signals.productMaterialQuestion ? "具体产品是否属于所问材质；产品指向和批准资料待确认" : "",
+    signals.productMaterialQuestion ? (moistureQuestion ? "不同产品和批次适用的含水率及对应条件" : "具体产品是否属于所问材质；产品指向和批准资料待确认") : "",
     signals.discountRequest ? "是否存在可批准的优惠空间；报价范围、规格、数量和审批依据待确认" : "",
     signals.priceObjection ? "价格是否合理" : "",
     signals.selfSupplyComparison ? "自备料与供料方案的整单成本比较" : "",
@@ -1231,7 +1274,9 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     : signals.historicalFactQuestion
     ? "客户本轮询问企业过去是否发生过同类问题；当前没有经过核实的企业历史记录支持肯定或否定结论。"
     : signals.productMaterialQuestion
-    ? "客户本轮明确询问某个尚未指明的产品是否为原木或特定材质；没有具体产品、型号和批准资料，不能回答是或不是，也不能混同原木、实木与复合材。"
+    ? moistureQuestion
+      ? "客户在问全部产品的含水率，但不同木种、产品、批次和使用条件不能直接套用同一数值；需要按对应正式记录核对。"
+      : "客户本轮明确询问某个尚未指明的产品是否为原木或特定材质；没有具体产品、型号和批准资料，不能回答是或不是，也不能混同原木、实木与复合材。"
     : signals.discountRequest
     ? "客户本轮明确提出优惠或让价请求；报价范围、规格、数量、当前价格和可用审批政策尚未确认，不能现场承诺折扣、金额或审批结果。"
     : !intents.length && meaningGuidance
@@ -1282,7 +1327,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     signals.customerConfirmationPending ? "把它作为待确认状态处理：补齐待确认事项、确认人和下一次检查节点；不要把内部状态原样当作客户回复，也不要虚构客户态度。" : "",
     signals.unresolvedPastIssue ? "先查询可用内部记录并确认具体事项、当前处理状态和客户仍认为未解决的部分；避免让客户无谓重复，也不虚构已安排的处理。" : "",
     signals.historicalFactQuestion ? "明确区分客户提问与企业历史事实；只核对经批准的内部记录，不用案例资料、测试数据或其他客户记录代替证据。" : "",
-    signals.productMaterialQuestion ? "先确认具体产品或型号，再只依据批准的产品规格、材质说明或可追溯资料回答；不用名称、话术或行业常识猜测。" : "",
+    signals.productMaterialQuestion ? (moistureQuestion ? "先确认木种、产品或批次和使用环境，再依据对应正式含水率记录回答；不把单一记录扩展为全部产品事实。" : "先确认具体产品或型号，再只依据批准的产品规格、材质说明或可追溯资料回答；不用名称、话术或行业常识猜测。") : "",
     signals.discountRequest ? "先确认本次报价范围、规格和数量，再按正式优惠或报价政策核对可申请空间；没有批准结果时只承诺核实，不口头让价。" : "",
     signals.priceObjection ? "先认可价格顾虑，比较整单成本而不是争论单价。" : "",
     signals.crackingConcern ? "先确认开裂位置、发生时间、产品结构和现场情况；材料、结构、环境或工艺只能作为待验证方向。" : "",
@@ -1316,7 +1361,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     : signals.delayCauseQuestion
     ? "确认延误事项、原计划、当前节点和已核实记录，再说明可确认原因与下一步；核实前不归责"
     : signals.materialKnowledgeQuestion
-    ? (signals.materialQuestionType === "term_definition" ? "确认术语对应的产品、规格和正式资料，再按批准内容说明定义与适用范围" : "确认具体材种、用途和比较维度；一般知识与正式产品资料分开说明")
+    ? (signals.materialQuestionType === "term_definition" ? "由销售向企业产品负责人核对术语的正式定义、适用产品和范围，再准确回复客户；不要求客户提供企业内部资料" : "确认具体材种、用途和比较维度；一般知识与正式产品资料分开说明")
     : signals.enterpriseProfileQuestion
     ? "确认客户关注的产品、能力或价值场景，并核对经批准的正式资料；资料不足时先补资料再回复"
     : signals.commitmentConcern
@@ -1348,7 +1393,7 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
     : signals.standardDeliveryCycleQuestion
       ? "核对正式交付标准和适用的产品、规格、数量及订单条件，再回复通常周期；没有依据时不提供固定天数"
     : signals.deliveryIntent || (signals.urgencyIntent && signals.urgencyTargetKnown)
-      ? "确认具体事项、当前实际节点和目标时间，人工核对后再回复可承诺的进度"
+      ? "先问清木种、规格、数量和送货地点，再核对现有库存、生产排期与物流时间，回复最早可确认的交付节点"
     : signals.urgencyIntent
       ? "追问需要加快的具体事项、当前节点和期望时间，确认后再给出可执行的进度答复"
     : signals.crackingConcern
@@ -1367,6 +1412,10 @@ function salesGuidance(_customer: Customer, intents: SalesIntent[], signals: Sal
       ? "确认决策人、待补信息和下一次内部确认节点，再安排安全的跟进动作"
     : signals.deferralIntent
       ? "确认客户还需要考虑的因素和合适的后续联系时间；若客户不愿补充，则尊重其暂缓决定"
+    : signals.existingSupplier
+      ? "先问清客户对现供应商在品质、交付、补单或服务中哪一项存在实际缺口，再决定提供对比样品、补单方案还是继续保持联系"
+    : signals.sampleRequest
+      ? "确认客户想试的产品、规格、数量、验收标准和期望时间，再核对可执行的小批量试单方案"
     : signals.trustConcern
       ? "确认希望优先核对的证明与复核节点，再提供对应资料供人工确认"
       : "围绕本轮明确问题补齐关键条件，给出一个需要人工确认的安全下一步";
@@ -1419,8 +1468,100 @@ function statedFollowUpWindow(communication: string) {
   return communication.match(/今天|明天|后天|过几天|下周|下个月|月底|下月(?:上旬|中旬|下旬)?/)?.[0] ?? "合适的时候";
 }
 
+function specificSalesAction(communication: string, signals: SalesSignals, fallback: string) {
+  if (signals.riskResponsibilityQuestion) return "先登记涉及的产品、订单批次、问题表现、数量和现场证据，再按合同与正式质量政策核对责任边界和可执行的处理方案";
+  if (signals.existingSupplier) return "先问清客户对现供应商在品质、交付、补单或服务中哪一项存在实际缺口，再决定提供对比样品、补单方案还是继续保持联系";
+  if (/急单|(?:三天|3天).{0,8}(?:交|到|发)/.test(communication)) return "先问清木种、规格、数量和送货地点，再核对现有库存、生产排期与物流时间，回复最早可确认的交付节点";
+  if (signals.sampleRequest && /少量|小批量|试单/.test(communication)) return "确认客户想试的产品、规格、数量、验收标准和期望时间，再核对可执行的小批量试单方案";
+  if (signals.priceObjection) return "确认报价范围、材料规格、数量和客户当前比较口径，再按同一口径说明单价、损耗、品质责任与交付差异";
+  if (/樱桃木|分色分级/.test(communication)) return "确认客户的应用项目、目标色板、纹理要求和验收方式，再按同一标准准备可核对的分色分级说明或样板";
+  if (/二次烘干/.test(communication)) return "确认木种、厚度、当前含水状态和后续使用环境，再依据正式工艺资料核对适用的二次烘干条件";
+  if (/含水率/.test(communication)) return "确认产品批次、木种、测量位置和使用环境，再按正式含水率记录核对是否满足对应要求";
+  return fallback;
+}
+
+function highRequirementKind(communication: string) {
+  const compact = communication.replace(/\s+/g, "");
+  if (!/(?:要求|标准)(?:比较|较|很|挺|特别|更)?高/.test(compact)) return "";
+  if (/外观|颜色|色泽|纹理|分色|等级/.test(compact)) return "外观、颜色或等级";
+  if (/品质|质量|品控|验收/.test(compact)) return "品质和验收";
+  return "具体要求";
+}
+
+function citationText(item: KnowledgeCitation) {
+  return `${item.name}\n${item.excerpt}`;
+}
+
+function selectRuleCitations(citations: KnowledgeCitation[], communication: string, analysis: AdvisorAnalysis) {
+  if (!citations.length) return [];
+  const compact = communication.replace(/\s+/g, "");
+  const topicPatterns: Array<[RegExp, RegExp]> = [
+    [/二次烘干/, /二次烘干/],
+    [/无水压贴|恒心无水压贴/, /无水压贴/],
+    [/含水率/, /含水率|12%|12％/],
+    [/供应商/, /供应商|补单|合作/],
+    [/价格|报价|便宜|贵/, /价格|报价|成本|差价/],
+    [/急单|赶交期|交期|交付/, /急单|交期|交付|排期/],
+    [/品质|质量|外观|等级|验收/, /品质|质量|外观|等级|验收/]
+  ];
+  const topic = topicPatterns.find(([question]) => question.test(compact));
+  if (topic) {
+    const matched = citations.filter(item => topic[1].test(citationText(item)));
+    if (matched.length) return matched.slice(0, 2);
+  }
+  const replyText = `${analysis.replies.short}\n${analysis.replies.standard}\n${analysis.replies.detailed}`;
+  return citations.filter(item => {
+    const terms = item.excerpt.match(/[\u4e00-\u9fff]{2,8}/g) ?? [];
+    return terms.some(term => compact.includes(term) && replyText.includes(term));
+  }).slice(0, 1);
+}
+
+function applyYuanpeiKnowledgeReplies(analysis: AdvisorAnalysis, communication: string, citations: KnowledgeCitation[], businessPackId: string) {
+  if (businessPackId !== "yuanpei-manual-acceptance-pack") return analysis;
+  const compact = communication.replace(/\s+/g, "");
+  const hasCitation = (pattern: RegExp) => citations.some(item => pattern.test(citationText(item)));
+  const withReplies = (replies: Record<ReplyMode, string>, realNeed: string, possibility: string, action: string): AdvisorAnalysis => ({
+    ...analysis,
+    realNeed,
+    possibility,
+    recommendedAction: action,
+    recommendedReply: replies.standard,
+    replies
+  });
+  if (/二次烘干/.test(compact) && hasCitation(/二次烘干/)) {
+    if (/温度|多少度|几度|多久|时长|小时|曲线|参数/.test(compact)) {
+      return withReplies({
+        short: "二次烘干的温度和时长要按具体产品及正式工艺文件确认，现在不能直接报一个通用参数。",
+        standard: "二次烘干没有可以直接套用到所有产品的温度和时长。需要先确认产品、木种和规格，再按正式工艺文件核对；资料未确认前我不随意报参数。",
+        detailed: "二次烘干的温度、时长和工艺曲线会受产品、木种、规格、厚度及当前材料状态影响，不能把某一批次的参数当成所有产品的通用标准。您把具体产品、木种、规格和目前的材料状态发我，我会按对应的正式工艺文件核对适用条件，再回复可执行的参数；没有文件依据的数字不会随意提供。"
+      }, "确认二次烘干参数的正式适用条件", "二次烘干的目的和价值已有依据，具体温度、时长与曲线仍需按正式工艺文件核对。", "确认产品、木种和规格后，查询正式工艺文件中的适用参数");
+    }
+    return withReplies({
+      short: "二次烘干主要是再次调整木料的含水状态，让材料更稳定，降低后续变形和开裂的风险。",
+      standard: "二次烘干是在原有干燥基础上，再调整木料的含水状态。主要作用是提高材料稳定性，降低后续加工、运输和使用中变形、开裂的风险。",
+      detailed: "二次烘干是在原有干燥基础上，根据产品和生产要求再次调整木料的含水状态。这样做主要是让材料内部状态更均匀、稳定，降低后续加工、运输和使用中因含水不均或应力释放带来的变形、开裂风险。它不是对任何产品都套用同一参数；如果您想确认某批产品是否需要做，请把木种、规格和使用场景发我，我再按正式工艺资料核对。"
+    }, "说明二次烘干的用途和价值", "现有正式知识可以说明二次烘干的目的，但不支持补造温度、时长或绝对效果。", "如客户继续询问某批产品，再确认产品与规格并核对正式工艺文件");
+  }
+  if (/含水率/.test(compact) && hasCitation(/所有产品.{0,12}(?:≤|不高于)?12%|ALL_PRODUCTS/)) {
+    return withReplies({
+      short: "原配精材所有产品的含水率标准都是≤12%。",
+      standard: "原配精材所有产品统一执行含水率≤12%，这是当前正式品质口径。具体复测工具、取样位置和复测频次需要按正式质检要求另行核对。",
+      detailed: "原配精材所有产品统一执行含水率≤12%，这个标准适用于全部产品。含水率会影响木材后续加工和使用时的稳定性，因此需要按正式品质要求控制。如果现场复测结果不同，也不能只看一个数字直接判断责任；请记录产品批次、复测工具、取样位置、环境和时间，我们会交由品质人员按对应记录复核后再给出结论。"
+    }, "确认所有产品适用的正式含水率标准", "已有正式企业知识确认≤12%适用于全部产品，现场复测细节仍需按正式质检要求核对。", "如涉及现场复测，记录使用工具、取样位置、环境和时间并交由品质人员复核");
+  }
+  if (/无水压贴|恒心无水压贴/.test(compact) && hasCitation(/无水压贴/)) {
+    return withReplies({
+      short: "无水压贴是在压贴时尽量减少额外水分影响，让结合、平整度和后续使用更稳定。",
+      standard: "无水压贴是正式名称。它是在压贴过程中尽量减少额外水分因素，并通过受控压贴提高结合稳定性、平整性和后续使用稳定性；不等于零含水或完全防水。",
+      detailed: "无水压贴是原配精材的正式工艺名称，历史名称只作为检索别名。它是在压贴过程中尽量减少额外水分因素，并通过受控压贴提升结合稳定性、平整性和后续使用稳定性；这样可以降低额外水分对木材状态的影响，但不代表零含水、完全防水或永久稳定。如果您想确认某款产品是否适用，还需要结合产品、材料和正式工艺要求再核对。"
+    }, "解释无水压贴的正式定义和价值", "正式名称、定义和价值已有依据，具体材料、压力与时间仍需正式SOP。", "如客户询问具体参数，再按产品和正式SOP核对");
+  }
+  return analysis;
+}
+
 function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals, intentCount = 0) {
   const recipient = salutationPrefix(customer);
+  const requirementKind = highRequirementKind(communication);
   if (signals.explicitPastColorIssue && signals.existingSupplier && signals.stabilityConcern) {
     if (mode === "short") return `${recipient}理解，之前的色差和交付问题让您担心稳定性。方便发一下涉及的材料和批次吗？我先核对，再和您确认处理建议。`;
     if (mode === "standard") return `${recipient}理解，之前其他供应商的色差和交付问题让您担心稳定性。方便提供涉及的材料、批次和现场照片吗？我先核对样板、使用条件和交付记录，再和您确认处理建议。`;
@@ -1454,10 +1595,33 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
     return `${recipient}收到您的${cooperation}计划，我们先把首批安排对齐。您希望覆盖哪些区域和门店、选择哪些产品，预计销量与试销目标是多少？我会核对供货能力、合作政策和双方支持范围，整理后和您约时间逐项确认。`;
   }
 
+  if (requirementKind) {
+    const timing = signals.urgencyIntent || signals.deliveryIntent;
+    const requirementQuestion = requirementKind === "具体要求" ? "客户具体有哪些要求" : `客户对${requirementKind}具体有什么要求`;
+    const requirementCondition = requirementKind === "具体要求" ? "客户的具体要求" : `客户对${requirementKind}的具体要求`;
+    if (mode === "short") return `${recipient}可以先帮您看看。${requirementQuestion}${timing ? "，最晚什么时候要" : ""}？`;
+    if (mode === "standard") return `${recipient}可以先评估，能不能接要看${requirementCondition}${timing ? "和交付时间" : ""}。请把具体要求、产品或木种、规格、数量${timing ? "和最晚到货时间" : ""}发我，我跟生产确认。`;
+    return `${recipient}可以先评估，但现在还不能直接承诺能接${timing ? "或按期交" : ""}。请把${requirementCondition}、验收方式、产品或木种、规格、数量${timing ? "、最晚到货时间和送货地点" : ""}发我${timing ? "；如果是补单，再带上原订单或批次" : ""}。我会核对对应的材料和生产条件${timing ? "、库存、工艺、排期和物流" : ""}，再回复哪些要求可以满足、哪些需要调整，并给出可执行的下一步。`;
+  }
   if (signals.priceObjection) {
-    if (mode === "short") return `${recipient}理解，价格确实要比较清楚。方便发一下您在比较的报价规格和数量吗？我把材料损耗、品质责任和交付一起核对，给您一份整单成本对比。`;
-    if (mode === "standard") return `${recipient}理解，我们把价格差异对齐再判断。您对比的规格、数量和用料方式是什么？我把材料损耗、品质责任和交付条件按同一口径核对，整理成整单成本对比发您确认。`;
-    return `${recipient}理解，您想知道多花的钱是否值得。方便发一下双方报价的规格、数量和用料方式吗？我把单价、材料损耗、品质责任、返工风险和交付条件逐项核对，整理成整单成本对比，再和您确认适合的方案。`;
+    if (mode === "short") return `${recipient}价格可以谈，但要先看看比较的是不是相同木种、规格和数量。把对方报价范围发我，我帮您看看差别在哪。`;
+    if (mode === "standard") return `${recipient}价格可以一起看。先确认双方是不是同样的木种、规格、数量和加工要求，再比较单价、损耗、品质责任和交付条件，这样才知道差价在哪里。`;
+    return `${recipient}价格是否合适，不能只看一个单价，还要看双方提供的是不是同样的材料、加工和交付范围。请把两边报价对应的木种、规格、等级、数量、加工要求和交付条件发我；我会把材料损耗、品质责任、返工风险、补单配合和交付条件放在一起比较，再说明差价来自哪里，方便您判断哪种方案的整单成本更合适。`;
+  }
+  if (signals.existingSupplier) {
+    if (mode === "short") return `${recipient}现有供应商配合得好就继续合作，不用为了换而换。平时有没有补单、交期、品质或服务上不太方便的地方？`;
+    if (mode === "standard") return `${recipient}现有供应商配合得好就继续合作，不用急着换。您可以看看平时有没有补单不方便、交期赶不上、品质不太稳定或服务响应慢的情况；有明确缺口时，我们再只针对那一项比较。`;
+    return `${recipient}现有供应商如果在品质、交付、补单和服务上都稳定，就没有必要为了换而换。多一个供应选择的价值，主要是在急单、补单、特殊规格或某项品质要求出现缺口时，您还有可比较、可验证的备选。您告诉我目前最想改善的是哪一项，我只围绕这个实际问题准备样品或小批量方案；先验证结果，再由您判断是否值得增加一个选择。`;
+  }
+  if (signals.sampleRequest && /少量|小批量|试单/.test(communication)) {
+    if (mode === "short") return `${recipient}可以先讨论样品或小批量试单。具体最低数量和条件需要按产品、规格与交期确认，您先告诉我想试哪款和大概数量。`;
+    if (mode === "standard") return `${recipient}可以先用样品或小批量试单验证您最关心的品质和配合能力，但具体最低数量、价格和交期还要按产品条件确认。您把产品、规格、数量和验收重点发我，我先核对可执行的试单方案。`;
+    return `${recipient}可以先从样品或小批量试单开始，用较小范围验证品质、交付和沟通配合，再决定是否继续合作。具体最低数量、价格和固定交期目前不能直接承诺，需要结合产品、规格、数量和验收标准核对。您把想试的产品、规格、大概数量和期望时间发我，我先整理一份可执行的试单方案供您确认。`;
+  }
+  if ((signals.deliveryIntent || signals.urgencyIntent) && /三天|3天/.test(communication)) {
+    if (mode === "short") return `${recipient}三天能不能交现在还不能直接承诺，但可以马上帮您确认。请把木种、规格、数量和送货地点发我。`;
+    if (mode === "standard") return `${recipient}三天能不能交现在还不能直接承诺，但可以马上帮您确认。您把木种、规格、数量和送货地点发我，我会核对现有库存、生产排期和物流时间，再回复最早可确认的交付节点。`;
+    return `${recipient}三天能不能交现在还不能直接承诺，但可以马上按订单条件核实。请把木种、规格、数量、品质要求和送货地点发我；我会分别核对现有库存、生产排期与物流时间，确认哪些条件可满足、哪些需要调整，再给您一个可执行的最早交付节点。`;
   }
   if (signals.deliveryIntent || signals.timelineQuestionType || signals.resolutionTimelineQuestion) {
     if (mode === "short") return `${recipient}理解，您需要安排好时间。具体是哪项产品或订单，期望什么时候完成？我核对当前节点后回复您可行的时间。`;
@@ -1531,9 +1695,10 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
   if (signals.materialKnowledgeQuestion) {
     const comparesAshAndRedOak = /(?:白蜡木.*红橡|红橡.*白蜡木)/.test(communication);
     if (signals.materialQuestionType === "term_definition") {
-      if (mode === "short") return `${recipient}这是需要按正式产品资料确认的术语。目前没有可核对的企业定义，我不能替公司自行创造；请先确认对应产品或资料。`;
-      if (mode === "standard") return `${recipient}您是在确认一个材料或产品术语的定义。这个称呼在不同企业或业务场景中的边界可能不同，目前没有可核对的正式产品定义，因此不能用行业猜测替公司下定义。请先确认对应产品、规格或正式资料，再依据批准内容准确说明。`;
-      return `${recipient}目前能确认的是，您在询问一个材料或产品术语的正式含义；但当前没有对应的正式产品定义、规格或资料依据。为了避免把行业习惯、营销说法和企业产品定义混在一起，我不会自行创造解释。下一步先确认该术语对应的产品和正式资料，再按批准内容说明定义、范围和适用条件。`;
+      const term = communication.match(/精配料|配料|材种|木种/)?.[0] ?? "这个材料术语";
+      if (mode === "short") return `${recipient}“${term}”的准确含义我需要向产品负责人核实，确认后再给您说明。`;
+      if (mode === "standard") return `${recipient}“${term}”的准确含义我需要先向产品负责人核实，避免给您不准确的解释。我会核对它对应的产品和适用范围，再向您说明。`;
+      return `${recipient}“${term}”的准确含义目前还需要向产品负责人核实，不能直接套用行业里的通用说法。我会核对正式定义、对应的产品和适用范围，确认后再向您解释清楚。您如果有看到这个说法的产品名称或使用场景，也可以告诉我，方便我核对。`;
     }
     if (signals.materialQuestionType === "comparison") {
       const comparison = comparesAshAndRedOak
@@ -1589,6 +1754,11 @@ function buildSalesReply(mode: ReplyMode, customer: Customer, communication: str
     return `${recipient}您转述的是客户无法接受当前颜色表现；这与明确提出“色差太大”不是同一个事实。现在还不知道是整体颜色选择不合适、实物与样板有偏差、局部色差、颜色深浅，还是其他视觉问题，也不能先承诺返工或赔偿。建议先把具体表现、涉及范围和可对照样板确认清楚，再决定核对与处理方向。`;
   }
   if (signals.productMaterialQuestion) {
+    if (/含水率/.test(communication)) {
+      if (mode === "short") return `${recipient}不能把所有产品概括成同一个含水率数值，需要按具体产品和批次的正式记录核对。请告诉我您关注的产品或批次。`;
+      if (mode === "standard") return `${recipient}不能直接把所有产品说成同一个含水率数值。不同木种、产品和批次的适用条件可能不同；请告诉我您关注的产品或批次，我按正式含水率记录核对后准确回复。`;
+      return `${recipient}不能直接把所有产品概括成同一个含水率数值，也不能把某个产品或批次的数据套用到全部产品。请告诉我您关注的木种、产品或批次，以及使用环境；我会按对应的正式含水率记录核对适用数值和条件，再给您准确回复。`;
+    }
     if (mode === "short") return `${recipient}需要先确认您指的是哪个具体产品或型号，再按批准的产品规格或材质说明核实；目前不能直接回答是不是原木。`;
     if (mode === "standard") return `${recipient}您是在确认这个产品是否为原木，但目前还不知道具体产品或型号，也没有对应的批准材质资料，不能直接回答“是”或“不是”。请先确认产品信息，我再依据正式规格、材质说明或可追溯资料准确回复。`;
     return `${recipient}目前能确认的是，您在询问某个产品是否为原木；具体产品、型号和对应资料都还未明确。原木、实木、实木复合等概念不能凭产品名称、营销话术或行业常识互相替代，因此现在不能猜测“是”或“不是”。建议先确认产品或型号，再核对批准的产品规格、材质说明或可追溯资料，依据明确记录回复。`;
@@ -1655,7 +1825,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
   const scenario = identifySalesScenario(communication, detectedIntents);
   const baseGuidance = domain === "cnas"
     ? cnasGuidance(scenario, customer, phrases, detectedIntents, semanticSignals)
-    : salesGuidance(customer, detectedIntents, semanticSignals);
+    : salesGuidance(customer, detectedIntents, semanticSignals, communication);
   const businessReasoning = buildBusinessReasoning(signalAnalysis.meaning);
   const guidance = domain === "cnas"
     ? baseGuidance
@@ -1725,7 +1895,7 @@ export function analyzeCommunication(customer: Customer, communication: string, 
     strategy: guidance.strategy,
     recommendedReply: replies.standard,
     replies,
-    recommendedAction: guidance.action,
+    recommendedAction: specificSalesAction(communication, semanticSignals, guidance.action),
     recommendedArsenalIds: arsenalIds
   } satisfies AdvisorAnalysis;
   const visibleSafeAnalysis = sanitizeAdvisorVisibleOutput(analysis);
@@ -1916,12 +2086,13 @@ function unauthorizedDomainTerms(analysis: AdvisorAnalysis, communication: strin
   return CNAS_DOMAIN_TERMS.filter(term => rendered.includes(term) && !communication.includes(term));
 }
 
-export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string }) {
+export async function analyzeCustomer(input: { enterpriseId: string; customerId: string; communication: string; businessPackId?: string; confirmedHistory?: string; onKnowledgeUnavailable?: () => void; providerMode?: "normal" | "rules_only" }) {
   const businessPackId = await resolveBusinessPackId(input.enterpriseId, input.businessPackId);
   const packDomain = advisorDomainForBusinessPack(businessPackId);
   const row = await prisma.customer.findFirst({ where: { id: input.customerId, enterpriseId: input.enterpriseId, businessPackId } });
   if (!row) throw new Error("客户不存在或不属于当前 BusinessPack");
   const customer = toCustomer(row);
+  if (input.confirmedHistory !== undefined) customer.lastCommunication = input.confirmedHistory;
   const signalAnalysis = analyzeSalesSignals(input.communication);
   const semanticSignals = signalAnalysis.signals;
   const domain = currentTurnAdvisorDomain(packDomain, input.communication, semanticSignals);
@@ -1932,9 +2103,14 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
   const [arsenal, phrases, knowledgeCitations] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, enabled: true }, select: { id: true, title: true, content: true } }),
-    retrieveKnowledgeSources(prisma as unknown as KnowledgeStore, input.enterpriseId, input.communication)
+    retrieveKnowledgeSources(prisma as unknown as KnowledgeStore, input.enterpriseId, input.communication).catch(error => {
+      if (!input.onKnowledgeUnavailable) throw error;
+      input.onKnowledgeUnavailable();
+      return [];
+    })
   ]);
   const currentTurnArsenal = arsenal.filter(item => materialMatchesCurrentTurnDomain(item, packDomain, domain));
+  markAiUsageKnowledge(knowledgeCitations.length);
   const recommendedArsenalIds = rankArsenalForSignals(currentTurnArsenal, retrievalSignals, scenario, domain);
   const phrasePriority = domain === "cnas"
     ? SCENARIO_REPLY_PRIORITY[scenario]
@@ -1942,7 +2118,8 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       ? ["sales-reply-quality", "sales-reply-delivery", "sales-reply-general"]
       : SALES_REPLY_PRIORITY[scenario];
   const scopedPhrases = phrasePriority.map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
-  const localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis, domain);
+  let localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis, domain);
+  localAnalysis = applyYuanpeiKnowledgeReplies(localAnalysis, input.communication, knowledgeCitations, businessPackId);
   localAnalysis.recommendedArsenalReasons = buildGroundedArsenalReasons(currentTurnArsenal.filter(item => recommendedArsenalIds.includes(item.id)), retrievalSignals, domain);
   localAnalysis.grounding = {
     enterpriseId: input.enterpriseId,
@@ -1957,6 +2134,12 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
   };
   const localLeakage = unauthorizedDomainTerms(localAnalysis, input.communication, domain);
   if (localLeakage.length) throw new Error(`BusinessPack grounding violation: ${localLeakage.join(", ")}`);
+  if (input.providerMode === "rules_only") {
+    const ruleCitations = selectRuleCitations(knowledgeCitations, input.communication, localAnalysis);
+    const groundedAnalysis = groundAnalysisWithKnowledge(sanitizeAdvisorVisibleOutput(localAnalysis), ruleCitations);
+    assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
+    return groundedAnalysis;
+  }
   const architectureMode = reasoningArchitectureMode();
   const candidateValidated = process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED === "true";
   const useFastSales = architectureMode === "v3"
@@ -1965,23 +2148,34 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     && fastSalesResponseMode() === "fast";
   if (useFastSales) {
     const selectedArsenal = arsenal.filter(item => recommendedArsenalIds.includes(item.id));
+    // A complete retrieved FAQ supersedes generic rule drafts (e.g. "definition missing").
+    // Seed drafts with the unmodified answer; these are evidence, not generated reply levels.
+    const hasFaqAnswer = /^第\d+题（第\d+段）(?:；第\d+题（第\d+段）)*$/.test(knowledgeCitations[0]?.location ?? "");
+    const faqAnswer = hasFaqAnswer ? knowledgeCitations[0].excerpt.split("\n").slice(1).join("\n") : "";
     const prepared = prepareFastSalesContract({
       facts: signalAnalysis.meaning.understanding.evidenceSpans.map(item => item.textSpan),
       communication: input.communication,
       intent: semanticSignals.commercialIntent ?? localAnalysis.primaryIntent ?? "general",
-      nextAction: localAnalysis.recommendedAction,
-      replies: localAnalysis.replies,
+      nextAction: hasFaqAnswer ? "依据已确认问答回答当前问题；涉及具体订单时再核对产品、规格和适用条件。" : localAnalysis.recommendedAction,
+      replies: hasFaqAnswer ? { short: faqAnswer, standard: faqAnswer, detailed: faqAnswer } : localAnalysis.replies,
+      judgment: localAnalysis.realNeed,
+      possibility: hasFaqAnswer ? "已有相关企业问答，按原文说明事实和适用条件。" : localAnalysis.possibility,
+      risk: localAnalysis.risks[0] ?? "",
+      approvedFacts: knowledgeCitations.map(item => ({ sourceId: item.sourceId, excerpt: item.excerpt })),
       materials: selectedArsenal.map(item => ({ title: item.title, reason: localAnalysis.recommendedArsenalReasons?.[item.id] ?? "" }))
     });
     const fast = await runFastSalesRuntime({ prepared, businessPackId, customerId: customer.id });
-    if (fast.status !== "success" || !fast.reply || !fast.guardPassed || !fast.formatterPassed) throw new Error(V3_SAFE_UNAVAILABLE_MESSAGE);
+    if (fast.status !== "success" || !fast.reply || !fast.customerReply || !fast.guardPassed || !fast.formatterPassed) {
+      throw new Error(V3_SAFE_UNAVAILABLE_MESSAGE, { cause: fast.safeErrorCode ?? "FAST_RESPONSE_UNAVAILABLE" });
+    }
     const selectedAnalysis = sanitizeAdvisorVisibleOutput({
       ...localAnalysis,
-      recommendedReply: fast.reply,
-      replies: { ...localAnalysis.replies, standard: fast.reply },
+      recommendedReply: fast.customerReply.standard,
+      replies: fast.customerReply,
       recommendedAction: fast.nextAction
     });
-    const groundedAnalysis = groundAnalysisWithKnowledge(selectedAnalysis, knowledgeCitations);
+    const usedCitationIds = new Set(fast.citations);
+    const groundedAnalysis = groundAnalysisWithKnowledge(selectedAnalysis, knowledgeCitations.filter(item => usedCitationIds.has(item.sourceId)));
     assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
     return groundedAnalysis;
   }
@@ -2055,7 +2249,12 @@ export async function saveBattleRecord(input: {
     const record = existing
       ? await tx.battleRecord.update({ where: { id: existing.id }, data })
       : await tx.battleRecord.create({ data });
-    await tx.customer.update({ where: { id: customer.id }, data: { lastCommunication: input.originalCommunication, nextAction, nextFollowUpAt: followUpAt } });
+    await tx.customer.update({ where: { id: customer.id }, data: {
+      lastCommunication: input.originalCommunication,
+      lastFollowUpAt: record.createdAt,
+      nextAction,
+      nextFollowUpAt: followUpAt
+    } });
     return { ...record, analysis, arsenalIds: allowedArsenal.map(item => item.id), followUpAt: record.followUpAt?.toISOString() ?? "", createdAt: record.createdAt.toISOString() };
   });
 }

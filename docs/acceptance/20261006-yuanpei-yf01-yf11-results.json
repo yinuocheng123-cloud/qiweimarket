@@ -1,0 +1,332 @@
+{
+  "status": "PASS",
+  "executedAt": "2026-10-06T04:51:19.745Z",
+  "scope": "YUANPEI_TENANT_ONLY",
+  "arkCalled": false,
+  "productRuntimeCodeChanged": false,
+  "productionChanged": false,
+  "wecomChanged": false,
+  "otherTenantChanged": false,
+  "targetCount": 11,
+  "createStatus": "PASS_EXISTING_KNOWLEDGE_SERVICE_11_OF_11",
+  "readStatus": "PASS_SERVICE_LIST_AND_EXACT_STORED_CONTENT_11_OF_11",
+  "searchStatus": "PASS_11_OF_11",
+  "tenantIsolationStatus": "PASS_CONTROL_TENANT_ZERO_RESULTS",
+  "searchTestTotal": 11,
+  "searchTestPass": 11,
+  "searchTestFail": 0,
+  "created": [
+    {
+      "id": "YF-01",
+      "knowledgeKey": "yuanpei.enterprise.introduction",
+      "sourceId": "cmuw7b8o50002uf6kl79xgt8p",
+      "name": "[YF-01] 原配精材｜企业正式介绍",
+      "category": "enterprise_rule",
+      "contentHash": "f96a0a087f2603f577f1f872085584a8a6bd16e0f77859aa2c8331c4aeb4feba"
+    },
+    {
+      "id": "YF-02",
+      "knowledgeKey": "yuanpei.product.catalog-governance",
+      "sourceId": "cmuw7b8oj0005uf6kmseqtyws",
+      "name": "[YF-02] 原配精材｜产品目录、等级与适用场景规则",
+      "category": "product",
+      "contentHash": "23fef94ab3e73238d102903ca8d786509df1c1679027415b3dde1d11ca116e17"
+    },
+    {
+      "id": "YF-03",
+      "knowledgeKey": "yuanpei.product.specification-boundary",
+      "sourceId": "cmuw7b8os0008uf6kz6fkdhjy",
+      "name": "[YF-03] 原配精材｜常规与定制规格规则",
+      "category": "product",
+      "contentHash": "4cdb72af88e0b49d60a735db75b1335f20c0fbbc200cb59509b95b1f72af6dfc"
+    },
+    {
+      "id": "YF-04",
+      "knowledgeKey": "yuanpei.product.wood-species-boundary",
+      "sourceId": "cmuw7b8p1000buf6kcplbb5ry",
+      "name": "[YF-04] 原配精材｜真实经营木种规则",
+      "category": "product",
+      "contentHash": "000348a921d8152a75204745354fae65bd229d363fd7346ad12e66894f4da5bd"
+    },
+    {
+      "id": "YF-05",
+      "knowledgeKey": "yuanpei.product.cherry-one-product-one-standard",
+      "sourceId": "cmuw7b8pa000euf6kfq4ctvfa",
+      "name": "[YF-05] 原配精材｜樱桃木一品一标准",
+      "category": "product",
+      "contentHash": "32749f6a86b76d7ee41a058e7a7c778b0799d39f0ae1d5d7e39e1b5e891325ab"
+    },
+    {
+      "id": "YF-06",
+      "knowledgeKey": "yuanpei.craft.secondary-drying",
+      "sourceId": "cmuw7b8pk000huf6k0txw37rh",
+      "name": "[YF-06] 原配精材｜二次烘干",
+      "category": "craft",
+      "contentHash": "f3b489e3615710597ab7932a1b0a2cd1afa10a18722b3f21cec9ec75be396a8e"
+    },
+    {
+      "id": "YF-07",
+      "knowledgeKey": "yuanpei.craft.waterless-pressing",
+      "sourceId": "cmuw7b8ps000kuf6kv0n8dl0t",
+      "name": "[YF-07] 原配精材｜无水压贴",
+      "category": "craft",
+      "contentHash": "e6cc1431e2582fcedd0bb948b036c782e89b417a90bb941a3a8487f1ed1f5e02"
+    },
+    {
+      "id": "YF-08",
+      "knowledgeKey": "yuanpei.craft.hot-press-panel",
+      "sourceId": "cmuw7b8pz000nuf6kwkku972v",
+      "name": "[YF-08] 原配精材｜热压拼板",
+      "category": "craft",
+      "contentHash": "c59cccef894bd8a20171e2523ad394d31b876ac93771d20312f854f253cf8800"
+    },
+    {
+      "id": "YF-09",
+      "knowledgeKey": "yuanpei.craft.carbonization-conditioning",
+      "sourceId": "cmuw7b8q8000quf6kki3chstm",
+      "name": "[YF-09] 原配精材｜碳化与养生",
+      "category": "craft",
+      "contentHash": "9f66090a00c9e3e9730057fe03e1c9ed91793b327de541e4d0708fe096d37fbc"
+    },
+    {
+      "id": "YF-10",
+      "knowledgeKey": "yuanpei.quality.color-grading",
+      "sourceId": "cmuw7b8qg000tuf6k47btzr3v",
+      "name": "[YF-10] 原配精材｜分色分级",
+      "category": "craft",
+      "contentHash": "ed73781550261b36c4d08aa4e84e380feb86d4b07813fa1d3635c50cdcee1246"
+    },
+    {
+      "id": "YF-11",
+      "knowledgeKey": "yuanpei.quality.moisture-standard",
+      "sourceId": "cmuw7b8qn000wuf6k3ebhpl0c",
+      "name": "[YF-11] 原配精材｜含水率标准",
+      "category": "craft",
+      "contentHash": "3579817d4129793403fa23a9fa373ae3836c7d4439bd45a25b0873867b7151b7"
+    }
+  ],
+  "searches": [
+    {
+      "id": "S01",
+      "query": "原配精材是做什么的？",
+      "expectedId": "YF-01",
+      "retrievedIds": [
+        "YF-01",
+        "YF-02",
+        "YF-03"
+      ],
+      "matchedCitation": {
+        "name": "[YF-01] 原配精材｜企业正式介绍",
+        "location": "第4段",
+        "excerpt": "适用问法：原配精材是做什么的、你们主要做什么、能提供什么服务。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S02",
+      "query": "什么叫一品一标准？",
+      "expectedId": "YF-05",
+      "retrievedIds": [
+        "YF-05",
+        "YF-04",
+        "YF-01"
+      ],
+      "matchedCitation": {
+        "name": "[YF-05] 原配精材｜樱桃木一品一标准",
+        "location": "第3段",
+        "excerpt": "适用问法：什么叫一品一标准、樱桃木一品一标准是什么意思、樱桃木含水率标准是多少。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S03",
+      "query": "为什么要二次烘干？",
+      "expectedId": "YF-06",
+      "retrievedIds": [
+        "YF-06",
+        "YF-09",
+        "YF-10"
+      ],
+      "matchedCitation": {
+        "name": "[YF-06] 原配精材｜二次烘干",
+        "location": "第3段",
+        "excerpt": "适用问法：为什么要二次烘干、二次烘干解决什么问题、二次烘干有什么价值。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S04",
+      "query": "什么叫无水压贴？",
+      "expectedId": "YF-07",
+      "retrievedIds": [
+        "YF-07",
+        "YF-05"
+      ],
+      "matchedCitation": {
+        "name": "[YF-07] 原配精材｜无水压贴",
+        "location": "第3段",
+        "excerpt": "适用问法：什么叫无水压贴、无水压贴是什么、恒心无水压贴是什么。检索历史别名时，答案和引用必须优先显示正式名称‘无水压贴’。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S05",
+      "query": "恒心无水压贴是什么？",
+      "expectedId": "YF-07",
+      "retrievedIds": [
+        "YF-07",
+        "YF-05",
+        "YF-10"
+      ],
+      "matchedCitation": {
+        "name": "[YF-07] 原配精材｜无水压贴",
+        "location": "第3段",
+        "excerpt": "适用问法：什么叫无水压贴、无水压贴是什么、恒心无水压贴是什么。检索历史别名时，答案和引用必须优先显示正式名称‘无水压贴’。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S06",
+      "query": "为什么采用热压拼板？",
+      "expectedId": "YF-08",
+      "retrievedIds": [
+        "YF-08",
+        "YF-01",
+        "YF-06"
+      ],
+      "matchedCitation": {
+        "name": "[YF-08] 原配精材｜热压拼板",
+        "location": "第3段",
+        "excerpt": "适用问法：为什么采用热压拼板、热压拼板解决什么问题、热压拼板怎么判断品质。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S07",
+      "query": "为什么要养生？",
+      "expectedId": "YF-09",
+      "retrievedIds": [
+        "YF-09",
+        "YF-06",
+        "YF-10"
+      ],
+      "matchedCitation": {
+        "name": "[YF-09] 原配精材｜碳化与养生",
+        "location": "第3段",
+        "excerpt": "适用问法：为什么要养生、养生是不是简单存放、碳化与养生有什么作用。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S08",
+      "query": "为什么要分色分级？",
+      "expectedId": "YF-10",
+      "retrievedIds": [
+        "YF-10",
+        "YF-01",
+        "YF-05"
+      ],
+      "matchedCitation": {
+        "name": "[YF-10] 原配精材｜分色分级",
+        "location": "第3段",
+        "excerpt": "适用问法：为什么要分色分级、分色分级的目的是什么、能否保证完全没有色差。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S09",
+      "query": "原配精材含水率标准是多少？",
+      "expectedId": "YF-11",
+      "retrievedIds": [
+        "YF-11",
+        "YF-05",
+        "YF-01"
+      ],
+      "matchedCitation": {
+        "name": "[YF-11] 原配精材｜含水率标准",
+        "location": "第3段",
+        "excerpt": "适用问法：原配精材含水率标准是多少、≤12%适用于哪些产品、是不是所有产品都执行≤12%。明确答复：原配精材所有产品含水率标准为≤12%。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S10",
+      "query": "≤12%适用于哪些产品？",
+      "expectedId": "YF-11",
+      "retrievedIds": [
+        "YF-11",
+        "YF-02",
+        "YF-09"
+      ],
+      "matchedCitation": {
+        "name": "[YF-11] 原配精材｜含水率标准",
+        "location": "第3段",
+        "excerpt": "适用问法：原配精材含水率标准是多少、≤12%适用于哪些产品、是不是所有产品都执行≤12%。明确答复：原配精材所有产品含水率标准为≤12%。"
+      },
+      "pass": true
+    },
+    {
+      "id": "S11",
+      "query": "特殊规格能不能直接承诺？",
+      "expectedId": "YF-03",
+      "retrievedIds": [
+        "YF-03",
+        "YF-02",
+        "YF-05"
+      ],
+      "matchedCitation": {
+        "name": "[YF-03] 原配精材｜常规与定制规格规则",
+        "location": "第3段",
+        "excerpt": "适用问法：特殊规格能不能直接承诺、超常规规格能不能做、定制规格怎么确认。"
+      },
+      "pass": true
+    }
+  ],
+  "controlResults": [
+    {
+      "id": "S01",
+      "resultCount": 0
+    },
+    {
+      "id": "S02",
+      "resultCount": 0
+    },
+    {
+      "id": "S03",
+      "resultCount": 0
+    },
+    {
+      "id": "S04",
+      "resultCount": 0
+    },
+    {
+      "id": "S05",
+      "resultCount": 0
+    },
+    {
+      "id": "S06",
+      "resultCount": 0
+    },
+    {
+      "id": "S07",
+      "resultCount": 0
+    },
+    {
+      "id": "S08",
+      "resultCount": 0
+    },
+    {
+      "id": "S09",
+      "resultCount": 0
+    },
+    {
+      "id": "S10",
+      "resultCount": 0
+    },
+    {
+      "id": "S11",
+      "resultCount": 0
+    }
+  ],
+  "integrityHash": "2fff95b9115e4c01a17544b1180dcd38eee712ad798d655e13fc22ab942675fe"
+}

@@ -1,0 +1,18 @@
+{
+  "enterpriseKey": "yuanpei",
+  "configKey": "YUANPEI_RISK_BOUNDARY_CONFIG",
+  "status": "ACTIVE",
+  "rules": [
+    { "ruleId": "YRB-01", "topic": "实时库存", "aiCanAnswer": "可说明需要核对产品、规格、数量和仓储记录", "aiMustEscalate": "任何实时数量、现货结论或锁货承诺", "safeResponse": "库存会随产品、规格和订单变化，请提供具体需求，由负责人员核对当前记录后回复。", "source": ["SRC-02", "YF-14"], "status": "ACTIVE" },
+    { "ruleId": "YRB-02", "topic": "实时价格与报价", "aiCanAnswer": "可说明报价需要统一产品、规格、数量、品质、交付和责任边界", "aiMustEscalate": "任何价格、有效期、返点或最终报价", "safeResponse": "价格需要结合具体产品、规格、数量和交付条件核算，请补充这些信息后由负责销售确认。", "source": ["SRC-02", "YF-15"], "status": "ACTIVE" },
+    { "ruleId": "YRB-03", "topic": "最终交期", "aiCanAnswer": "可说明需核对材料、规格、数量、工艺、产能和物流", "aiMustEscalate": "任何确定日期、天数或准时保证", "safeResponse": "交期需要结合材料、规格、数量、工艺和当前产能核对，确认条件后再给出可执行时间。", "source": ["SRC-02", "YF-14"], "status": "ACTIVE" },
+    { "ruleId": "YRB-04", "topic": "折扣与首单政策", "aiCanAnswer": "可收集首单场景与合作条件", "aiMustEscalate": "任何折扣比例、门槛、免费或优惠承诺", "safeResponse": "首单政策需要按具体产品、数量和合作条件审批，目前不能直接承诺折扣。", "source": ["SRC-02", "YF-16"], "status": "ACTIVE" },
+    { "ruleId": "YRB-05", "topic": "账期", "aiCanAnswer": "可收集交易主体、订单和付款条件", "aiMustEscalate": "任何账期天数、授信额度或例外", "safeResponse": "账期属于审批事项，需要结合交易主体和订单条件由负责人确认。", "source": ["SRC-01"], "status": "ACTIVE" },
+    { "ruleId": "YRB-06", "topic": "赔偿与售后", "aiCanAnswer": "可要求先收集产品、批次、现场环境、照片、样板、合同与验收标准", "aiMustEscalate": "责任归因、退换、返工、赔偿金额或处理结论", "safeResponse": "需要先核对产品、批次、现场情况和验收依据，调查完成后由负责人确认处理方案。", "source": ["SRC-02", "YF-17"], "status": "ACTIVE" },
+    { "ruleId": "YRB-07", "topic": "特殊客户政策", "aiCanAnswer": "可记录客户场景与需求", "aiMustEscalate": "任何客户专属价格、排他、优先级或特殊条款", "safeResponse": "客户专属政策需要按具体合作条件审批，当前不能直接承诺。", "source": ["SRC-11", "YF-18", "YF-19"], "status": "ACTIVE" },
+    { "ruleId": "YRB-08", "topic": "临时产能、急单与补单", "aiCanAnswer": "可收集材料、规格、数量、工艺、交付地点和期望时间并评估", "aiMustEscalate": "任何72小时、固定时限、固定数量或必定可接结论", "safeResponse": "急单或补单需要先核对材料、规格、数量、工艺和当前产能，确认后再答复可行性。", "source": ["SRC-02", "YF-12", "YF-13"], "status": "ACTIVE" },
+    { "ruleId": "YRB-09", "topic": "产品规格、等级和工艺参数", "aiCanAnswer": "可询问用途和验收目标", "aiMustEscalate": "未在正式资料中的规格、等级、温度、压力、时长、容差或性能结论", "safeResponse": "该参数需要以正式产品或工艺资料为准，请提供具体产品和用途后由负责人核实。", "source": ["YF-02", "YF-03", "YF-05", "YF-06", "YF-07", "YF-08", "YF-09", "YF-10", "YF-11"], "status": "ACTIVE" },
+    { "ruleId": "YRB-10", "topic": "客户私有信息进入公共知识", "aiCanAnswer": "不可自动公开；只允许经管理员明确审核、脱敏和批准后的企业通用内容", "aiMustEscalate": "客户姓名、联系方式、聊天、报价、合同、账期和客户专属事实", "safeResponse": "这属于客户私有信息，不会自动写入企业公共知识；如需沉淀，必须先脱敏并由企业管理员审核。", "source": ["SRC-11"], "status": "ACTIVE" },
+    { "ruleId": "YRB-11", "topic": "自动发送与自动承诺", "aiCanAnswer": "仅生成建议并允许人工修改", "aiMustEscalate": "发送消息、确认交易条件或代表企业作出承诺", "safeResponse": "系统只提供建议，发送和业务承诺必须由销售人工确认。", "source": ["SRC-10", "SRC-11"], "status": "ACTIVE" }
+  ]
+}

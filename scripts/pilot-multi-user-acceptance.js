@@ -44,11 +44,28 @@ async function main() {
     assert.equal(await credentials.verifyUserPassword("wrong-password", adminHash), false);
 
     const loginUsers = new Map([
-      [emails.adminA, { email: emails.adminA, enabled: true, enterpriseId: ids.enterpriseA, role: "admin", passwordHash: adminHash }],
-      [emails.salesA, { email: emails.salesA, enabled: true, enterpriseId: ids.enterpriseA, role: "sales", passwordHash: salesHash }]
+      [emails.adminA, { email: emails.adminA, enabled: true, enterpriseId: ids.enterpriseA, role: "admin", passwordHash: adminHash, enterprise: { enterpriseStatus: "active" } }],
+      [emails.salesA, { email: emails.salesA, enabled: true, enterpriseId: ids.enterpriseA, role: "sales", passwordHash: salesHash, enterprise: { enterpriseStatus: "active" } }]
     ]);
+    const loginIdentities = new Map([...loginUsers].map(([email, member]) => [email, {
+      id: `${email}-identity`, email, enabled: true, passwordHash: member.passwordHash,
+      authVersion: 0, mustChangePassword: false, temporaryCredentialExpiresAt: null,
+      enterpriseMemberships: [member], platformAdministrators: []
+    }]));
+    const loginAuditEvents = [];
     const loginRouteModule = loadTypescriptModule(path.join(root, "app/api/auth/login/route.ts"), {
       "@/lib/prisma": { prisma: {
+        unifiedUser: {
+          findUnique: async ({ where }) => loginIdentities.get(where.email) ?? null,
+          update: async ({ where, data }) => {
+            const identity = [...loginIdentities.values()].find(item => item.id === where.id);
+            assert.ok(identity, "login update must target an existing fixture identity");
+            Object.assign(identity, data);
+            return identity;
+          }
+        },
+        accountAuditEvent: { create: async ({ data }) => { loginAuditEvents.push(data); return data; } },
+        $transaction: async operations => Promise.all(operations),
         user: { findUnique: async ({ where }) => loginUsers.get(where.email) ?? null },
         platformAdmin: { findUnique: async () => null }
       } },
@@ -122,11 +139,14 @@ async function main() {
     const adminRoute = fs.readFileSync(path.join(root, "app/api/admin/route.ts"), "utf8");
     const memberManagement = fs.readFileSync(path.join(root, "lib/admin/member-management.ts"), "utf8");
     const adminPage = fs.readFileSync(path.join(root, "components/admin/admin-shell.tsx"), "utf8");
-    assert.match(adminRoute, /createEnterpriseMember\(\{ enterpriseId, name, email, role, password \}\)/);
-    assert.match(memberManagement, /data: \{ enterpriseId: input\.enterpriseId, name: input\.name, email: input\.email, role: input\.role, passwordHash, enabled: true \}/);
+    assert.match(adminRoute, /createEnterpriseMember\(\{ enterpriseId, actorIdentityId: identity\.identityId, name, email, role, temporaryCredential: credential\.temporaryCredential \}\)/);
+    assert.match(adminRoute, /parseAdministratorTemporaryCredential\(body\.temporaryCredential, body\.confirmTemporaryCredential\)/);
+    assert.match(memberManagement, /const passwordHash = await hashUserPassword\(temporaryCredential\)/);
+    assert.match(memberManagement, /const email = normalizeAccountEmail\(input\.email\)/);
+    assert.match(memberManagement, /data: \{ identityId: identity\.id, enterpriseId: input\.enterpriseId, name: input\.name, email, role: input\.role, passwordHash, enabled: true \}/);
     assert.match(adminRoute, /where: \{ enterpriseId \}/);
     assert.match(adminPage, /response.status === 403/);
-    assert.match(adminPage, /请使用企业管理员账号访问管理后台/);
+    assert.match(adminPage, /企业管理后台仅限企业管理员/);
 
     console.log(JSON.stringify({
       status: "PILOT_MULTI_USER_PASS",

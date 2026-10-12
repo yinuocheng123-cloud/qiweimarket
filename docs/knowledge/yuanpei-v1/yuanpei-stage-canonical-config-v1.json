@@ -1,0 +1,17 @@
+{
+  "enterpriseKey": "yuanpei",
+  "configKey": "YUANPEI_STAGE_CANONICAL_CONFIG",
+  "status": "ACTIVE",
+  "stableCodesUnchanged": true,
+  "stages": [
+    { "order": 1, "stageKey": "whole_wood_connect", "displayName": "建立连接", "historicalDisplayName": "认识客户" },
+    { "order": 2, "stageKey": "whole_wood_discovery", "displayName": "需求洞察", "historicalDisplayName": "了解需求" },
+    { "order": 3, "stageKey": "whole_wood_value", "displayName": "价值认同", "historicalDisplayName": "认可价值" },
+    { "order": 4, "stageKey": "whole_wood_solution", "displayName": "方案交流", "historicalDisplayName": "沟通方案" },
+    { "order": 5, "stageKey": "whole_wood_trial", "displayName": "试单验证", "historicalDisplayName": "开始合作" },
+    { "order": 6, "stageKey": "whole_wood_cooperation", "displayName": "深度合作", "historicalDisplayName": "持续合作" },
+    { "order": 7, "stageKey": "whole_wood_growth", "displayName": "长期经营", "historicalDisplayName": "长期经营" }
+  ],
+  "sourceKeys": ["SRC-01", "SRC-02", "SRC-03"],
+  "notes": "负责人已确认当前正式显示名；旧名称仅用于历史映射，不再作为冲突。"
+}

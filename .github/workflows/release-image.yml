@@ -162,6 +162,31 @@ jobs:
           provenance: mode=max
           sbom: true
 
+      - name: Prepare offline deployment image
+        id: offline
+        shell: bash
+        env:
+          IMAGE_REF: ${{ steps.source.outputs.image_ref }}
+          RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
+          COMMIT_SHA: ${{ steps.source.outputs.commit_sha }}
+        run: |
+          set -euo pipefail
+          archive_name="marketclaw-${RELEASE_TAG}-${COMMIT_SHA}.tar"
+          mkdir -p release-offline
+          docker pull "$IMAGE_REF"
+          docker save --output "release-offline/$archive_name" "$IMAGE_REF"
+          (
+            cd release-offline
+            sha256sum "$archive_name" > "$archive_name.sha256"
+          )
+          archive_sha256="$(cut -d ' ' -f 1 "release-offline/$archive_name.sha256")"
+          if [[ ! "$archive_sha256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Offline image archive did not produce a valid SHA-256." >&2
+            exit 1
+          fi
+          echo "archive_name=$archive_name" >> "$GITHUB_OUTPUT"
+          echo "archive_sha256=$archive_sha256" >> "$GITHUB_OUTPUT"
+
       - name: Record release build metadata
         shell: bash
         env:
@@ -173,6 +198,8 @@ jobs:
           IMAGE_REF: ${{ steps.source.outputs.image_ref }}
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
           DOCKERFILE_SHA256: ${{ steps.source.outputs.dockerfile_sha256 }}
+          OFFLINE_ARCHIVE_NAME: ${{ steps.offline.outputs.archive_name }}
+          OFFLINE_ARCHIVE_SHA256: ${{ steps.offline.outputs.archive_sha256 }}
         run: |
           set -euo pipefail
           if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
@@ -193,6 +220,8 @@ jobs:
             --arg imageDigest "$IMAGE_DIGEST" \
             --arg immutableImage "$immutable_image" \
             --arg dockerfileSHA256 "$DOCKERFILE_SHA256" \
+            --arg offlineArchiveName "$OFFLINE_ARCHIVE_NAME" \
+            --arg offlineArchiveSHA256 "$OFFLINE_ARCHIVE_SHA256" \
             --arg workflow "$GITHUB_WORKFLOW" \
             --arg runID "$GITHUB_RUN_ID" \
             --arg runAttempt "$GITHUB_RUN_ATTEMPT" \
@@ -208,6 +237,8 @@ jobs:
               imageDigest: $imageDigest,
               immutableImage: $immutableImage,
               dockerfileSHA256: $dockerfileSHA256,
+              offlineArchiveName: $offlineArchiveName,
+              offlineArchiveSHA256: $offlineArchiveSHA256,
               workflow: $workflow,
               runID: $runID,
               runAttempt: $runAttempt,
@@ -224,3 +255,12 @@ jobs:
           path: release-metadata/release-build.json
           if-no-files-found: error
           retention-days: 90
+
+      - name: Upload offline deployment image
+        uses: actions/upload-artifact@v7
+        with:
+          name: marketclaw-v1-offline-image-${{ steps.source.outputs.release_tag }}-${{ steps.source.outputs.commit_sha }}
+          path: release-offline/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

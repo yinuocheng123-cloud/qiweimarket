@@ -9,6 +9,7 @@ import type {
   StructuredInvocation,
   TextInvocation
 } from "@/lib/ai/production-llm-provider";
+import { recordAiProviderCall } from "@/lib/ai/usage-ledger";
 
 type EnvironmentLike = Record<string, string | undefined>;
 type HttpResponseLike = { ok: boolean; status: number; json: () => Promise<unknown> };
@@ -186,12 +187,16 @@ export class VolcengineArkProductionLLMProvider implements ProductionLLMProvider
     };
   }
 
-  invokeStructured<T = unknown>(request: StructuredInvocation, signal?: AbortSignal): Promise<ProductionLLMResult<T>> {
-    return this.invoke<T>(request, true, signal);
+  async invokeStructured<T = unknown>(request: StructuredInvocation, signal?: AbortSignal): Promise<ProductionLLMResult<T>> {
+    const result = await this.invoke<T>(request, true, signal);
+    await recordAiProviderCall({ provider: this.providerName, model: this.modelId, status: result.status, usage: result.usage });
+    return result;
   }
 
-  invokeText(request: TextInvocation, signal?: AbortSignal): Promise<ProductionLLMResult<string>> {
-    return this.invoke<string>(request, false, signal);
+  async invokeText(request: TextInvocation, signal?: AbortSignal): Promise<ProductionLLMResult<string>> {
+    const result = await this.invoke<string>(request, false, signal);
+    await recordAiProviderCall({ provider: this.providerName, model: this.modelId, status: result.status, usage: result.usage });
+    return result;
   }
 
   private async invoke<T>(request: StructuredInvocation | TextInvocation, structured: boolean, parentSignal?: AbortSignal): Promise<ProductionLLMResult<T>> {

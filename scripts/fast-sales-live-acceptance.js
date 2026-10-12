@@ -46,6 +46,9 @@ function preparedFor(testCase) {
     intent: signalAnalysis.signals.commercialIntent ?? analysis.primaryIntent ?? "general",
     nextAction: analysis.recommendedAction,
     replies: analysis.replies,
+    judgment: analysis.realNeed,
+    possibility: analysis.possibility,
+    risk: analysis.risks[0],
     materials: []
   });
 }

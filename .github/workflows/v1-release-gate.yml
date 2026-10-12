@@ -5,13 +5,18 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      temporary_self_hosted:
+        description: Use the authorized one-time qiweimarket release runner
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   release-gate:
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     services:
       postgres:
         image: postgres:16.10-alpine3.22
@@ -20,13 +25,14 @@ jobs:
           POSTGRES_USER: marketclaw_gate
           POSTGRES_PASSWORD: marketclaw_gate_only
         ports:
-          - 5432:5432
+          - 127.0.0.1:5432:5432
         options: >-
           --health-cmd "pg_isready -U marketclaw_gate -d marketclaw_gate"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 10
     env:
+      GATE_RELEASE_TAG: v1.4.15
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -37,7 +43,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22.18.0
-          cache: npm
+          cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
+          package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - run: npm ci
       - name: Commercial readiness contracts
         run: npm run test:commercial-readiness
@@ -51,14 +58,27 @@ jobs:
       - run: npm run lint
       - run: npm run test:scope-guard
       - run: npm run test:build-info
-      - run: npm run test:rc8-shared-host
+      - run: node --test scripts/wecom-p0-release-scope.test.js
+      - run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
+      - run: node --test scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-entry-recovery.test.js
+      - run: node --test scripts/datazone-protocol.test.js scripts/current-conversation-p0.test.js scripts/release-production.test.js scripts/knowledge-faq-model-input.test.js scripts/knowledge-faq-retrieval.test.js scripts/fast-sales-compound-question.test.js
+      - run: node scripts/datazone-database-isolation.js
+      - run: node scripts/platform-reset-dialog-test.js
+      - run: npm run test:account-password-management
       - run: npm run test:prisma-connection-exhaustion
       - run: npm run test:rc8-shared-database
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run test:v1-auth-boundary
+      - run: node --test scripts/identity-entry.test.js
       - run: npm run test:auth-mode
       - run: npm run test:customer-context
+      - run: npm run test:weapon-scenario:recommendation
+      - run: npm run test:weapon-scenario
+      - run: npm run test:customer-ai-advice
+      - run: npm run test:customer-advice-cycle
+      - run: npm run test:today-battle
+      - run: npm run test:smart-reply-v131
       - run: npm run test:rc5-fresh-holdout
       - run: npm run test:fixture-isolation
       - run: npm run test:rc9-wecom-security
@@ -66,13 +86,14 @@ jobs:
       - run: npm run test:production-llm-provider-contract
       - run: npm run test:v3-provider-faults
       - run: npm run test:v3-runtime-reference-leak
+      - run: node scripts/security-residue-scan.js
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
         env:
+          MARKETCLAW_RELEASE_TAG: ${{ env.GATE_RELEASE_TAG }}
           MARKETCLAW_BUILD_COMMIT: ${{ github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.0.0-rc11
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
-      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG=v1.0.0-rc11 --tag marketclaw-v1:${{ github.sha }} .
+      - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ github.sha }} --build-arg MARKETCLAW_RELEASE_TAG="$GATE_RELEASE_TAG" --tag marketclaw-v1:${{ github.sha }} .
       - name: Verify RC11 shared Compose auth and existing-database integration
         shell: bash
         env:
@@ -92,7 +113,7 @@ jobs:
           MARKETCLAW_ENV_FILE=$env_file
           MARKETCLAW_IMAGE=marketclaw-v1:${{ github.sha }}
           MARKETCLAW_CADDY_IMAGE=caddy:2.10.2-alpine
-          MARKETCLAW_RELEASE_ID=v1.0.0-rc11-gate
+          MARKETCLAW_RELEASE_ID=$GATE_RELEASE_TAG-gate
           MARKETCLAW_SHARED_DATABASE_NETWORK=$network
           MARKETCLAW_SHARED_STORAGE_VOLUME=$storage
           MARKETCLAW_CANDIDATE_PORT=$candidate_port
@@ -133,5 +154,5 @@ jobs:
           node -e 'require("node:fs").writeFileSync(process.argv[1],JSON.stringify({email:"rc8-admin@example.invalid",password:process.argv[2]}),{mode:0o600})' "$RUNNER_TEMP/rc8-login.json" "$password"
           test "$(curl -sS -o /dev/null -w '%{http_code}' -c "$cookies" -H 'content-type: application/json' --data-binary "@$RUNNER_TEMP/rc8-login.json" http://127.0.0.1:3210/api/auth/login)" = 200
           authenticated_build_info=$(curl -fsS -b "$cookies" http://127.0.0.1:3210/api/build-info)
-          grep -Fq '"releaseTag":"v1.0.0-rc11"' <<< "$authenticated_build_info"
+          grep -Fq "\"releaseTag\":\"$GATE_RELEASE_TAG\"" <<< "$authenticated_build_info"
           grep -Fq '"commit":"${{ github.sha }}"' <<< "$authenticated_build_info"

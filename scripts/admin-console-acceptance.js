@@ -10,6 +10,7 @@ const tenants = {
   TENANT_B: { name: "另一家企业", pack: "另一家企业资料", count: 2 }
 };
 class AuthorizationRequiredError extends Error {}
+class AuthenticationRequiredError extends Error {}
 const scoped = (kind, result) => async args => {
   assert.equal(args.where.enterpriseId, tenant, kind + " must use the session tenant");
   observed.push(kind);
@@ -21,8 +22,9 @@ const prisma = {
   stageOption: { findMany: scoped("stages", () => []) },
   actionOption: { findMany: scoped("actions", () => []) },
   user: { findMany: scoped("members", args => {
-    assert.deepEqual(args.select, { id: true, name: true, email: true, role: true, enabled: true });
-    return [{ id: tenant + "-admin", name: "管理员", email: "admin@company.cn", role: "admin", enabled: true }];
+    assert.deepEqual(args.select, { id: true, name: true, email: true, role: true, enabled: true, identity: { select: { mustChangePassword: true, temporaryCredentialExpiresAt: true, lastLoginAt: true } } });
+    return [{ id: tenant + "-admin", name: "管理员", email: "admin@company.cn", role: "admin", enabled: true,
+      identity: { mustChangePassword: false, temporaryCredentialExpiresAt: null, lastLoginAt: new Date("2026-10-07T00:00:00Z") } }];
   }) },
   businessPack: { findFirst: scoped("pack", args => {
     assert.equal(args.where.enabled, true);
@@ -31,17 +33,18 @@ const prisma = {
   knowledgeSource: { aggregate: scoped("knowledge", args => {
     assert.equal(args.where.lifecycle, "imported");
     assert.deepEqual(args._count, { id: true });
-    return { _count: { id: tenants[tenant].count }, _max: { createdAt: new Date("2026-09-15T00:00:00Z") } };
+    return { _count: { id: tenants[tenant].count }, _max: { updatedAt: new Date("2026-09-15T00:00:00Z") } };
   }) }
 };
 const route = loadTypescriptModule(path.join(root, "app/api/admin/route.ts"), {
   "@/lib/prisma": { prisma },
-  "@/lib/auth-mode": { AuthorizationRequiredError, requireAdminIdentity: async () => {
+  "@/lib/auth-mode": { AuthorizationRequiredError, AuthenticationRequiredError, requireAdminIdentity: async () => {
     if (role !== "admin") throw new AuthorizationRequiredError();
     return { enterpriseId: tenant, enterpriseName: tenants[tenant].name, userId: tenant + "-admin" };
   } },
   "@/lib/knowledge/knowledge-mvp": { knowledgeMvpEnabled: () => process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED === "true" },
-  "@/lib/ai/v1-runtime-diagnostic": { v1RuntimeDiagnostic: () => ({ ready: true, model: "synthetic-only" }) }
+  "@/lib/ai/v1-runtime-diagnostic": { v1RuntimeDiagnostic: () => ({ ready: true, model: "synthetic-only" }) },
+  "@/lib/admin/member-management": { enterpriseMemberDeletionEligibility: async () => ({ allowed: false, reason: "MEMBER_HAS_HISTORY" }) }
 });
 (async () => {
   process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = "true";

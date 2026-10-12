@@ -3,9 +3,21 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
 
 const root = path.resolve(__dirname, "..");
-const baseline = "ec578a8e9c6d1a21254806e12e01525a4e806ef1";
+const scopeArgs = process.argv.slice(2);
+assert.ok(scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'unsupported scope version');
+if (scopeArgs.length) require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]);
+const p0Scripts = scopeArgs.length ? Object.freeze({
+  'test:wecom-sales-p0': 'node --test scripts/wecom-sales-p0-unit.test.js scripts/wecom-sales-p0-context.test.js scripts/wecom-sales-p0-faults.test.js scripts/wecom-sales-p0-provider.test.js scripts/wecom-sales-p0-signature.test.js scripts/wecom-sales-diagnostics.test.js scripts/wecom-sales-sdk-client.test.js',
+  'test:wecom-sales-p0:database': 'node scripts/wecom-sales-p0-database.js',
+  'test:wecom-sales-p0:browser': 'node scripts/wecom-sales-p0-browser.js',
+  'test:wecom-sales-p0:context': 'node scripts/wecom-sales-context-database.js && node scripts/wecom-sales-p0-browser.js --context-only'
+}) : {};
+const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
+const productionFreeze = selectedScope?.baseline;
+const baseline = productionFreeze || "ec578a8e9c6d1a21254806e12e01525a4e806ef1";
 const readBaseline = name => JSON.parse(execFileSync("git", ["show", `${baseline}:${name}`], {cwd: root, encoding: "utf8"}));
 const previousPackage = readBaseline("package.json");
 const previousLock = readBaseline("package-lock.json");
@@ -42,12 +54,37 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (productionFreeze) {
+    const expected = clone(previousPackage);
+    expected.dependencies.next = "16.3.8";
+    expected.overrides = { ...expected.overrides, sharp: "0.35.5", "source-map-js": "1.2.2" };
+    assert.deepEqual(pkg, expected, "only the three owner-approved security pins may change");
+    assert.deepEqual(Object.keys(lock.packages).sort(), Object.keys(previousLock.packages).sort(), "security patch must not add or remove packages");
+    for (const [location, before] of Object.entries(previousLock.packages)) {
+      const name = location.replace(/^node_modules\//, "");
+      const version = name === "next" || name.startsWith("@next/") ? "16.3.8"
+        : name === "sharp" || name.startsWith("@img/sharp-") ? (name.startsWith("@img/sharp-libvips-") ? "1.3.4" : "0.35.5")
+        : name === "source-map-js" ? "1.2.2" : null;
+      if (!location) { assert.deepEqual(lock.packages[location], { ...before, dependencies: expected.dependencies }); continue; }
+      if (!version) { assert.deepEqual(lock.packages[location], before, `unrelated dependency drift: ${location}`); continue; }
+      const actual = lock.packages[location];
+      assert.equal(actual.version, version);
+      assert.equal(actual.resolved, `https://registry.npmjs.org/${name}/-/${name.split("/").pop()}-${version}.tgz`);
+      assert.match(actual.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+    }
+    // Reviewed registry metadata and every integrity are sealed, not accepted from
+    // the candidate itself. Keep negative coverage for metadata and transitive drift.
+    assert.equal(createHash("sha256").update(JSON.stringify(lock)).digest("hex"),
+      "b22ac9535fde3c423834fe019731a5c06f9d6d67090a0e7bfd3d1ac432d6f5da", "unreviewed security lockfile metadata");
+    return;
+  }
   const expectedPackage = clone(previousPackage);
   expectedPackage.dependencies.next = "16.3.3";
   expectedPackage.dependencies[wecomSdk.name] = wecomSdk.version;
   expectedPackage.scripts[wecomSdk.scriptName] = wecomSdk.scriptCommand;
   for (const [name, command] of Object.entries(knowledgeV1Scripts)) expectedPackage.scripts[name] = command;
   for (const [name, command] of Object.entries(platformEnterpriseV114Scripts)) expectedPackage.scripts[name] = command;
+  for (const [name, command] of Object.entries(p0Scripts)) expectedPackage.scripts[name] = command;
   expectedPackage.overrides = {sharp: "0.35.4"};
   assert.deepEqual(pkg, expectedPackage, "only the exact security pins and audited release scripts may change the package manifest");
   assert.equal(lock.lockfileVersion, previousLock.lockfileVersion);
@@ -91,6 +128,8 @@ function verify(pkg, lock) {
 async function main() {
   verify(currentPackage, currentLock);
   const mutations = [
+    ...Object.keys(p0Scripts).map(name => pkg => { pkg.scripts[name] = 'node scripts/unapproved.js'; }),
+    pkg => { pkg.scripts['test:unapproved'] = 'echo PASS'; },
     (pkg) => {pkg.dependencies.next = "16.3.1";},
     (pkg) => {pkg.overrides.sharp = "^0.35.4";},
     (pkg) => {pkg.dependencies[wecomSdk.name] = "2.4.3";},
@@ -104,6 +143,11 @@ async function main() {
     (_, lock) => {lock.packages["node_modules/unapproved"] = {version: "1.0.0"};},
     (_, lock) => {lock.packages["node_modules/sharp"].resolved = "https://example.invalid/sharp.tgz";},
     (_, lock) => {lock.packages["node_modules/next"].integrity = "unverified";},
+    ...(productionFreeze ? [
+      pkg => { pkg.overrides["source-map-js"] = "1.2.1"; },
+      (_, lock) => { lock.packages["node_modules/source-map-js"].version = "1.2.1"; },
+      (_, lock) => { lock.packages["node_modules/next"].dependencies.postcss = "*"; },
+    ] : []),
   ];
   for (const mutate of mutations) {
     const pkg = clone(currentPackage), lock = clone(currentLock); mutate(pkg, lock);
@@ -111,7 +155,8 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, "16.3.3"); assert.equal(sharpVersion, "0.35.4");
+  assert.equal(nextVersion, productionFreeze ? "16.3.8" : "16.3.3"); assert.equal(sharpVersion, productionFreeze ? "0.35.5" : "0.35.4");
+  if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();
   const avif = await sharp(png).avif().toBuffer();

@@ -5,6 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { AdvisorAnalysis, ArsenalItem, BattleRecord, BattleState, Customer, ReplyMode, SalesIntent } from "@/lib/types";
 import { WeComChannelAdapter } from "@/components/wecom-channel-adapter";
 import { ContentSupplyArsenal } from "@/components/content-supply-arsenal";
+import { CustomerProfileCard } from "@/components/customer-operations/customer-profile-card";
+import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
+import { WorkbenchOperationsOverview } from "@/components/workbench-operations-overview";
+import type { TodayBattleResult } from "@/lib/today-battle";
 
 const stageLabels: Record<Customer["stage"], string> = {
   new: "初步了解",
@@ -188,6 +192,7 @@ function weaponScenario(item: ArsenalItem): ArsenalScenario {
 }
 
 function weaponUseCase(item: ArsenalItem) {
+  if (item.useScenario) return item.useScenario;
   if (item.sourceAssetId) return "按已批准事实与当前客户问题核对，不扩大能力或效果承诺。";
   const scenario = weaponScenario(item);
   if (scenario === "价格解释") return "客户质疑费用或投入时，用来拆清报价依据、范围和隐性工作量。";
@@ -223,6 +228,7 @@ function arsenalProblemKeywords(item: ArsenalItem) {
 }
 
 function arsenalUseMoment(item: ArsenalItem) {
+  if (item.useScenario) return item.useScenario;
   if (item.sourceAssetId) return "当前客户的问题与已批准事实匹配，并经人工核对授权时。";
   const scenario = weaponScenario(item);
   if (scenario === "价格解释") return "客户觉得价格高、想先知道费用或拿其他方案比价时。";
@@ -240,6 +246,7 @@ function arsenalProblemSolved(item: ArsenalItem) {
 }
 
 function arsenalHowToUse(item: ArsenalItem) {
+  if (item.recommendedScript.trim()) return item.recommendedScript;
   if (item.sourceAssetId) return "在来源资产区核对原事实、证据和授权，人工确认后复制；不会自动发送。";
   const scenario = weaponScenario(item);
   if (scenario === "成交工具") return "先让客户按清单补齐关键信息，再约定评估或报价节奏。";
@@ -429,7 +436,7 @@ function formatSandboxDate(value: string) {
 }
 
 function actionLogMaterials(record: BattleRecord, arsenal: ArsenalItem[]) {
-  if (!record.actionTaken.includes("已复制资料")) return [];
+  if (!record.actionTaken.includes("已复制资料") && !record.actionTaken.includes("已人工引用武器")) return [];
   return record.arsenalIds
     .map(id => arsenal.find(item => item.id === id))
     .filter((item): item is ArsenalItem => Boolean(item));
@@ -438,6 +445,11 @@ function actionLogMaterials(record: BattleRecord, arsenal: ArsenalItem[]) {
 function actionLogDoneAction(record: BattleRecord, arsenal: ArsenalItem[]) {
   const materials = actionLogMaterials(record, arsenal).map(item => cleanWeaponTitle(item.title));
   const copiedReply = record.actionTaken.includes("已复制回复");
+  const recordedWeapons = record.actionTaken.includes("已人工引用武器");
+  if (recordedWeapons && materials.length) {
+    const action = record.actionTaken.replace(/；?已人工引用武器/g, "").trim() || "已完成人工跟进";
+    return `${action}；已记录使用武器“${materials.join("、")}”（不代表系统发送）。`;
+  }
   if (copiedReply && materials.length) return `已复制回复和资料“${materials.join("、")}”；系统未发送消息。`;
   if (copiedReply) return "已复制回复；系统未发送消息。";
   if (materials.length) return `已复制资料“${materials.join("、")}”；系统未发送消息。`;
@@ -484,7 +496,7 @@ function sandboxDraftFor(customer: Customer | undefined): SandboxDraft {
   };
 }
 
-export function BattleConsole({ initialState, initialModule = "advisor", channel = "web", advisorFocus = false, arsenalFocus = false, customerSandboxFocus = false, actionLogFocus = false, initialCustomerId = null, contextFailure = null, autoSelectSingleCustomer = true }: { initialState: BattleState; initialModule?: string; channel?: "web" | "wecom"; advisorFocus?: boolean; arsenalFocus?: boolean; customerSandboxFocus?: boolean; actionLogFocus?: boolean; initialCustomerId?: string | null; contextFailure?: ContextFailure; autoSelectSingleCustomer?: boolean }) {
+export function BattleConsole({ initialState, initialModule = "advisor", channel = "web", advisorFocus = false, arsenalFocus = false, customerSandboxFocus = false, actionLogFocus = false, initialCustomerId = null, contextFailure = null, autoSelectSingleCustomer = true, initialTodayBattle = null }: { initialState: BattleState; initialModule?: string; channel?: "web" | "wecom"; advisorFocus?: boolean; arsenalFocus?: boolean; customerSandboxFocus?: boolean; actionLogFocus?: boolean; initialCustomerId?: string | null; contextFailure?: ContextFailure; autoSelectSingleCustomer?: boolean; initialTodayBattle?: TodayBattleResult | null }) {
   const router = useRouter();
   const [clientReady, setClientReady] = useState(false);
   useEffect(() => setClientReady(true), []);
@@ -511,7 +523,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const [manualReply, setManualReply] = useState("");
   const [replyDirty, setReplyDirty] = useState(false);
   const [regenerateConfirmed, setRegenerateConfirmed] = useState(false);
-  const [activeRecordId, setActiveRecordId] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -535,7 +546,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   const packRequestSequenceRef = useRef(0);
   const sandboxSaveInFlightRef = useRef(false);
   const analysisSessionIdRef = useRef("");
-  const recordUpdateQueueRef = useRef<Promise<void>>(Promise.resolve());
   const saveRecordInFlightRef = useRef(false);
 
   const customer = explicitInvalidCustomer || missingCustomerContext
@@ -554,7 +564,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         risk: "",
         opportunity: "",
         nextAction: "",
-        nextFollowUpAt: ""
+        nextFollowUpAt: "",
+        lastFollowUpAt: "",
+        currentStageId: "",
+        stageLabel: "",
+        tags: []
       } : undefined);
   const customerRecords = customer ? state.records.filter(item => item.customerId === customer.id).slice(0, 6) : [];
   const recommendedMaterials = useMemo(() => {
@@ -588,7 +602,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       .filter(entry => arsenalScenario === "全部" || entry.scenario === arsenalScenario)
       .filter(entry => {
         if (!query) return true;
-        const searchable = `${entry.displayName} ${entry.item.title} ${entry.item.category} ${entry.item.description} ${entry.item.script} ${entry.scenario} ${entry.useCase} ${entry.useMoment} ${entry.problemSolved} ${entry.howToUse} ${entry.problemKeywords.join(" ")}`.toLowerCase();
+        const searchable = `${entry.displayName} ${entry.item.title} ${entry.item.category} ${entry.item.description} ${entry.item.script} ${entry.item.applicableStage || ""} ${entry.item.audience || ""} ${entry.item.useScenario || ""} ${entry.item.nextAction || ""} ${entry.item.knowledgeReference || ""} ${entry.scenario} ${entry.useCase} ${entry.useMoment} ${entry.problemSolved} ${entry.howToUse} ${entry.problemKeywords.join(" ")}`.toLowerCase();
         return searchable.includes(query);
       });
   }, [arsenalQuery, arsenalScenario, customer, state.arsenal]);
@@ -649,7 +663,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setReplyDrafts({});
     setActiveReplyContextBase("");
     setManualReply("");
-    setActiveRecordId("");
     analysisSessionIdRef.current = "";
     setReplyDirty(false);
     setRegenerateConfirmed(false);
@@ -705,7 +718,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setReplyDrafts({});
       setActiveReplyContextBase("");
       setManualReply("");
-      setActiveRecordId("");
       analysisSessionIdRef.current = "";
       setSandboxEditing(false);
       setSandboxSaveState("saved");
@@ -732,7 +744,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setManualReply("");
       setReplyDirty(false);
       setRegenerateConfirmed(false);
-      setActiveRecordId("");
       analysisSessionIdRef.current = "";
       setNotice("");
       setError("");
@@ -818,11 +829,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       if (!response.ok) throw new Error(payload.error || "参谋分析失败");
       if (payload.analysisSessionId !== analysisSessionId) throw new Error("分析会话上下文不一致");
       const nextAnalysis: AdvisorAnalysis = payload.analysis;
-      const automaticRecord: BattleRecord = payload.record;
       if (nextAnalysis.grounding?.businessPackId !== requestBusinessPackId || nextAnalysis.grounding?.customerId !== requestCustomerId || normalizeReplyMessage(nextAnalysis.summary) !== normalizeReplyMessage(requestCommunication)) {
         throw new Error("分析与回复客户上下文不一致");
       }
-      if (!automaticRecord || automaticRecord.customerId !== requestCustomerId || !automaticRecord.actionTaken.includes(`|analysis-session:${analysisSessionId}`)) throw new Error("本次分析未能绑定同一事项记录");
       const nextReplyContextBase = createReplyContextBase(requestBusinessPackId, requestCustomerId, requestMessageFingerprint, requestSequence);
       activeReplyContextBaseRef.current = nextReplyContextBase;
       setAnalysis(nextAnalysis);
@@ -830,22 +839,11 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       setActiveReplyContextBase(nextReplyContextBase);
       setReplyMode("standard");
       setManualReply(nextAnalysis.replies.standard);
-      setActiveRecordId(automaticRecord.id);
       setReplyDirty(false);
       setRegenerateConfirmed(false);
       setModule("reply");
       setAdvisorGenerationState("success");
-      setState(previous => ({
-        ...previous,
-        records: [automaticRecord, ...previous.records.filter(item => item.id !== automaticRecord.id)],
-        customers: previous.customers.map(item => item.id === requestCustomerId ? {
-          ...item,
-          lastCommunication: requestCommunication,
-          nextAction: automaticRecord.nextAction,
-          nextFollowUpAt: automaticRecord.followUpAt
-        } : item)
-      }));
-      setNotice("本次分析已自动记录。");
+      setNotice("推荐回复已生成，尚未形成真实跟进记录。");
     } catch (reason) {
       if (requestIsCurrent()) {
         activeReplyContextBaseRef.current = "";
@@ -853,7 +851,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
         setReplyDrafts({});
         setActiveReplyContextBase("");
         setManualReply("");
-        setActiveRecordId("");
         setReplyDirty(false);
         setError(advisorFocus ? "" : reason instanceof Error ? reason.message : "参谋分析失败");
         setAdvisorGenerationState("error");
@@ -874,7 +871,6 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setReplyDrafts(previous => ({ ...previous, [createReplyContextKey(contextBase, replyMode)]: manualReply }));
     setReplyMode(mode);
     setManualReply(nextDraft);
-    if (nextDraft) void updateActiveRecord(nextDraft, "已生成建议");
   }
 
   function updateManualReply(value: string) {
@@ -887,51 +883,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
     setRegenerateConfirmed(false);
   }
 
-  async function updateActiveRecord(finalReply: string, status: "已生成建议" | "已复制回复" | "已复制资料", arsenalId = "") {
-    if (!customer || !activeRecordId || !finalReply.trim()) return false;
-    const requestCustomerId = customer.id;
-    const requestRecordId = activeRecordId;
-    const requestContextVersion = customerContextVersionRef.current;
-    let succeeded = false;
-    const queuedUpdate = recordUpdateQueueRef.current.catch(() => undefined).then(async () => {
-      try {
-        const response = await fetch("/api/battle/record", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            enterpriseId: state.enterprise.id,
-            businessPackId: packId,
-            customerId: requestCustomerId,
-            recordId: requestRecordId,
-            finalReply,
-            status,
-            arsenalId
-          })
-        });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "本次跟进更新失败");
-        if (customerContextVersionRef.current !== requestContextVersion || activeCustomerIdRef.current !== requestCustomerId) return;
-        if (payload.record?.id !== requestRecordId || payload.record?.customerId !== requestCustomerId) throw new Error("跟进记录客户上下文不一致");
-        setState(previous => ({
-          ...previous,
-          records: previous.records.map(item => item.id === requestRecordId ? payload.record : item)
-        }));
-        succeeded = true;
-      } catch (reason) {
-        setError(reason instanceof Error ? reason.message : "本次跟进更新失败");
-      }
-    });
-    recordUpdateQueueRef.current = queuedUpdate;
-    await queuedUpdate;
-    return succeeded;
-  }
-
   async function copyReply() {
     try {
       await navigator.clipboard.writeText(manualReply);
-      if (await updateActiveRecord(manualReply, "已复制回复")) {
-        setNotice("回复已复制，本次跟进已更新为“已复制回复”。系统不会自动发送消息。");
-      }
+      setNotice("回复已复制，复制后由销售在客户会话中确认发送。");
     } catch {
       setError("剪贴板不可用，请手动选中文本复制。");
     }
@@ -942,10 +897,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       const copy = materialCustomerCopy(item, communication);
       if (!copy) throw new Error("资料话术不可用");
       await navigator.clipboard.writeText(copy);
-      const updated = await updateActiveRecord(manualReply, "已复制资料", item.id);
-      setNotice(updated
-        ? `已复制“${cleanWeaponTitle(item.title)}”给客户的话术，本次跟进事项已更新。系统不会自动发送消息。`
-        : `已复制“${cleanWeaponTitle(item.title)}”给客户的话术。系统不会自动发送消息。`);
+      setNotice(`已复制“${cleanWeaponTitle(item.title)}”给客户的话术。系统不会自动发送消息。`);
     } catch {
       setError("剪贴板不可用，请手动选择资料话术复制。");
     }
@@ -960,12 +912,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
           <a aria-current={pathname === "/wecom-sidebar/customer-sandbox" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/customer-sandbox")}>参谋部</a>
           <a aria-current={pathname === "/wecom-sidebar/arsenal" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>武器库</a>
           <a aria-current={pathname === "/wecom-sidebar/action-log" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/action-log")}>跟进记录</a>
+          <a aria-current={pathname === "/conversations" ? "page" : undefined} href="/conversations">会话经营</a>
         </div>
         <p className="workbench-safety-note">客户原话由你粘贴，回复由你确认并发送。</p>
       </nav>
       <header className="workbench-customer-bar">
         <div className="customer-context-identity">
-          <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : state.customers.length ? "请手动选择本次要跟进的客户" : "尚未添加客户"}</strong>{customer?.id ? <span>{stageLabels[customer.stage]}</span> : null}</div>
+          <div><small>{customer?.id ? "当前客户" : "客户范围"}</small><strong>{customer?.id ? customer.name : state.customers.length ? "请手动选择本次要跟进的客户" : "尚未添加客户"}</strong>{customer?.id ? <span>{customer.stageLabel || stageLabels[customer.stage]}</span> : null}</div>
         </div>
         {!hideIdentity && customer?.id ? <span className="customer-context-summary">{customer.contact} · {customer.coreNeed}</span> : null}
         {allowCustomerSwitch && state.customers.length ? <label className="customer-context-switch"><span>{customer?.id ? "切换客户" : "选择客户"}</span><select aria-label="切换当前客户" value={customer?.id || ""} onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : null}
@@ -985,17 +938,10 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
   if (!customer && !arsenalFocus) {
     const hasCustomers = state.customers.length > 0;
     return <main className={`shell workbench-shell customer-entry-shell ${channel === "wecom" ? "wecom-workbench" : ""}`} data-channel={channel} data-testid={hasCustomers ? "customer-selection" : "zero-customer-state"}>
-      <SidebarWorkbenchHeader eyebrow="客户工作台" title={hasCustomers ? "选择客户" : "开始使用"} description="选择客户后进入本轮跟进；客户信息仅在当前企业内可见。" />
       {channel === "wecom" ? <WeComChannelAdapter onCustomer={selectCustomer} /> : null}
       {renderCustomerContextNav(false, false)}
       <section className="customer-entry-main">
-        <section className="empty-state customer-entry-state">
-        <p className="eyebrow">客户</p>
-        <h1>{hasCustomers ? "选择本次跟进客户" : "暂无客户"}</h1>
-        <p>{hasCustomers ? "选择后即可查看客户判断、准备回复并记录下一步动作。" : "添加第一位客户开始工作，或等待客户从企业微信进入。"}</p>
-        {hasCustomers ? <label className="customer-context-switch customer-entry-picker"><span>客户</span><select disabled={!clientReady} value="" aria-label="选择当前客户" onChange={event => selectCustomer(event.target.value)}><option value="" disabled>请选择客户</option>{state.customers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label> : <div className="empty-state-actions"><a className="primary-action" href="/customers/new">添加第一个客户</a><a className="secondary-action" href="/wecom-sidebar/customer-sandbox">等待企微客户进入</a></div>}
-        <small>系统不会替你猜选客户；客户信息只在当前企业内可见；系统不会自动发送客户消息。</small>
-        </section>
+        <WorkbenchOperationsOverview enterpriseName={state.enterprise.name} businessPackId={packId} customers={state.customers} records={state.records} todayBattle={initialTodayBattle ?? { generatedAt: new Date().toISOString(), customers: [], suggestions: [], aiCallCount: 0 }} />
       </section>
     </main>;
   }
@@ -1008,6 +954,20 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       {renderCustomerContextNav(false, true)}
 
       <section className="action-log-main">
+        <CustomerManualFollowupForm customerId={customer.id} onSaved={result => {
+          setState(previous => ({
+            ...previous,
+            customers: previous.customers.map(item => item.id === customer.id ? {
+              ...item,
+              nextAction: result.customer.nextAction,
+              nextFollowUpAt: result.customer.nextFollowUpAt,
+              lastFollowUpAt: result.customer.lastFollowUpAt,
+              currentStageId: result.customer.currentStage?.id ?? item.currentStageId,
+              stageLabel: result.customer.currentStage?.label ?? item.stageLabel
+            } : item),
+            records: [result.record, ...previous.records]
+          }));
+        }} />
         <section className="work-section action-log-history-card">
           <div className="section-heading"><h2>跟进记录</h2><small>{customerRecords.length ? `${customerRecords.length} 条` : "暂无记录"}</small></div>
           {customerRecords.length ? <div className="action-log-timeline">
@@ -1026,7 +986,7 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 {expanded ? <div className="record-card-body">
                   <p><small>客户原话</small>{record.originalCommunication || "本条事项未保存客户原话。"}</p>
                   <p><small>最终复制的回复</small>{record.actionTaken.includes("已复制回复") ? record.finalReply : "本次尚未复制回复。"}</p>
-                  <p><small>已复制资料</small>{materials.length ? materials.map(item => cleanWeaponTitle(item.title)).join("、") : "本次尚未复制资料。"}</p>
+                  <p><small>{record.actionTaken.includes("已人工引用武器") ? "使用的武器" : "已复制资料"}</small>{materials.length ? materials.map(item => cleanWeaponTitle(item.title)).join("、") : "本次尚未记录使用资料。"}</p>
                   <div className="record-judgement-evidence">
                     <strong>判断依据</strong>
                     <p><small>核心诉求</small>{record.analysis?.realNeed || "暂无已记录判断。"}</p>
@@ -1049,6 +1009,28 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
       {renderCustomerContextNav(false, true)}
 
       <section className="customer-sandbox-main">
+        <CustomerProfileCard customerId={customer.id} onUpdated={profile => {
+          setState(previous => ({
+            ...previous,
+            customers: previous.customers.map(item => item.id === customer.id ? {
+              ...item,
+              name: profile.name,
+              contact: profile.contact,
+              coreNeed: profile.coreNeed,
+              obstacle: profile.obstacle,
+              stakeholderRead: profile.stakeholderRead,
+              lastCommunication: profile.lastCommunication,
+              risk: profile.risk,
+              opportunity: profile.opportunity,
+              nextAction: profile.nextAction,
+              nextFollowUpAt: profile.nextFollowUpAt,
+              lastFollowUpAt: profile.lastFollowUpAt,
+              currentStageId: profile.currentStage?.id ?? "",
+              stageLabel: profile.currentStage?.label ?? "阶段待确认",
+              tags: profile.tags.map(tag => ({ id: tag.id, name: tag.name, enabled: tag.enabled }))
+            } : item)
+          }));
+        }} />
         <section className="work-section advisor-focus-judgement">
           <div className="section-heading"><h2>最新销售判断</h2></div>
           {latestSalesJudgment ? <div className="advisor-judgement-grid">
@@ -1150,9 +1132,13 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
                 {expanded ? <div className="weapon-detail">
                   <strong>这份资料怎么用</strong>
                   <p><b>这是什么：</b>{displayName}</p>
-                  <p><b>什么时候用：</b>{useMoment}</p>
-                  <p><b>解决客户什么问题：</b>{problemSolved}</p>
-                  <p><b>应该怎么用：</b>{howToUse}</p>
+                  <p><b>适用阶段：</b>{item.applicableStage || "不限定阶段"}</p>
+                  <p><b>适用客户：</b>{item.audience || "当前企业授权销售可用"}</p>
+                  <p><b>使用场景：</b>{useMoment}</p>
+                  <p><b>客户资料：</b>{problemSolved}</p>
+                  <p><b>配套讲解话术：</b>{howToUse}</p>
+                  <p><b>下一步动作：</b>{item.nextAction || "结合客户反馈确认下一步"}</p>
+                  {item.knowledgeReference ? <p><b>关联知识库内容：</b>{item.knowledgeReference}</p> : null}
                   <small>原始资料名：{item.title}</small>
                 </div> : null}
                 <div className="weapon-actions">
@@ -1223,9 +1209,9 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
             <p className="sales-judgment-next"><span>下一步</span>{analysis.recommendedAction}</p>
           </section>
           <section className="work-section reply-section advisor-focus-reply" data-reply-context-key={replyContextValid ? createReplyContextKey(activeReplyContextBase, replyMode) : ""} data-reply-context-valid={replyContextValid ? "true" : "false"}>
-            <div className="section-heading"><h2>推荐回复</h2><small>人工确认后发送</small></div>
+            <div className="section-heading"><h2>推荐回复</h2><small>复制后由销售在客户会话中确认发送</small></div>
             <div className="reply-switcher" aria-label="回复长度">{modes.map(item => <button type="button" key={item.id} className={replyMode === item.id ? "active" : ""} aria-pressed={replyMode === item.id} disabled={!replyContextValid} onClick={() => chooseReplyMode(item.id)}>{item.label}</button>)}</div>
-            <label className="advisor-reply-label"><span>编辑回复</span><textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} onBlur={() => void updateActiveRecord(manualReply, "已生成建议")} placeholder="选择一档回复后可直接编辑" aria-label="编辑回复" /></label>
+            <label className="advisor-reply-label"><span>编辑回复</span><textarea className="reply-editor advisor-focus-reply-editor" value={manualReply} onChange={event => updateManualReply(event.target.value)} placeholder="选择一档回复后可直接编辑" aria-label="编辑回复" /></label>
             <div className="action-row advisor-reply-actions">
               <button className="primary-action" disabled={!replyContextValid || !manualReply.trim()} onClick={() => void copyReply()} type="button">复制回复</button>
             </div>

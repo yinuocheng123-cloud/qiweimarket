@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
-import { resolveOrCreateDefaultBusinessPackId } from "@/lib/battle-store";
+import { createCustomer } from "@/lib/customer-operations";
 import { prisma } from "@/lib/prisma";
+import { salesError, SalesFlowError } from "@/lib/sales/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -9,36 +10,51 @@ function text(value: unknown, maximum: number) {
   return typeof value === "string" ? value.trim().slice(0, maximum) : "";
 }
 
-export async function POST(request: Request) {
-  const identity = await requireApplicationIdentity();
-  const body = await request.json().catch(() => null);
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "请求内容无效" }, { status: 400 });
-  const name = text(body.name, 120);
-  const contact = text(body.contact, 120);
-  const currentConcern = text(body.currentConcern, 1_000);
-  const wecomExternalUserId = text(body.wecomExternalUserId, 128);
-  if (!name) return NextResponse.json({ error: "请填写客户名称" }, { status: 400 });
-  if (wecomExternalUserId && !/^[A-Za-z0-9_@.-]+$/.test(wecomExternalUserId)) {
-    return NextResponse.json({ error: "当前企微客户上下文无效" }, { status: 400 });
+export async function GET() {
+  try {
+    const identity = await requireApplicationIdentity();
+    const customers = await prisma.customer.findMany({
+      where: { enterpriseId: identity.enterpriseId, businessPack: { enabled: true } },
+      include: {
+        currentStage: { select: { id: true, value: true, label: true, enabled: true } },
+        tagAssignments: { include: { tag: { select: { id: true, name: true, enabled: true } } } }
+      },
+      orderBy: [{ lastFollowUpAt: "desc" }, { name: "asc" }],
+      take: 300
+    });
+    return NextResponse.json({ customers: customers.map(customer => ({
+      id: customer.id,
+      name: customer.name,
+      contact: customer.contact,
+      currentStage: customer.currentStage,
+      tags: customer.tagAssignments.map(item => item.tag).sort((a, b) => a.name.localeCompare(b.name, "zh-CN")),
+      nextAction: customer.nextAction,
+      nextFollowUpAt: customer.nextFollowUpAt?.toISOString() ?? "",
+      lastFollowUpAt: customer.lastFollowUpAt?.toISOString() ?? ""
+    })) }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  } catch (error) {
+    return salesError(error);
   }
-  const businessPackId = await resolveOrCreateDefaultBusinessPackId(identity.enterpriseId);
-  const customer = await prisma.customer.create({
-    data: {
-      enterpriseId: identity.enterpriseId,
-      businessPackId,
-      wecomExternalUserId: wecomExternalUserId || null,
-      name,
-      contact: contact || "联系人待补充",
-      stage: "new",
-      coreNeed: currentConcern || "核心需求待确认",
-      obstacle: "主要障碍待确认",
-      stakeholderRead: "关键人物待确认",
-      lastCommunication: currentConcern,
-      risk: "风险待确认",
-      opportunity: "机会待确认",
-      nextAction: "完成第一次客户沟通判断"
-    },
-    select: { id: true, businessPackId: true }
-  });
-  return NextResponse.json({ customer }, { status: 201 });
+}
+
+export async function POST(request: Request) {
+  try {
+    const identity = await requireApplicationIdentity();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") throw new SalesFlowError("INVALID_INPUT", 400, "请求内容无效");
+    const name = text(body.name, 120);
+    const contact = text(body.contact, 120);
+    const customerSource = text(body.customerSource, 32);
+    const currentConcern = text(body.currentConcern, 1_000);
+    const wecomExternalUserId = text(body.wecomExternalUserId, 128);
+    if (!name) throw new SalesFlowError("INVALID_INPUT", 400, "请填写客户名称");
+    if (wecomExternalUserId && !/^[A-Za-z0-9_@.-]+$/.test(wecomExternalUserId)) {
+      throw new SalesFlowError("INVALID_INPUT", 400, "当前企微客户上下文无效");
+    }
+    if (customerSource && !["exhibition", "phone", "referral", "existing", "other"].includes(customerSource)) throw new SalesFlowError("INVALID_INPUT", 400, "客户来源无效");
+    const customer = await createCustomer(identity, { name, contact, customerSource, currentConcern, wecomExternalUserId });
+    return NextResponse.json({ customer }, { status: 201 });
+  } catch (error) {
+    return salesError(error);
+  }
 }

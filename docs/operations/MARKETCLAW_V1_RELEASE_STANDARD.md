@@ -4,9 +4,21 @@
 
 The b172 development lineage is the only MarketClaw V1 application lineage. The d924 release is a read-only historical archive and is not a merge or deployment source.
 
-The release chain is:
+The normal release chain is:
 
 `Local -> GitHub pull request -> immutable Release image -> Staging -> Production`
+
+After an owner approves an exact version and commit, the supported operator entry is `scripts/release-production.ps1`. It runs the local release gate, pushes the exact branch, waits for the existing pull-request gate, creates the immutable version tag, waits for the existing image workflow, verifies and transfers that workflow's offline artifact, then invokes the shared-host formal-slot runner. The runner performs a fresh backup with isolated restore, migration rehearsal, candidate checks, production activation, post-activation checks and MarketClaw-only application rollback on failure. Credentials and the root-readable production topology profile remain outside Git; the command never prints them.
+
+Example shape (values must be the explicitly approved target and configured operator secrets):
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-production.ps1 -Version vX.Y.Z -Commit <40-hex-commit> -Branch codex/<approved-branch> -PullRequest <number> -ServerTarget <user@host> -SshIdentity <absolute-key-path>`
+
+For a light or ordinary-risk change when GitHub-hosted Actions is unavailable for an external account reason, the approved fallback is:
+
+`Local change -> isolated local equivalent validation -> GitHub commit/PR record -> owner approval -> existing Docker/Compose release path -> production smoke test`
+
+GitHub remains the code, review, and version-record system. An unavailable Actions run is recorded as `BLOCKED_EXTERNAL`, never as PASS. This fallback does not authorize a self-hosted runner, another CI platform, a new server, weaker checks, or server-side source edits/builds.
 
 No server-side source edits or server-side application builds are permitted. A release is identified by the Git commit SHA and an immutable image reference.
 
@@ -16,7 +28,7 @@ Production supports `STANDARD_DEDICATED_DEPLOYMENT` and the narrowly scoped `SHA
 
 ## Pull request gate
 
-The GitHub V1 Release Gate must pass:
+The GitHub V1 Release Gate normally verifies:
 
 1. clean dependency install with `npm ci`;
 2. Prisma schema validation, client generation, and migration deployment against an ephemeral PostgreSQL service;
@@ -25,6 +37,12 @@ The GitHub V1 Release Gate must pass:
 5. Docker image build tagged with the candidate commit SHA.
 
 The Provider contract gate uses a synthetic credential and mock HTTP transport. It never calls a live Provider and cannot admit a real credential.
+
+### Risk-tier exception for externally unavailable Actions
+
+Before using the fallback, review the exact candidate. Any `DROP`, irreversible data transformation, tenant-isolation risk, authentication-system redesign, enterprise WeChat authorization-scope expansion, or other high-risk change remains subject to the stricter GitHub/Release Gate and must stop while that gate is unavailable.
+
+For a light or ordinary-risk change only, the owner may accept complete isolated local equivalents while GitHub Actions is `BLOCKED_EXTERNAL`. The final candidate must actually pass the applicable build, typecheck, lint/scope, Prisma schema and additive-migration checks, tenant isolation, authentication boundaries, critical product paths, secret/dependency security scan, and Docker/Compose integration. Existing evidence may be reused only when it covers the same candidate and unchanged behavior; an unrun check is not PASS. Backup, rollback, production approval, and post-release smoke requirements remain unchanged.
 
 ## Dify legacy isolation
 

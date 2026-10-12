@@ -25,6 +25,7 @@ const customer = {
 };
 
 const cases = [
+  { id: "urgent-delivery", input: "三天能不能交？", intent: "delivery_question", fact: /三天能不能交/, action: /木种.*规格.*数量.*送货地点.*库存.*生产排期.*物流时间/, reply: /三天|交货|交付|核对|确认/ },
   { id: "price-objection", input: "你们价格比别人高这么多，为什么？", intent: "price_objection", fact: /价格比别人高/, action: /报价范围.*规格.*数量.*比较口径/, reply: /价格|单价|整单成本/ },
   { id: "hesitation", input: "我再考虑一下，过几天再说。", intent: "deferral", fact: /再考虑一下|过几天再说/, action: /考虑的因素.*后续联系时间/, reply: /考虑|过几天|不反复打扰/ },
   { id: "delay", input: "方案先放着，我最近忙，下个月再联系。", intent: "deferral", fact: /下个月再联系/, action: /考虑的因素.*后续联系时间/, reply: /先考虑|不催|不反复打扰|下个月再联系/ },
@@ -69,10 +70,13 @@ class FakeFastProvider {
     this.calls.push(request);
     const input = request.input;
     const output = {
-      facts: input.facts,
-      intent: input.intent,
-      next_action: input.next_action,
-      reply_assertions: [input.approved_reply_options.respond[0], input.approved_reply_options.value[0], input.approved_reply_options.next_step[0]]
+      primary_question: input.primary_question,
+      customer_reply: input.safe_reply_drafts,
+      customer_judgment: input.approved_customer_judgment,
+      next_action: { action: input.approved_next_action, reason: "按本轮问题推进", suggested_time: "" },
+      recommended_assets: input.approved_materials.map(item => item.title),
+      internal_summary: "仅供内部判断",
+      citations: input.approved_facts.map(item => item.sourceId)
     };
     return { status: "success", output: this.transform(output), usage: { latencyMs: 7, inputTokens: 100, outputTokens: 80, totalTokens: 180 } };
   }
@@ -87,11 +91,14 @@ function preparedFor(testCase) {
     intent: signalAnalysis.signals.commercialIntent ?? analysis.primaryIntent ?? "general",
     nextAction: analysis.recommendedAction,
     replies: analysis.replies,
+    judgment: analysis.realNeed,
+    possibility: analysis.possibility,
+    risk: analysis.risks[0],
     materials: []
   });
-  assert.ok(prepared.replyOptions.respond.length > 0, `${testCase.id} needs a respond option`);
-  assert.ok(prepared.replyOptions.value.length > 0, `${testCase.id} needs a distinct value option`);
-  assert.ok(prepared.replyOptions.nextStep.length > 0, `${testCase.id} needs a next-step option`);
+  assert.ok(prepared.replyDrafts.short, `${testCase.id} needs a short customer reply`);
+  assert.ok(prepared.replyDrafts.standard, `${testCase.id} needs a standard customer reply`);
+  assert.ok(prepared.replyDrafts.detailed, `${testCase.id} needs a detailed customer reply`);
   return {
     analysis,
     prepared
@@ -112,7 +119,7 @@ async function main() {
     assert.equal(result.status, "success", `${testCase.id} must pass`);
     assert.equal(provider.calls.length, 1, `${testCase.id} must call Ark once`);
     assert.equal(provider.calls[0].operation, "FAST_SALES_RESPONSE");
-    assert.deepEqual(Object.keys(provider.calls[0].jsonSchema.properties).sort(), ["facts", "intent", "next_action", "reply_assertions"]);
+    assert.deepEqual(Object.keys(provider.calls[0].jsonSchema.properties).sort(), ["citations", "customer_judgment", "customer_reply", "internal_summary", "next_action", "primary_question", "recommended_assets"]);
     assert.equal(result.intent, testCase.intent);
     assert.ok(result.facts.some(value => testCase.fact.test(value)), `${testCase.id} fact missing`);
     assert.match(result.nextAction, testCase.action);
@@ -129,8 +136,14 @@ async function main() {
     results.push({ id: testCase.id, latencyMs: result.usage.latencyMs, totalLatencyMs, facts: "PASS", intent: "PASS", action: "PASS", reply: "PASS", metadata: "PASS" });
   }
 
+  assert.deepEqual(Object.keys(fast.FAST_SALES_JSON_SCHEMA.properties.customer_reply.properties).sort(), ["detailed", "short", "standard"]);
+  assert.deepEqual(Object.keys(fast.FAST_SALES_JSON_SCHEMA.properties.customer_judgment.properties).sort(), ["intent", "main_issue", "opportunity", "risk"]);
+
+  const parameterSignals = store.analyzeSalesSignals("碳化具体用多少温度、做多久？");
+  assert.equal(parameterSignals.signals.timelineIntent, false, "process duration must not be misclassified as delivery timing");
+
   const { prepared } = preparedFor(cases[0]);
-  const injected = new FakeFastProvider(output => ({ ...output, reply_assertions: [...output.reply_assertions.slice(0, 2), "actor=客户 Need=NONE"] }));
+  const injected = new FakeFastProvider(output => ({ ...output, customer_reply: { ...output.customer_reply, standard: "客户询问价格。actor=客户 Need=NONE" } }));
   const blocked = await fast.runFastSalesRuntime({ prepared, businessPackId: "bp-sales-sample", customerId: customer.id, provider: injected });
   assert.equal(blocked.status, "guard_blocked");
   assert.equal(blocked.reply, null);

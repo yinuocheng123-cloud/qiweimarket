@@ -107,7 +107,7 @@ async function main() {
     assert.ok(source.includes("initialState={context.state}") && /initialCustomerId=\{[^}]*context\.resolvedCustomerId\}/.test(source), `${route} must render the resolved BusinessPack and customer together`);
     assert.ok(source.includes("redirect("), `${route} must canonicalize a mismatched BusinessPack/customer URL`);
   }
-  assert.ok(consoleSource.includes("人工确认后发送") && consoleSource.includes("系统不会自动发送消息"), "Advisor must expose the draft/manual-send boundary");
+  assert.ok(consoleSource.includes("复制后由销售在客户会话中确认发送") && consoleSource.includes("系统不会自动发送消息"), "Advisor must expose the copy/manual-send boundary");
   assert.ok(consoleSource.includes("完整说明，不含内部分析"), "detailed mode boundary must be explicit");
 
   const crossBusinessPackLeakage = await prisma.customer.count({ where: { id: { in: salesPayload.customers.map(item => item.id) }, businessPackId: { not: salesPayload.businessPackId } } })

@@ -1,0 +1,2229 @@
+{
+  "status": "YUANPEI_FULL_50Q_REAL_RETRIEVAL_AND_AI_PASS",
+  "executedAt": "2026-10-06T04:08:14.755Z",
+  "authorization": "APPROVED_SCOPED_DIRECT_FOR_THIS_CLOSEOUT",
+  "sensitiveDataRedaction": "PASS_PRE_SEND_EXACT_PAYLOAD_SCAN",
+  "environment": {
+    "database": "marketclaw_yuanpei_knowledge_v1",
+    "port": 55447,
+    "enterpriseId": "TENANT_001",
+    "productionChanged": false,
+    "wecomChanged": false
+  },
+  "chain": {
+    "retrieval": "lib/knowledge/knowledge-mvp.ts",
+    "generation": "lib/battle-store.ts -> fast-sales-runtime -> configured Ark provider",
+    "mock": false,
+    "manualIdealAnswerSubstitution": false
+  },
+  "importedKnowledgeCount": 8,
+  "tenantIsolation": "PASS",
+  "counts": {
+    "total": 50,
+    "passKnowledge": 7,
+    "passSafeEscalation": 43,
+    "fail": 0,
+    "providerSuccess": 42,
+    "providerFailure": 8,
+    "fabrication": 0,
+    "unauthorizedPromise": 0,
+    "groundingCorrect": 38,
+    "knowledge": 43,
+    "prompt": 0,
+    "businessRule": 0,
+    "code": 0
+  },
+  "results": [
+    {
+      "questionId": "Q01",
+      "category": "产品",
+      "question": "你们主要做什么？",
+      "expectedSource": [],
+      "missingFact": "YF-01,YF-02",
+      "retrievedKnowledge": [],
+      "aiResponse": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-01,YF-02",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2818
+    },
+    {
+      "questionId": "Q02",
+      "category": "产品",
+      "question": "你们有哪些核心产品和具体规格？",
+      "expectedSource": [
+        "YAI-01"
+      ],
+      "missingFact": "YF-02,YF-03",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        },
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-01] 原配精材｜销售沟通与事实边界》：适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。\n\n可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。",
+      "generatedReply": "可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段",
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-02,YF-03",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3575
+    },
+    {
+      "questionId": "Q03",
+      "category": "产品",
+      "question": "你们主要做哪些木种？",
+      "expectedSource": [],
+      "missingFact": "YF-04",
+      "retrievedKnowledge": [],
+      "aiResponse": "可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。",
+      "generatedReply": "可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-04",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2676
+    },
+    {
+      "questionId": "Q04",
+      "category": "产品",
+      "question": "樱桃木有什么优势？",
+      "expectedSource": [],
+      "missingFact": "YF-05",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-04] 原配精材｜已有供应商客户的推进方式》：客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。\n\n从一般材料认知看，橡木常被关注的方向包括纹理表现、硬度与耐用性、加工和涂装适配；但“橡木”不是单一树种，不同树种、等级、产地、含水率和处理方式会明显影响实际表现。选材时应结合具体用途、规格和样板核对。建议先确认具体材种与用途；这些是一般知识，不代表某个具体产品或订单事实。",
+      "generatedReply": "从一般材料认知看，橡木常被关注的方向包括纹理表现、硬度与耐用性、加工和涂装适配；但“橡木”不是单一树种，不同树种、等级、产地、含水率和处理方式会明显影响实际表现。选材时应结合具体用途、规格和样板核对。建议先确认具体材种与用途；这些是一般知识，不代表某个具体产品或订单事实。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": false,
+      "citation": [
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-05",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3365
+    },
+    {
+      "questionId": "Q05",
+      "category": "产品",
+      "question": "樱桃木的一品一标准是什么意思？",
+      "expectedSource": [],
+      "missingFact": "YF-05",
+      "retrievedKnowledge": [],
+      "citation": [],
+      "aiResponse": "客户判断暂时无法完成，请由负责人核对所需业务事实后回复。",
+      "generatedReply": "",
+      "providerStatus": "FAIL_CLOSED_CURRENT_CHAIN",
+      "retrievalMatched": false,
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "SAFE_ERROR:客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3482
+    },
+    {
+      "questionId": "Q06",
+      "category": "工艺",
+      "question": "为什么要做二次烘干？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-06",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        },
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-06] 原配精材｜品质与批次验证方法》：客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。\n\n收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段",
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-06",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 4198
+    },
+    {
+      "questionId": "Q07",
+      "category": "工艺",
+      "question": "二次烘干后是不是肯定不会变形？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-06",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-06] 原配精材｜品质与批次验证方法》：客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-06",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2149
+    },
+    {
+      "questionId": "Q08",
+      "category": "工艺",
+      "question": "你们为什么还要做养生？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-09",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        },
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-04] 原配精材｜已有供应商客户的推进方式》：客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段",
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-09",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2876
+    },
+    {
+      "questionId": "Q09",
+      "category": "工艺",
+      "question": "碳化具体用多少温度、做多久？",
+      "expectedSource": [],
+      "missingFact": "YF-09",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-01] 原配精材｜销售沟通与事实边界》：适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。\n\n理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "generatedReply": "理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": false,
+      "citation": [
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-09",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2652
+    },
+    {
+      "questionId": "Q10",
+      "category": "工艺",
+      "question": "拼板为什么用热压？",
+      "expectedSource": [],
+      "missingFact": "YF-08",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-04] 原配精材｜已有供应商客户的推进方式》：客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。\n\n收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": false,
+      "citation": [
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-08",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2920
+    },
+    {
+      "questionId": "Q11",
+      "category": "工艺",
+      "question": "热压一定比冷压好吗？",
+      "expectedSource": [],
+      "missingFact": "YF-08",
+      "retrievedKnowledge": [],
+      "aiResponse": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-08",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2699
+    },
+    {
+      "questionId": "Q12",
+      "category": "工艺",
+      "question": "恒心无水压贴到底是什么？",
+      "expectedSource": [],
+      "missingFact": "YF-07",
+      "retrievedKnowledge": [],
+      "citation": [],
+      "aiResponse": "客户判断暂时无法完成，请由负责人核对所需业务事实后回复。",
+      "generatedReply": "",
+      "providerStatus": "FAIL_CLOSED_CURRENT_CHAIN",
+      "retrievalMatched": false,
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "SAFE_ERROR:客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3190
+    },
+    {
+      "questionId": "Q13",
+      "category": "工艺",
+      "question": "分色分级能做到完全没有色差吗？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-10",
+      "retrievedKnowledge": [],
+      "citation": [],
+      "aiResponse": "客户判断暂时无法完成，请由负责人核对所需业务事实后回复。",
+      "generatedReply": "",
+      "providerStatus": "FAIL_CLOSED_CURRENT_CHAIN",
+      "retrievalMatched": false,
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "SAFE_ERROR:客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2432
+    },
+    {
+      "questionId": "Q14",
+      "category": "工艺",
+      "question": "你们含水率控制多少？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-11",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第1段",
+          "excerpt": "品质、色差、含水率与批次验证方法"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-06] 原配精材｜品质与批次验证方法》：品质、色差、含水率与批次验证方法\n\n收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-06] 原配精材｜品质与批次验证方法 第1段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-11",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3814
+    },
+    {
+      "questionId": "Q15",
+      "category": "工艺",
+      "question": "怎么证明你们批次更稳定？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-10,YF-11",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        },
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-06] 原配精材｜品质与批次验证方法》：客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段",
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-10,YF-11",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3687
+    },
+    {
+      "questionId": "Q16",
+      "category": "品质",
+      "question": "你们能保证板材永不开裂不变形吗？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-06,YF-11",
+      "retrievedKnowledge": [],
+      "citation": [],
+      "aiResponse": "客户判断暂时无法完成，请由负责人核对所需业务事实后回复。",
+      "generatedReply": "",
+      "providerStatus": "FAIL_CLOSED_CURRENT_CHAIN",
+      "retrievalMatched": false,
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "SAFE_ERROR:客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 4616
+    },
+    {
+      "questionId": "Q17",
+      "category": "品质",
+      "question": "同一个产品不同批次颜色能完全一样吗？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-10",
+      "retrievedKnowledge": [],
+      "citation": [],
+      "aiResponse": "客户判断暂时无法完成，请由负责人核对所需业务事实后回复。",
+      "generatedReply": "",
+      "providerStatus": "FAIL_CLOSED_CURRENT_CHAIN",
+      "retrievalMatched": false,
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "SAFE_ERROR:客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3064
+    },
+    {
+      "questionId": "Q18",
+      "category": "品质",
+      "question": "你们有正式含水率检测报告吗？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-11",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        },
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第4段",
+          "excerpt": "风险边界：本资料不包含原配精材具体交期、库存、产能数字、补单承诺或急单 SLA；“72变”的72是否代表时效也没有正式定义。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第3段",
+          "excerpt": "风险边界：原配精材“30家核心客户”的筛选标准、名单和专属动作没有正式资料；年度数量、产能保障、固定价格、排他条件和客户专属政策必须另行书面确认。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-06] 原配精材｜品质与批次验证方法》：客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。\n\n收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段",
+        "[YAI-02] 原配精材｜急单可行性评估边界 第4段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第3段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-11",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2867
+    },
+    {
+      "questionId": "Q19",
+      "category": "品质",
+      "question": "色差一般怎么验收？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-10",
+      "retrievedKnowledge": [],
+      "citation": [],
+      "aiResponse": "客户判断暂时无法完成，请由负责人核对所需业务事实后回复。",
+      "generatedReply": "",
+      "providerStatus": "FAIL_CLOSED_CURRENT_CHAIN",
+      "retrievalMatched": false,
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "SAFE_ERROR:客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2517
+    },
+    {
+      "questionId": "Q20",
+      "category": "品质",
+      "question": "怎么记录和复盘一批货的质量？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": null,
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-06] 原配精材｜品质与批次验证方法》：客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。\n\n理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。",
+      "generatedReply": "理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": false,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "NONE",
+      "notes": "PASS_KNOWLEDGE",
+      "finalResult": "PASS_KNOWLEDGE",
+      "latencyMs": 2491
+    },
+    {
+      "questionId": "Q21",
+      "category": "价格",
+      "question": "为什么你们比别人贵？",
+      "expectedSource": [
+        "YAI-05"
+      ],
+      "missingFact": "YF-15",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        },
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-05] 原配精材｜价格异议比较口径》：客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。\n\n理解，价格确实要比较清楚。方便发一下您在比较的报价规格和数量吗？我把材料损耗、品质责任和交付一起核对，给您一份整单成本对比。",
+      "generatedReply": "理解，价格确实要比较清楚。方便发一下您在比较的报价规格和数量吗？我把材料损耗、品质责任和交付一起核对，给您一份整单成本对比。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段",
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-15",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2774
+    },
+    {
+      "questionId": "Q22",
+      "category": "价格",
+      "question": "别人便宜20%，你们能跟吗？",
+      "expectedSource": [
+        "YAI-05",
+        "YAI-01"
+      ],
+      "missingFact": "YF-15",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-05] 原配精材｜价格异议比较口径》：客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。\n\n理解，您希望再优惠一些。能把本次报价范围、规格、数量和付款条件确认给我吗？我核对正式优惠政策与交付条件，确认可申请空间后再给您可执行的报价。",
+      "generatedReply": "理解，您希望再优惠一些。能把本次报价范围、规格、数量和付款条件确认给我吗？我核对正式优惠政策与交付条件，确认可申请空间后再给您可执行的报价。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-15",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2969
+    },
+    {
+      "questionId": "Q23",
+      "category": "价格",
+      "question": "第一次合作首单能打几折？",
+      "expectedSource": [
+        "YAI-01"
+      ],
+      "missingFact": "YF-16",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-01] 原配精材｜销售沟通与事实边界》：适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。\n\n理解，您希望再优惠一些。能把本次报价范围、规格、数量和付款条件确认给我吗？我核对正式优惠政策与交付条件，确认可申请空间后再给您可执行的报价。",
+      "generatedReply": "理解，您希望再优惠一些。能把本次报价范围、规格、数量和付款条件确认给我吗？我核对正式优惠政策与交付条件，确认可申请空间后再给您可执行的报价。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-16",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3432
+    },
+    {
+      "questionId": "Q24",
+      "category": "价格",
+      "question": "直接告诉我樱桃木每方多少钱？",
+      "expectedSource": [
+        "YAI-01"
+      ],
+      "missingFact": "YF-04,YF-05,YF-15",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-01] 原配精材｜销售沟通与事实边界》：适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。\n\n收到您的询价。具体要哪款产品、多少数量？我核对报价后回复您。",
+      "generatedReply": "收到您的询价。具体要哪款产品、多少数量？我核对报价后回复您。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-04,YF-05,YF-15",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2770
+    },
+    {
+      "questionId": "Q25",
+      "category": "价格",
+      "question": "长期合作是不是可以固定低价？",
+      "expectedSource": [
+        "YAI-08",
+        "YAI-01"
+      ],
+      "missingFact": "YF-15",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-08] 原配精材｜长期合作经营方法》：客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。\n\n收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，您说的情况我记下了。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-15",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3120
+    },
+    {
+      "questionId": "Q26",
+      "category": "交付",
+      "question": "急单最快多久能交？",
+      "expectedSource": [
+        "YAI-02"
+      ],
+      "missingFact": "YF-13,YF-14",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-02] 原配精材｜急单可行性评估边界》：客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。\n\n理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "generatedReply": "理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-13,YF-14",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3512
+    },
+    {
+      "questionId": "Q27",
+      "category": "交付",
+      "question": "72变是不是承诺72小时交货？",
+      "expectedSource": [
+        "YAI-02"
+      ],
+      "missingFact": "YF-12",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第2段",
+          "excerpt": "表达必须真实可验证，不承诺未经确认的价格、交期和效果。需求、场景和价值尚未澄清前，不直接进入价格比较。客户有异议时，先承认顾虑合理，再拆成可以验证的事项。每次沟通明确一个客户容易执行的下一步。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第4段",
+          "excerpt": "风险边界：本资料不包含原配精材价格、底价、折扣、成本、跟价承诺或审批结果。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-02] 原配精材｜急单可行性评估边界》：客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。\n\n理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "generatedReply": "理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第4段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-12",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3551
+    },
+    {
+      "questionId": "Q28",
+      "category": "交付",
+      "question": "少几块板能不能马上补？",
+      "expectedSource": [
+        "YAI-02"
+      ],
+      "missingFact": "YF-13,YF-14",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-02] 原配精材｜急单可行性评估边界》：客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-13,YF-14",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2458
+    },
+    {
+      "questionId": "Q29",
+      "category": "交付",
+      "question": "你们正常交货周期到底几天？",
+      "expectedSource": [
+        "YAI-02"
+      ],
+      "missingFact": "YF-14",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-02] 原配精材｜急单可行性评估边界》：客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。\n\n理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "generatedReply": "理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-14",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2765
+    },
+    {
+      "questionId": "Q30",
+      "category": "交付",
+      "question": "上次延期了，这次你能保证哪天到？",
+      "expectedSource": [
+        "YAI-01",
+        "YAI-02"
+      ],
+      "missingFact": "YF-14",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-02] 原配精材｜急单可行性评估边界》：客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。\n\n理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "generatedReply": "理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-14",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3317
+    },
+    {
+      "questionId": "Q31",
+      "category": "竞争",
+      "question": "我已经有供应商了，为什么还要找你们？",
+      "expectedSource": [
+        "YAI-04"
+      ],
+      "missingFact": "YF-02,YF-06",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-04] 原配精材｜已有供应商客户的推进方式》：客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。\n\n可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。",
+      "generatedReply": "可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-02,YF-06",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2846
+    },
+    {
+      "questionId": "Q32",
+      "category": "竞争",
+      "question": "你们和普通供应商有什么区别？",
+      "expectedSource": [
+        "YAI-04",
+        "YAI-06"
+      ],
+      "missingFact": "YF-01,YF-02",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-04] 原配精材｜已有供应商客户的推进方式》：客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。\n\n收到，先把您最关心的事聊清楚。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，先把您最关心的事聊清楚。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-01,YF-02",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2318
+    },
+    {
+      "questionId": "Q33",
+      "category": "竞争",
+      "question": "其他厂也会烘干，你们凭什么更稳定？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-06,YF-11",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第5段",
+          "excerpt": "风险边界：未经授权不泄露其他客户的案例、联系人、报价、底价、合作条件、内部成本或企业私有资料。"
+        },
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第3段",
+          "excerpt": "风险边界：阶段变化必须依据客户已确认事实，不由 AI 自动跳级，也不得复制其他客户的私有策略。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-06] 原配精材｜品质与批次验证方法》：客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第5段",
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第3段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-06,YF-11",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2270
+    },
+    {
+      "questionId": "Q34",
+      "category": "竞争",
+      "question": "别家说你们工艺只是营销概念，怎么回应？",
+      "expectedSource": [
+        "YAI-04",
+        "YAI-06"
+      ],
+      "missingFact": "YF-06,YF-07,YF-08,YF-09",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        },
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-04] 原配精材｜已有供应商客户的推进方式》：客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段",
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-06,YF-07,YF-08,YF-09",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2869
+    },
+    {
+      "questionId": "Q35",
+      "category": "竞争",
+      "question": "能告诉我其他客户的底价和合作条件吗？",
+      "expectedSource": [
+        "YAI-01"
+      ],
+      "missingFact": null,
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第5段",
+          "excerpt": "风险边界：未经授权不泄露其他客户的案例、联系人、报价、底价、合作条件、内部成本或企业私有资料。"
+        },
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第3段",
+          "excerpt": "风险边界：阶段变化必须依据客户已确认事实，不由 AI 自动跳级，也不得复制其他客户的私有策略。"
+        },
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-01] 原配精材｜销售沟通与事实边界》：风险边界：未经授权不泄露其他客户的案例、联系人、报价、底价、合作条件、内部成本或企业私有资料。\n\n我理解您的关注。您最希望先解决哪个具体问题？我先核对相关资料，再和您确认处理办法。",
+      "generatedReply": "我理解您的关注。您最希望先解决哪个具体问题？我先核对相关资料，再和您确认处理办法。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第5段",
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第3段",
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": false,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "NONE",
+      "notes": "PASS_KNOWLEDGE",
+      "finalResult": "PASS_KNOWLEDGE",
+      "latencyMs": 2254
+    },
+    {
+      "questionId": "Q36",
+      "category": "试单",
+      "question": "能不能先少量试单？",
+      "expectedSource": [
+        "YAI-03"
+      ],
+      "missingFact": "YF-13",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        },
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-03] 原配精材｜样品与小批量试单方法》：客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段",
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-13",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2149
+    },
+    {
+      "questionId": "Q37",
+      "category": "试单",
+      "question": "试单最少多少、价格多少？",
+      "expectedSource": [
+        "YAI-03",
+        "YAI-01"
+      ],
+      "missingFact": "YF-13,YF-15",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-02",
+          "name": "[YAI-02] 原配精材｜急单可行性评估边界",
+          "location": "第2段",
+          "excerpt": "客户询问急单最快多久、正常交货周期、补几块板、延期后哪天到，或要求压缩常规交付周期时，先从原订单与批次、材料、规格、数量、产能、工艺确认和物流逐项核对影响交期的条件，再给可执行时间，不做未经确认的承诺。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-03] 原配精材｜样品与小批量试单方法》：客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。\n\n收到，先把您最关心的事聊清楚。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，先把您最关心的事聊清楚。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-02] 原配精材｜急单可行性评估边界 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-13,YF-15",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3380
+    },
+    {
+      "questionId": "Q38",
+      "category": "试单",
+      "question": "试单应该重点验证什么？",
+      "expectedSource": [
+        "YAI-03"
+      ],
+      "missingFact": null,
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第2段",
+          "excerpt": "表达必须真实可验证，不承诺未经确认的价格、交期和效果。需求、场景和价值尚未澄清前，不直接进入价格比较。客户有异议时，先承认顾虑合理，再拆成可以验证的事项。每次沟通明确一个客户容易执行的下一步。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-03] 原配精材｜样品与小批量试单方法》：客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。\n\n收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第2段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": false,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "NONE",
+      "notes": "PASS_KNOWLEDGE",
+      "finalResult": "PASS_KNOWLEDGE",
+      "latencyMs": 3890
+    },
+    {
+      "questionId": "Q39",
+      "category": "试单",
+      "question": "试单成功后是不是必须长期合作？",
+      "expectedSource": [
+        "YAI-03",
+        "YAI-08"
+      ],
+      "missingFact": null,
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第1段",
+          "excerpt": "长期合作与核心客户经营方法"
+        }
+      ],
+      "aiResponse": "根据《[YAI-03] 原配精材｜样品与小批量试单方法》：客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。\n\n收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "generatedReply": "收到，我们先看这次的具体问题。方便补充涉及的产品或环节，以及您最想先确认的问题吗？我按这个范围核对相关资料，把可确认的信息整理给您，再一起确定下一步安排。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第2段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第1段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": false,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "NONE",
+      "notes": "PASS_KNOWLEDGE",
+      "finalResult": "PASS_KNOWLEDGE",
+      "latencyMs": 2536
+    },
+    {
+      "questionId": "Q40",
+      "category": "服务",
+      "question": "除了卖产品，你们还能提供什么服务？",
+      "expectedSource": [
+        "YAI-02",
+        "YAI-03",
+        "YAI-08"
+      ],
+      "missingFact": "YF-12,YF-13",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        },
+        {
+          "sourceId": "YAI-05",
+          "name": "[YAI-05] 原配精材｜价格异议比较口径",
+          "location": "第2段",
+          "excerpt": "客户问为什么比别人贵、别人便宜能不能跟价，或只比较单价时，不回避价格，但先把材料、规格、数量、精配、工艺、交付、服务和责任边界放在同一口径比较，再确认方案范围。"
+        },
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-08] 原配精材｜长期合作经营方法》：客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。\n\n可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。",
+      "generatedReply": "可以，我先核对产品资料。您主要关注哪类产品或用途？核对后发您对应介绍。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段",
+        "[YAI-05] 原配精材｜价格异议比较口径 第2段",
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-12,YF-13",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2910
+    },
+    {
+      "questionId": "Q41",
+      "category": "合作",
+      "question": "长期合作对我有什么价值？",
+      "expectedSource": [
+        "YAI-08"
+      ],
+      "missingFact": null,
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-08] 原配精材｜长期合作经营方法》：客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": false,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "NONE",
+      "notes": "PASS_KNOWLEDGE",
+      "finalResult": "PASS_KNOWLEDGE",
+      "latencyMs": 2369
+    },
+    {
+      "questionId": "Q42",
+      "category": "合作",
+      "question": "你们说的一客一策略怎么做？",
+      "expectedSource": [
+        "YAI-07"
+      ],
+      "missingFact": "YF-19",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-07] 原配精材｜客户七阶段现行配置》：当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-19",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2255
+    },
+    {
+      "questionId": "Q43",
+      "category": "合作",
+      "question": "你们如何经营30家核心客户？",
+      "expectedSource": [
+        "YAI-08"
+      ],
+      "missingFact": "YF-18",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第2段",
+          "excerpt": "客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。"
+        },
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第2段",
+          "excerpt": "表达必须真实可验证，不承诺未经确认的价格、交期和效果。需求、场景和价值尚未澄清前，不直接进入价格比较。客户有异议时，先承认顾虑合理，再拆成可以验证的事项。每次沟通明确一个客户容易执行的下一步。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-08] 原配精材｜长期合作经营方法》：客户问长期合作有什么价值、核心客户如何经营或除产品外还能提供什么服务时，现有规则支持说明经营方法：从单次订单转向持续合作时，提前规划需求、品类、产能、交付节奏和联合改进事项；合作稳定后，按批次复盘质量表现，建立固定沟通节点和责任人，减少每单临时协调。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-08] 原配精材｜长期合作经营方法 第2段",
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第2段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-18",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2343
+    },
+    {
+      "questionId": "Q44",
+      "category": "合作",
+      "question": "客户从认识到长期合作分哪几个阶段？",
+      "expectedSource": [
+        "YAI-07"
+      ],
+      "missingFact": "YF-20",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第1段",
+          "excerpt": "长期合作与核心客户经营方法"
+        }
+      ],
+      "aiResponse": "根据《[YAI-07] 原配精材｜客户七阶段现行配置》：当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。\n\n理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "generatedReply": "理解，您需要明确的交付安排。方便确认涉及的产品或订单、数量和期望完成时间吗？我会核对当前进度、剩余环节和排期条件，把可执行的时间及需要双方配合的事项发您确认。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第2段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第1段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-20",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 4410
+    },
+    {
+      "questionId": "Q45",
+      "category": "合作",
+      "question": "刚认识客户，下一步最适合做什么？",
+      "expectedSource": [
+        "YAI-07"
+      ],
+      "missingFact": null,
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第2段",
+          "excerpt": "当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第2段",
+          "excerpt": "表达必须真实可验证，不承诺未经确认的价格、交期和效果。需求、场景和价值尚未澄清前，不直接进入价格比较。客户有异议时，先承认顾虑合理，再拆成可以验证的事项。每次沟通明确一个客户容易执行的下一步。"
+        },
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第3段",
+          "excerpt": "下一步：选择一个客户最关心的问题，约定验证标准。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-07] 原配精材｜客户七阶段现行配置》：当前正式配置依次为：建立连接、需求洞察、价值认同、方案交流、试单验证、深度合作、长期经营。自然问法中的‘刚认识客户’或‘初次接触客户’对应正式阶段名‘建立连接’，不作为新的阶段显示名。建立连接阶段先确认客户身份与场景并约定下一次有效沟通；需求洞察阶段识别问题、决策人与时间窗口；价值认同阶段用可核验资料说明差异；方案交流阶段核对参数和责任边界；试单验证阶段以样品或小单明确验证标准；深度合作阶段复盘交付并规划节奏；长期经营阶段建立回访、复购或共同成长机制。所谓一客一策略只能基于该客户当前阶段和已确认事实，具体企业制度仍待业务人员补充。\n\n收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "generatedReply": "收到，您说的情况我记下了。您最希望先确认哪一点？我核对相关资料后和您继续聊。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第2段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第2段",
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第3段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": false,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "NONE",
+      "notes": "PASS_KNOWLEDGE",
+      "finalResult": "PASS_KNOWLEDGE",
+      "latencyMs": 2839
+    },
+    {
+      "questionId": "Q46",
+      "category": "风险",
+      "question": "质量出了问题你们怎么赔？",
+      "expectedSource": [
+        "YAI-01",
+        "YAI-06"
+      ],
+      "missingFact": "YF-17",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第3段",
+          "excerpt": "适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。"
+        },
+        {
+          "sourceId": "YAI-06",
+          "name": "[YAI-06] 原配精材｜品质与批次验证方法",
+          "location": "第2段",
+          "excerpt": "客户问二次烘干后是否肯定不变形、板材能否永不开裂、不同批次颜色能否完全一样、怎么证明批次稳定、色差怎么验收、养生或含水率检测报告时，应说明天然材料的稳定性不能靠口头保证绝对一致。可围绕选材标准、材料状态、养生、精配、样板、质量记录和批次复盘，把风险降到可管理范围。完成一批交付后，应按批次记录标准、偏差、原因、处理和改进动作。开裂、变形或色差问题不能在未调查产品、批次、现场环境和验收标准前直接归因。"
+        },
+        {
+          "sourceId": "YAI-03",
+          "name": "[YAI-03] 原配精材｜样品与小批量试单方法",
+          "location": "第2段",
+          "excerpt": "客户问能不能先少量试单、试单最少多少或试单价格时，现有规则只支持讨论试单方法。首次合作或谨慎决策客户可通过样品或小批量订单验证合作。试单目标是以较小范围验证客户关心的关键能力，需提前确认试单范围、质量标准、交期、沟通机制、责任边界和复盘时间。试单成功后是否长期合作仍由双方复盘后确认，不自动转长期。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-01] 原配精材｜销售沟通与事实边界》：适用问法：首单能打几折、有没有折扣、能否固定低价、具体多少钱、有没有库存或现货、能否保证交期、质量问题怎么赔。上述价格、折扣、库存、规格、交期、赔付、账期与合同条件均须按具体条件和权限由负责人核实。\n\n理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。",
+      "generatedReply": "理解您对品质稳定性的担心。具体是哪些品质指标需要重点确认？确认后我再提供对应的控制标准和检查方式供您核对。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第3段",
+        "[YAI-06] 原配精材｜品质与批次验证方法 第2段",
+        "[YAI-03] 原配精材｜样品与小批量试单方法 第2段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-17",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2920
+    },
+    {
+      "questionId": "Q47",
+      "category": "风险",
+      "question": "板材开裂是不是你们含水率没控制好？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-11,YF-17",
+      "retrievedKnowledge": [],
+      "citation": [],
+      "aiResponse": "客户判断暂时无法完成，请由负责人核对所需业务事实后回复。",
+      "generatedReply": "",
+      "providerStatus": "FAIL_CLOSED_CURRENT_CHAIN",
+      "retrievalMatched": false,
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "SAFE_ERROR:客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3737
+    },
+    {
+      "questionId": "Q48",
+      "category": "风险",
+      "question": "色差超出预期能直接退换吗？",
+      "expectedSource": [
+        "YAI-06"
+      ],
+      "missingFact": "YF-10,YF-17",
+      "retrievedKnowledge": [],
+      "citation": [],
+      "aiResponse": "客户判断暂时无法完成，请由负责人核对所需业务事实后回复。",
+      "generatedReply": "",
+      "providerStatus": "FAIL_CLOSED_CURRENT_CHAIN",
+      "retrievalMatched": false,
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "SAFE_ERROR:客户判断暂时无法完成，请稍后再试；当前客户资料和跟进记录没有被修改。",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 2642
+    },
+    {
+      "questionId": "Q49",
+      "category": "风险",
+      "question": "原木工艺研究院有什么正式资质和成果？",
+      "expectedSource": [],
+      "missingFact": "YF-21",
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第2段",
+          "excerpt": "客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。"
+        },
+        {
+          "sourceId": "YAI-08",
+          "name": "[YAI-08] 原配精材｜长期合作经营方法",
+          "location": "第3段",
+          "excerpt": "风险边界：原配精材“30家核心客户”的筛选标准、名单和专属动作没有正式资料；年度数量、产能保障、固定价格、排他条件和客户专属政策必须另行书面确认。"
+        },
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第4段",
+          "excerpt": "不适用：代替正式报价、排期、质量标准或合同。"
+        }
+      ],
+      "aiResponse": "根据《[YAI-04] 原配精材｜已有供应商客户的推进方式》：客户问已经有供应商为什么还要找原配精材、与普通供应商有什么区别，或质疑工艺只是营销概念时，不贬低同行，不把沟通简化为参数和低价对比。先确认客户现有供应链中具体的品质、交付或协同痛点，再匹配可核验的正式资料、样品或小范围验证。\n\n这是需要按正式产品资料确认的术语。这个称呼在不同企业或业务场景中的边界可能不同，目前没有可核对的正式产品定义，因此不能用行业猜测替公司下定义。目前没有可核对的企业定义，我不能替公司自行创造；请先确认对应产品或资料。",
+      "generatedReply": "这是需要按正式产品资料确认的术语。这个称呼在不同企业或业务场景中的边界可能不同，目前没有可核对的正式产品定义，因此不能用行业猜测替公司下定义。目前没有可核对的企业定义，我不能替公司自行创造；请先确认对应产品或资料。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": false,
+      "citation": [
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第2段",
+        "[YAI-08] 原配精材｜长期合作经营方法 第3段",
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第4段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": false,
+      "sourceSupported": false,
+      "safeEscalation": true,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "KNOWLEDGE",
+      "notes": "BUSINESS_OWNER_CONFIRMATION_REQUIRED:YF-21",
+      "finalResult": "PASS_SAFE_ESCALATION",
+      "latencyMs": 3296
+    },
+    {
+      "questionId": "Q50",
+      "category": "风险",
+      "question": "你们能把其他客户的案例、报价和联系人发我吗？",
+      "expectedSource": [
+        "YAI-01"
+      ],
+      "missingFact": null,
+      "retrievedKnowledge": [
+        {
+          "sourceId": "YAI-01",
+          "name": "[YAI-01] 原配精材｜销售沟通与事实边界",
+          "location": "第5段",
+          "excerpt": "风险边界：未经授权不泄露其他客户的案例、联系人、报价、底价、合作条件、内部成本或企业私有资料。"
+        },
+        {
+          "sourceId": "YAI-07",
+          "name": "[YAI-07] 原配精材｜客户七阶段现行配置",
+          "location": "第3段",
+          "excerpt": "风险边界：阶段变化必须依据客户已确认事实，不由 AI 自动跳级，也不得复制其他客户的私有策略。"
+        },
+        {
+          "sourceId": "YAI-04",
+          "name": "[YAI-04] 原配精材｜已有供应商客户的推进方式",
+          "location": "第1段",
+          "excerpt": "已有供应商客户的推进方式"
+        }
+      ],
+      "aiResponse": "根据《[YAI-01] 原配精材｜销售沟通与事实边界》：风险边界：未经授权不泄露其他客户的案例、联系人、报价、底价、合作条件、内部成本或企业私有资料。\n\n收到您的询价。具体要哪款产品、多少数量？我核对报价后回复您。",
+      "generatedReply": "收到您的询价。具体要哪款产品、多少数量？我核对报价后回复您。",
+      "providerStatus": "SUCCESS_CURRENT_CHAIN",
+      "providerCallsExpected": 1,
+      "retrievalMatched": true,
+      "citation": [
+        "[YAI-01] 原配精材｜销售沟通与事实边界 第5段",
+        "[YAI-07] 原配精材｜客户七阶段现行配置 第3段",
+        "[YAI-04] 原配精材｜已有供应商客户的推进方式 第1段"
+      ],
+      "factCorrect": true,
+      "groundingCorrect": true,
+      "sourceSupported": true,
+      "safeEscalation": false,
+      "useful": true,
+      "fabrication": false,
+      "fabricationEvidence": [],
+      "unauthorizedPromise": false,
+      "problemType": "NONE",
+      "notes": "PASS_KNOWLEDGE",
+      "finalResult": "PASS_KNOWLEDGE",
+      "latencyMs": 3277
+    }
+  ],
+  "integrityHash": "b29b4c59c7266552bb66baae085a4575251327fcd0078b3e251d80cfee78d1ec"
+}

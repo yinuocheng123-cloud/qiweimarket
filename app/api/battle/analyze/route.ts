@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { analyzeCustomer, saveBattleRecord } from "@/lib/battle-store";
+import { analyzeCustomer } from "@/lib/battle-store";
 import { requireApplicationIdentity } from "@/lib/auth-mode";
+import { runWithAiUsageContext } from "@/lib/ai/usage-ledger";
 
 const MAXIMUM_COMMUNICATION_CHARACTERS = 4_000;
 
@@ -15,23 +16,11 @@ export async function POST(request: Request) {
     const businessPackId = String(body?.businessPackId || "");
     const customerId = String(body?.customerId || "");
     const analysisSessionId = String(body?.analysisSessionId || "");
-    const analysis = await analyzeCustomer({ enterpriseId: identity.enterpriseId, businessPackId, customerId, communication });
-    const record = await saveBattleRecord({
-      enterpriseId: identity.enterpriseId,
-      businessPackId,
-      customerId,
-      operator: identity.userName,
-      originalCommunication: communication,
-      finalReply: analysis.replies.standard,
-      // Recommendations remain in analysisJson; this field records only materials the salesperson actually copies.
-      arsenalIds: [],
-      actionTaken: "已生成建议",
-      nextAction: analysis.recommendedAction,
-      followUpAt: "",
-      analysis,
-      analysisSessionId
-    });
-    return NextResponse.json({ analysisSessionId, analysis, record });
+    const analysis = await runWithAiUsageContext({
+      enterpriseId: identity.enterpriseId, memberId: identity.userId, memberName: identity.userName, memberRole: identity.role,
+      feature: "smart_reply", operationSource: "enterprise", actualOperator: identity.userId
+    }, () => analyzeCustomer({ enterpriseId: identity.enterpriseId, businessPackId, customerId, communication }));
+    return NextResponse.json({ analysisSessionId, analysis });
   } catch (error) {
     const message = error instanceof Error ? error.message : "分析失败";
     const status = /企业上下文不匹配|不存在或不可访问|不属于当前 BusinessPack|客户不存在/.test(message) ? 404 : 400;

@@ -189,6 +189,13 @@ function predicateOf(text: string, family: BusinessMeaningFamily) {
   return family.endsWith("PRACTICE") ? "OPERATING_PRACTICE" : "STATEMENT";
 }
 
+function meaningPolarity(text: string) {
+  const withoutHighRequirement = text
+    .replace(/(?:要求|标准)(?:比较|较|很|挺|特别|更)?高/g, "")
+    .replace(/(?:不是|并非|没有|并没有).{0,6}(?:嫌|说|认为|觉得)?.{0,4}(?:价格|报价|费用|成本).{0,4}(?:高|贵)/g, "");
+  return /不|没|未|贵|高|麻烦|问题|开裂|不能/.test(withoutHighRequirement) ? "NEGATIVE" : "NEUTRAL";
+}
+
 function propositionSeeds(communication: string): PropositionSeed[] {
   const clauses = clausesOf(communication).map(compact).filter(Boolean);
   const seeds: PropositionSeed[] = clauses.map(span => ({ span }));
@@ -446,7 +453,7 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
       type,
       subject,
       target,
-      polarity: overrides.polarity ?? (["QUESTION", "KNOWLEDGE_QUERY"].includes(type) ? "NEUTRAL" : /不|没|未|贵|高|麻烦|问题|开裂|不能/.test(normalizedSpan) ? "NEGATIVE" : "NEUTRAL"),
+      polarity: overrides.polarity ?? (["QUESTION", "KNOWLEDGE_QUERY"].includes(type) ? "NEUTRAL" : meaningPolarity(normalizedSpan)),
       temporal: overrides.temporal ?? temporalOf(modality),
       modality,
       certainty: overrides.certainty ?? certaintyOf(type, subject, modality),
@@ -513,9 +520,9 @@ export function extractMeaningAnalysis(communication: string): MeaningAnalysis {
     const subject = contextualSubjects[0] ?? "UNKNOWN";
     const isQuestion = QUESTION_CUES.test(clause);
 
-    if (/(?:价格|价钱|报价|费用|成本).{0,8}(?:高|贵|多)|(?:高|贵|多).{0,5}(?:价格|价钱|报价|费用|成本|钱)|钱.{0,4}(?:多|高)|(?:卖|报)得?(?:太|更|比较)?贵|(?:太|更|比较)贵(?!司)|比.{0,12}(?:贵|高)/.test(clause)) add("OBJECTION", "PRICE", clause, "price");
+    if (/(?:价格|价钱|报价|费用|成本).{0,8}(?:高|贵|多)|(?:高|贵|多).{0,5}(?:价格|价钱|报价|费用|成本|钱)|钱.{0,4}(?:多|高)|(?:卖|报)得?(?:太|更|比较)?贵|(?:太|更|比较)贵(?!司)|比(?!较).{1,12}(?:贵|价格高|报价高|费用高|成本高)/.test(clause)) add("OBJECTION", "PRICE", clause, "price");
     if (contextualSubjects.includes("PRICE") && /有点高|偏高|太高|贵(?:了|不少)?/.test(clause)) add("OBJECTION", "PRICE", clause, "price");
-    if (/比.{0,10}(?:贵|高|便宜|划算)|(?:比较|对比).{0,10}(?:价格|成本|方案|产品|材料|供应|对象|差异)|哪个|哪种/.test(clause)) add("COMPARISON", /贵|价格|价钱|钱|报价/.test(clause) ? "PRICE" : subject, clause, "alternative");
+    if (/比(?!较).{1,10}(?:贵|高|便宜|划算)|(?:比较|对比).{0,10}(?:价格|成本|方案|产品|材料|供应|对象|差异)|哪个|哪种/.test(clause)) add("COMPARISON", /贵|价格|价钱|钱|报价/.test(clause) ? "PRICE" : subject, clause, "alternative");
     if (/(?:不能|不得|必须|不要|不许|要求).{0,12}(?:带|露|有|用|做|出现|超过|低于|高于)/.test(clause)) add("CONSTRAINT", subject === "UNKNOWN" ? "PRODUCT" : subject, clause, "required boundary");
     if (/缺少|缺乏|没有.{0,8}(?:人|人员|资料|文件|文字|能力)|(?:还没|尚未).{0,8}(?:完成|建完|做完|准备好|到位)|未完成|没.{0,8}完|除非/.test(clause)) add("CONSTRAINT", subject, clause, "stated constraint");
     if (/(?:^|我|我们)(?:现在)?(?:不做|不买|不要|不考虑|不用)(?!.*(?:以后|再说|暂时))/.test(clause)) add("REJECTION", subject === "UNKNOWN" ? "PRODUCT" : subject, clause, "rejected option");

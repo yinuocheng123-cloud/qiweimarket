@@ -1,0 +1,13 @@
+{
+  "status": "PASS_REAL_LOCAL_BROWSER",
+  "target": "reset-dialog-qa@acceptance.invalid",
+  "normalLogin": "PASS",
+  "clickModalFocus": "PASS",
+  "manualInputSubmit": "PASS",
+  "visibleSuccess": "PASS",
+  "databasePasswordSaved": "PASS",
+  "oldSessionVersionInvalidated": "PASS",
+  "forcedFirstChangeFlag": "PASS",
+  "platformIdentityUnchanged": "PASS",
+  "productionTouched": false
+}

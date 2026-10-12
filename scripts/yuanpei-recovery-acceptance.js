@@ -10,7 +10,7 @@ async function main() {
   process.env.AUTH_MODE = "required";
   process.env.MARKETCLAW_SESSION_SECRET = crypto.randomBytes(48).toString("base64url");
   const oldPasswords = TARGETS.map(() => crypto.randomBytes(32).toString("base64url"));
-  const users = await Promise.all(TARGETS.map(async (target, i) => ({ ...target, authVersion: 0, passwordHash: await hashPassword(oldPasswords[i]), name: "QA", enterprise: { name: "QA enterprise" } })));
+  const users = await Promise.all(TARGETS.map(async (target, i) => ({ ...target, authVersion: 0, passwordHash: await hashPassword(oldPasswords[i]), name: "QA", enterprise: { name: "QA enterprise", enterpriseStatus: "active" } })));
   let cookie = "";
   let writes = 0;
   const tx = {

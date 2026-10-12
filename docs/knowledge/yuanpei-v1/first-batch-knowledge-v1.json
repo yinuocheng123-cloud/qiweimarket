@@ -1,0 +1,135 @@
+{
+  "enterprise": "原配精材",
+  "tenantScope": "YUANPEI_TENANT_ONLY",
+  "targetCount": 10,
+  "items": [
+    {
+      "id": "YPB-01",
+      "title": "原配精材｜企业介绍",
+      "category": "enterprise_rule",
+      "content": null,
+      "source": ["SRC-01_OWNER_DIRECTION_ONLY", "NO_FORMAL_BODY"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-01"
+    },
+    {
+      "id": "YPB-02",
+      "title": "原配精材｜产品目录",
+      "category": "product",
+      "content": null,
+      "source": ["SRC-01_OWNER_DIRECTION_ONLY", "NO_FORMAL_PRODUCT_CATALOG"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-02,YF-03,YF-04"
+    },
+    {
+      "id": "YPB-03",
+      "title": "原配精材｜樱桃木一品一标准",
+      "category": "product",
+      "content": null,
+      "source": ["SRC-01_NAME_ONLY", "NO_FORMAL_DEFINITION"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-05"
+    },
+    {
+      "id": "YPB-04",
+      "title": "原配精材｜二次烘干",
+      "category": "craft",
+      "content": null,
+      "source": ["SRC-01_NAME_ONLY", "NO_FORMAL_PROCESS_CARD"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-06"
+    },
+    {
+      "id": "YPB-05",
+      "title": "原配精材｜恒心无水压贴",
+      "category": "craft",
+      "content": null,
+      "source": ["SRC-01_NAME_ONLY", "NO_FORMAL_PROCESS_CARD"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-07"
+    },
+    {
+      "id": "YPB-06",
+      "title": "原配精材｜热压拼板",
+      "category": "craft",
+      "content": null,
+      "source": ["SRC-01_NAME_ONLY", "NO_FORMAL_PROCESS_CARD"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-08"
+    },
+    {
+      "id": "YPB-07",
+      "title": "原配精材｜碳化与养生",
+      "category": "craft",
+      "content": null,
+      "source": ["SRC-01_NAME_ONLY", "NO_FORMAL_PROCESS_CARD"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-09"
+    },
+    {
+      "id": "YPB-08",
+      "title": "原配精材｜分色分级",
+      "category": "craft",
+      "content": null,
+      "source": ["SRC-01_NAME_ONLY", "NO_FORMAL_ACCEPTANCE_STANDARD"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-10"
+    },
+    {
+      "id": "YPB-09",
+      "title": "原配精材｜含水率标准",
+      "category": "craft",
+      "content": null,
+      "source": ["SRC-01_CONDITIONAL_NUMBER_ONLY", "NO_FORMAL_SCOPE_OR_METHOD"],
+      "confidence": "UNCONFIRMED",
+      "status": "PENDING_CONFIRMATION",
+      "missingFact": "YF-11"
+    },
+    {
+      "id": "YPB-10",
+      "title": "原配精材｜品质验收与批次复盘方法",
+      "category": "craft",
+      "content": "品质验收与批次复盘方法\n客户询问色差、开裂、批次稳定或质量验收时，不能以口头保证绝对一致。应先确认样品或验证标准。完成一批交付后，按批次记录标准、偏差、原因、处理和改进动作，并确认下一批标准。\n适用边界：本知识只描述现行验证和复盘方法，不包含含水率数值、色差容差、产品等级、赔付规则或具体产品承诺。",
+      "source": [
+        "lib/business-pack/whole-wood-v1.ts#品质稳定性证据包",
+        "lib/business-pack/whole-wood-v1.ts#批次品质复盘模板",
+        "docs/version-history/2026-09-27-enterprise-operation-config-v11-whole-wood-businesspack-v1.md"
+      ],
+      "confidence": "HIGH_APPROVED_CONFIG",
+      "status": "ACTIVE",
+      "missingFact": null
+    }
+  ],
+  "conflicts": [],
+  "resolvedConflicts": [
+    {
+      "conflictId": "YPC-01",
+      "topic": "七阶段显示名",
+      "sourceA": "SRC-01 本轮负责人业务方向",
+      "valueA": "建立连接/需求洞察/价值认同/方案交流/试单验证/深度合作/长期经营",
+      "sourceB": "SRC-02 整木行业 BusinessPack 1.0",
+      "valueB": "认识客户/了解需求/认可价值/沟通方案/开始合作/持续合作/长期经营",
+      "businessDecisionRequired": false,
+      "status": "RESOLVED",
+      "canonicalValue": "建立连接/需求洞察/价值认同/方案交流/试单验证/深度合作/长期经营"
+    },
+    {
+      "conflictId": "YPC-02",
+      "topic": "历史五份知识的引用段落位置",
+      "sourceA": "docs/acceptance/marketclaw-yuanpei-knowledge-configuration-acceptance.md",
+      "valueA": "第1段",
+      "sourceB": "docs/version-history/2026-09-15-yuanpei-knowledge-configuration-acceptance-v1.md",
+      "valueB": "第1段",
+      "businessDecisionRequired": false,
+      "status": "CLOSED_NO_FACT_DIFFERENCE"
+    }
+  ]
+}

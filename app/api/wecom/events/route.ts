@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { verifyWecomCallbackPost, verifyWecomCallbackUrl } from "@/lib/wecom/callback-service-adapter";
 import { handleWecomInstruction, logWecomAuthorizationFailure, wecomInstructionType } from "@/lib/wecom/authorization-service";
+import { captureDataZoneNotification } from "@/lib/wecom/datazone-notification";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,8 @@ export async function POST(request: Request) {
   const result = await verifyWecomCallbackPost(request);
   if (!result.ok) return NextResponse.json({ status: result.status }, { status: result.httpStatus });
   try {
-    await handleWecomInstruction(result.message);
+    const captured = await captureDataZoneNotification(result.message);
+    if (!captured) await handleWecomInstruction(result.message);
   } catch (error) {
     logWecomAuthorizationFailure({ correlationId: randomUUID(), route: "events", operation: "handle_instruction", instructionType: wecomInstructionType(result.message), error });
     return NextResponse.json({ status: "WECOM_INSTRUCTION_FAILED" }, { status: 503 });

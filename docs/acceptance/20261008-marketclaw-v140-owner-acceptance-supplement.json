@@ -1,0 +1,54 @@
+{
+  "recordedAt": "2026-10-08T22:36:24+08:00",
+  "task": "BATCH_1_EXACT_V1.4_CANDIDATE_SNAPSHOT",
+  "version": "v1.4.0-candidate-freeze",
+  "baselineHead": "b39e1a0157b6938d62d0bfa95abcdec4d1c370a2",
+  "ownerAcceptanceSupplement": {
+    "OWNER_ACCEPTANCE": "PASS",
+    "ARK_REAL_TEST": "PASS_8_OF_8",
+    "THREE_LEVEL_REPLY": "PASS",
+    "STAGE_CONTEXT": "PASS"
+  },
+  "currentCandidateVerification": {
+    "arkQ1ToQ8": "PASS_8_OF_8_REAL_PROVIDER",
+    "arkProvider": "VOLCENGINE_ARK",
+    "arkModel": "doubao-seed-2-0-lite-260215",
+    "credentialValueEmitted": false,
+    "defaultReplyLevel": "STANDARD",
+    "threeLevelReply": "PASS_8_OF_8",
+    "urgentHighRequirement": "PASS_NOT_PRICE_OBJECTION",
+    "metadataLeakageCount": 0,
+    "smartReplyV131": "PASS",
+    "typescript": "PASS",
+    "webpackBuild": "PASS_33_STATIC_PAGES",
+    "testHarnessDrift": "PASS_4_OF_4",
+    "coreContractRegression": "PASS",
+    "secretScan": "PASS_ZERO"
+  },
+  "migrationRehearsal": {
+    "requiredUpgrade": "24_TO_26",
+    "status": "BLOCKED_TRUSTED_PRODUCTION_BACKUP_MISSING",
+    "emptyDatabaseSubstitutionUsed": false,
+    "productionWriteConnectionUsed": false
+  },
+  "environmentDependentRegressions": {
+    "databaseTenantAttack": "NOT_RUN_NO_ISOLATED_CANDIDATE_DATABASE",
+    "enterpriseAdminSalesBrowserLoop": "NOT_RUN_NO_ISOLATED_CANDIDATE_DATABASE_AND_LOGIN_ENV",
+    "acceptancePort3224Touched": false
+  },
+  "scope": {
+    "source": "HEAD_PLUS_ACCEPTED_YUANPEI_WORKTREE_CHANGES",
+    "acceptedOriginalPaths": 97,
+    "excludedUnrelatedPaths": 11,
+    "testHarnessPathsAddedOrAdjusted": 5,
+    "historicalRecordsModified": false,
+    "productionChanged": false,
+    "wecomRealConfigurationChanged": false,
+    "otherTenantChanged": false
+  },
+  "candidateFreezeStatus": "BLOCKED",
+  "blockers": [
+    "TRUSTED_PRODUCTION_BACKUP_FOR_MIGRATION_24_TO_26_NOT_AVAILABLE",
+    "DATABASE_AND_BROWSER_REGRESSIONS_REQUIRE_AN_ISOLATED_CANDIDATE_DATABASE"
+  ]
+}

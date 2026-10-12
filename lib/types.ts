@@ -398,6 +398,7 @@ export type SalesSignalAnalysis = {
 export type Customer = {
   id: string;
   businessPackId: string;
+  source?: string;
   name: string;
   contact: string;
   enterprise: string;
@@ -410,6 +411,10 @@ export type Customer = {
   opportunity: string;
   nextAction: string;
   nextFollowUpAt: string;
+  lastFollowUpAt: string;
+  currentStageId: string;
+  stageLabel: string;
+  tags: Array<{ id: string; name: string; enabled: boolean }>;
 };
 
 export type ArsenalItem = {
@@ -422,6 +427,11 @@ export type ArsenalItem = {
   recommendedScript: string;
   url: string;
   stage: CustomerStage;
+  applicableStage?: string;
+  audience?: string;
+  useScenario?: string;
+  nextAction?: string;
+  knowledgeReference?: string;
 };
 
 export type BusinessPackSummary = { id: string; name: string; enabled: boolean };
