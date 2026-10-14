@@ -130,7 +130,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        run: npm run test:rc8-shared-host -- --scope-version v1.4.17
+        run: npm run test:rc8-shared-host -- --scope-version v1.4.18
       - name: Verify Prisma singleton, pool budget, and request fanout regression
         run: npm run test:prisma-connection-exhaustion
       - name: Verify scope guard regressions

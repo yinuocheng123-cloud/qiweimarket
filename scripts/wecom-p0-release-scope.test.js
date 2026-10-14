@@ -185,6 +185,18 @@ test('v1.4.16 accepts only frozen manual reply fix and required release declarat
  assert.throws(()=>verifyCommittedCandidate(runner('components/wecom-sales-workspace.tsx'),p.version),/fixed application changed/);
 });
 
+test('v1.4.18 binds the frozen authorization candidate and exact release declarations', () => {
+ const p=profileForVersion('v1.4.18');
+ assert.equal(p.baseline,'d32201696066a2ffba7e26a86079f0f76ce8344c');
+ assert.equal(p.application,'573fee70351d84777389b9817694174e4a5b2179');
+ assert.equal(p.files.length,17); assert.ok(p.files.includes('.gitleaksignore')); assertScope(p.files,p.version,p.baseline);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['prisma/schema.prisma','components/smart-reply-panel.tsx','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/wecom/authorization-service.ts'),p.version),/fixed application changed/);
+});
+
 test('v1.4.17 only accepts the frozen knowledge runtime scope', () => {
  const p=profileForVersion('v1.4.17'); assert.equal(p.application,'4d56b251de0cb3bf28304591ee1a8cd2e091340e'); assert.equal(p.baseline,'0dc88fdfaf9acccd97ccefa47418a51d2fbc5fa7'); assertScope(p.files,p.version,p.baseline);
  assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);

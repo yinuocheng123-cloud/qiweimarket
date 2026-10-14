@@ -1,1 +1,8 @@
 818fea7c5ed6cde7be7f78ecbec3cb38c224cf8a:deployment/shared-host/tools/nginx-upstream-transform.js:generic-api-key:15
+# Reviewed historical SDK binary checksum, not an authentication credential.
+c963b6094aab9c557d61d9b04a320086bdb86240:integrations/wecom-datazone/artifacts/marketclaw-datazone-program-v1.4.10-review.tar.manifest.json:generic-api-key:14
+# Reviewed historical Git commit identities; both resolve to commit objects.
+0e674d07abfb42e5cd98d3fee951ddaef55a4b7f:scripts/wecom-p0-release-scope.js:generic-api-key:120
+0e674d07abfb42e5cd98d3fee951ddaef55a4b7f:scripts/wecom-p0-release-scope.js:generic-api-key:121
+# Synthetic example.invalid user; production forbidden and loopback DB required.
+8889a5e13099aa12285c24059c77854feb62f41d:scripts/weapon-scenario-browser.js:generic-api-key:18

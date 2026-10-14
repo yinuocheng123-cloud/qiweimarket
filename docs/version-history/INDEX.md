@@ -136,4 +136,4 @@
 
 - [2026-10-14 Test reauthorization candidate](2026-10-14-test-reauthorization-candidate.md): explicit test session, signed existing-installation binding; isolated validation only, not published.
 
-- [2026-10-14 Test authorization contract fix](2026-10-14-test-authorization-contract-fix.md): separate website/market flows, protect selected credentials; local build and 28 isolated tests pass; not published.
+- [2026-10-14 Test authorization contract fix](2026-10-14-test-authorization-contract-fix.md): frozen authorization candidate; four reviewed historical scan fingerprints only; mandatory gates and one artifact preparation pending, no production deployment.

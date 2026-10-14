@@ -236,6 +236,25 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.18') return { version, baseline: 'd32201696066a2ffba7e26a86079f0f76ce8344c', application: '573fee70351d84777389b9817694174e4a5b2179', files: [
+    '.gitleaksignore',
+    '.github/workflows/v1-ci.yml',
+    '.github/workflows/v1-release-gate.yml',
+    'app/api/admin/wecom/connect/route.ts',
+    'app/api/wecom/install/callback/route.ts',
+    'app/api/wecom/install/route.ts',
+    'docs/version-history/2026-10-14-test-authorization-contract-fix.md',
+    'docs/version-history/2026-10-14-test-reauthorization-candidate.md',
+    'docs/version-history/INDEX.md',
+    'lib/wecom/authorization-service.ts',
+    'lib/wecom/browser-state.ts',
+    'lib/wecom/provider-client.ts',
+    'lib/wecom/tenant-binding-intent.ts',
+    'scripts/wecom-p0-release-scope.js',
+    'scripts/wecom-p0-release-scope.test.js',
+    'scripts/wecom-test-reauthorization.test.js',
+    'scripts/wecom-third-party-acceptance.js'
+  ].sort() };
   if (version === 'v1.4.17') return { version, baseline: '0dc88fdfaf9acccd97ccefa47418a51d2fbc5fa7', application: '4d56b251de0cb3bf28304591ee1a8cd2e091340e', files: [
   ".github/workflows/v1-ci.yml",
   ".github/workflows/v1-release-gate.yml",
