@@ -2,6 +2,8 @@
 
 Date: 2026-10-22; author: Codex under explicit user authorization for continuous scoped local → GitHub → server release. Status: DEPLOYED_AND_ONLINE_ACCEPTANCE_PASS. Final closeout below supersedes the chronological preparation/pending statements. Real WeCom/review replay remains unverified.
 
+Latest capacity status — 2026-10-23: PR #85 A+B cleanup is COMPLETE WITH SKIPS: 10 images and 2 ZIPs deleted, 3 images retained, observed net recovery 12.055 GiB. The older proposal tables are historical, not pending deletion lists. Subsequent read-only attribution found 12.766 GiB available / 89% used at 19:40:23 Asia/Shanghai. The final section contains the remaining attribution, conditional candidates and a quantified expansion recommendation; no further deletion, migration, expansion or deployment has been authorized or executed.
+
 ## UNIQUE_GOAL / CHANGE_SCOPE
 Release the existing customer-owner, assignment/handover history, complete paginated formal history and followup continuity candidate. Baseline: remote main 96c2e64efe03e2f17b76beeb463fc4c346def64e (v1.4.22). Frozen application: eb76a46ecdb224edfdbb49aa96f82ba176b2f49c. Existing exact-scope gate selects 42 paths: 35 customer application/evidence paths plus two existing workflows, three existing scope/dependency contract files, one existing isolated component harness and this release record. No unrelated identity-closeout documents or October 16 evidence included. No authentication, WeCom configuration, callback, DataZone, model/retrieval, dependencies, proxy or other application modifications.
 
@@ -100,7 +102,9 @@ UNIQUE_GOAL=release scoped customer handover enhancement; DEVIATION_VALUE=0 func
 
 统计采用指定目录串行 ionice -c3 / nice -n 19 du、有限深度文件 stat 和 docker system df -v / inspect；没有全盘并发扫描。不是完整根盘归因审计，未归属差额不擅自算作可释放空间。所有生产数据/卷、必要备份和其他项目资产不列为删除项。线上仍 healthy，commit 686d8a460a718087cdd92ffa78bf152c1742cb81，运行镜像与 v1.4.23 一致。
 
-### 建议 A：旧镜像退役、保留对应离线包（待逐项批准）
+### 历史建议 A：旧镜像退役、保留对应离线包（已执行，以下保留原始提案）
+
+本表是 PR #85 批准前快照，不再代表待执行清单。2026-10-23 实际删除 10 个镜像，v1.4.16 / v1.4.6 / v1.4.5 跳过并继续保留；完整 ID、验证和实际结果见下方 Approved A+B cleanup。后续授权范围不含这三个保留镜像。
 
 以下均为 MarketClaw，docker system df 显示容器引用数 0；同时满足 N-2 或更早、当前及回退不使用、存在对应本机 tar。不是单凭“没有运行”判断可删。重新取得方式是保留表内离线包；本轮没有重新加载这些旧 tar 或逐包重新算哈希，执行删除前需核对包的原 checksum/版本身份，失败则保留该镜像。远端 GHCR 历史可用性未逐项验证。仅经 Docker 按精确 ID 退役，不直接动 containerd 文件。
 
@@ -122,7 +126,7 @@ UNIQUE_GOAL=release scoped customer handover enhancement; DEVIATION_VALUE=0 func
 
 独占量合计约 13.799 GiB。Docker 显示值有舍入，内容/快照共享与垃圾回收可能影响实际 df 增量，不能保证这是即时释放量；不叠加共享层大小。
 
-### 建议 B：两个重复压缩包（可与 A 合并，仍待批准）
+### 历史建议 B：两个重复压缩包（均已删除，tar 保留）
 
 | 路径 | 项目 | 分配大小 GiB | 引用/恢复性 | 理由/条件 |
 |---|---|---:|---|---|
@@ -348,3 +352,139 @@ A+B 理论约 15.283 GiB，清理后可用约 16.411 GiB，距 35 GiB 仍缺约 
 本地 capacity-readonly.txt、capacity-detail-readonly.txt、capacity-final-readonly.txt、github-artifacts.jsonl 保存原始只读输出；与本轮 release-build.json、deployment.log、production-acceptance.json、image-build.log 对照。无密码、令牌或私钥写入本记录。GitHub 同步仅这份最终记录和索引，经普通文档 PR；不移动 v1.4.23 标签（tag object b1342e20fe93822364951f4e5cc62561325e41b8，peeled commit 686d8a460a718087cdd92ffa78bf152c1742cb81），不触发正式发布镜像构建。PR 按现有必需检查处理，不能为归档修改容量阈值或绕过失败门禁。
 
 UNIQUE_GOAL=发布证据归档与容量只读核查; DEVIATION_VALUE=本轮0，追认上轮容量漏检执行偏差; DEVIATION_STATUS=本轮无扩展、历史违规已披露; GOAL_PROGRESS=清单与根因完成，GitHub归档按PR状态; PROGRESS_DELTA=精确容量/引用/附件清单与15.283GiB条件建议; 已完成=只读核查及发布记录纠正; BLOCKER=容量仍不达标、删除未授权; NEXT_SINGLE_ACTION=用户确认具体清理范围。SERVER_CHANGED=false; WECOM_BACKEND_CHANGED=false; ASSETS_DELETED=0; REDEPLOYED=false。
+
+## Approved A+B cleanup — 2026-10-23
+
+UNIQUE_GOAL: execute only the 13 image IDs and two offline.zip files in PR #85, after per-item validation. Explicit owner authorization received for A+B; failed/unclear items must be skipped. No expansion, deployment, code fix, global prune, database or Actions artifact deletion.
+
+Executed serially at idle I/O/low CPU priority through strict SSH host verification. For each removed image, verified the full installed ID and version/revision, zero references across ALL containers, no protected configuration reference, the retained archive SHA256 against original release-build metadata, OCI manifest/config digest and version/revision, and existence/size of layer entries. No images were loaded or rebuilt. Used docker image rm --no-prune with the full ID, without force. ZIP members (tar and tar.sha256) were streamed and hashed against each retained file; both matched before deleting the exact ZIP path. All original tar/checksum files remain.
+
+Initial protection preflight stopped before deletion because historical deployment .env files still referenced retirement candidates. These references are not the currently selected active release image; their ongoing need was not assumed away. Only those items were skipped. A preliminary Docker display template also failed on containers with no Health key; the subsequent complete JSON inspection included all containers correctly. No deletion occurred during either preliminary failure.
+
+| Type | Version/path | Full ID where applicable | Result |
+|---|---|---|---|
+| image | v1.4.21 | sha256:78dab78dfe6d424bd473d6f7d32afcff37c0efa151f99e7aa440138dde9f98d0 | DELETED; recovery tar retained |
+| image | v1.4.20 | sha256:09c79985293ad8934c94e8ce2db6a296c72453f21214d84e794eb495beafcd7e | DELETED; recovery tar retained |
+| image | v1.4.19 | sha256:2a8d94b3f929d2481d5cec636592a34469dd84bed985c9133ab879cb22322c55 | DELETED; recovery tar retained |
+| image | v1.4.18 | sha256:5488e6a17c48edc2c4e35589eb39287c01d0db74fd49f7e517fd2d92e5bf0ccb | DELETED; recovery tar retained |
+| image | v1.4.17 | sha256:c5e0ee89e90edb42bff479911de00a9833bc574cccf570050dacd87b77df42b1 | DELETED; recovery tar retained |
+| image | v1.4.16 | sha256:7e00ed80f859a2e93385ec8737d8dc28e8dc1be5c4fb1cbb7e3913e556790071 | SKIPPED; verifier KeyError: config; retained |
+| image | v1.4.15 | sha256:01c7f8b59767f5c338f0a0d5a6ca944f898864dd89a0fc973c5103602693dbe3 | DELETED; recovery tar retained |
+| image | v1.4.13 | sha256:829581614ebedd02c42d8dc180d5301daae61dc822867bc365d382adc1904d93 | DELETED; recovery tar retained |
+| image | v1.4.12 | sha256:5271f2ce369d65450f50f5841674817d51719f7452ad80be014ec641eb34c2d2 | DELETED; recovery tar retained |
+| image | v1.4.9 | sha256:07d8c309f882efa4b6702572ce43b923a25b7e79852e3ad2cdf6f7059ef396ce | DELETED; recovery tar retained |
+| image | v1.4.8 | sha256:854df49650453c88273e4cd40ee9816ec9cf8b84599796d13a6cb09d78fb4d06 | DELETED; recovery tar retained |
+| image | v1.4.6 | sha256:54f7397cc87f55f8db6c9ec9c4a8a3dd168e3424380fccec20acd7e69665ea0e | SKIPPED; protected deployment env reference: ['/opt/marketclaw/release-artifacts/v146-58db28a/deployment/.active.env', '/opt/marketclaw/release-artifacts/v146-58db28a/deployment/.candidate.env'] |
+| image | v1.4.5 | sha256:adc2e9ca12b536c5c149e35ec4b5731021ac2c674622ca35852732e95bb85348 | SKIPPED; protected deployment env reference: ['/opt/marketclaw/release-artifacts/v145-7dd942a/deployment/.deploy.env', '/opt/marketclaw/release-artifacts/v145-7dd942a/deployment/.runtime.env', '/opt/marketclaw/release-artifacts/v146-58db28a/deployment/.runtime.env'] |
+| zip | /opt/marketclaw/release-artifacts/1.4.11-6250168a/offline.zip | — | DELETED; recovery tar retained |
+| zip | /opt/marketclaw/release-artifacts/1.4.12-be402140/offline.zip | — | DELETED; recovery tar retained |
+Skip explanation: v1.4.16 retained because its archive manifest did not expose the expected config descriptor to this verifier (KeyError: config); no claim of archive corruption and no forced/fallback deletion. v1.4.6 retained because v146 deployment .active.env/.candidate.env reference it. v1.4.5 retained because v145 .deploy.env/.runtime.env and v146 .runtime.env reference it. No configuration was altered to permit removal.
+
+Result: 10 images and 2 ZIPs deleted; 3 images skipped. df available before 760180 KiB (0.725 GiB), after 13400840 KiB (12.780 GiB); net increase 12640660 KiB (12.055 GiB). Used percentage 100% → 89%. Net df difference includes ordinary concurrent filesystem activity; it is the observed free-space gain, not an exact per-image sum. Capacity gate still FAIL: short of 35 GiB free by 22.220 GiB and use exceeds 70%. No further assets touched.
+
+Current MarketClaw v1.4.23 container/image identity unchanged and healthy; public /api/health HTTP 200. All 15 container IDs/images/status/health states unchanged, including other project containers and historical running slots; the stopped candidate's pre-existing unhealthy status also remained unchanged. Running systemd service-name set unchanged; this is service-state verification, not each unrelated site's full business regression. No service restart/reload was performed. Protected configuration file hashes unchanged. Final independent check confirms removed image IDs absent, skipped/N/N-1 images present, current/rollback offline tar and .active.env present, both necessary predeploy database backups/manifests present. Production data and volumes were not modified by this task.
+
+Evidence: local-only docs/acceptance/2026-10-23-marketclaw-approved-cleanup.json contains sanitized before/after states, per-archive hashes/identity and per-item results. Raw execution and final preservation check are retained under workspace release-artifacts/v1423-686d8a46/cleanup-execution.jsonl and cleanup-final-preservation.json. The cleanup execution round made no new GitHub commit/PR; this result is now included in the subsequent two-file capacity attribution archive. Existing unrelated uncommitted work remains intact.
+
+UNIQUE_GOAL=approved A+B retirement; DEVIATION_VALUE=0; DEVIATION_STATUS=NONE; GOAL_PROGRESS=completed with authorized skips; PROGRESS_DELTA=12.055GiB net recovered; 已完成=10 images+2 ZIP removed, 3 images preserved, service checks passed; BLOCKER=capacity standard still unmet; NEXT_SINGLE_ACTION=owner decides separately on remaining capacity gap. SERVER_CHANGED=true; GITHUB_CHANGED=false; WECOM_BACKEND_CHANGED=false; REDEPLOYED=false; ACTIONS_ARTIFACTS_DELETED=0.
+
+## 剩余占用归因与具体方案收口 — 2026-10-23
+
+### 范围、方法和当前快照
+
+作者 Codex；用户授权服务器只读核查及本记录/索引的 GitHub 文档归档。P0：解释根盘主要占用，以真实清理后数据同时测算可用空间 ≥35 GiB、df 使用率 ≤70%。不增加功能，不执行进一步删除、迁移、付费扩容、部署、容器或配置调整，不删除 Actions 附件。方案交付后停止，后续执行需对应范围授权，不要求重复 CRM 体验验收。
+
+复用上文三个原始版本、PR #85 和已完成清理证据；复核现有部署规范、common.sh 与正式入口的容量漏接结论。StrictHostKeyChecking=yes / BatchMode=yes 只读连接，实际主机 ecs-197424。统计串行执行 ionice -c3、nice -n19、du -xk；先根目录一层，再只细分尚未归属的大目录。只读取容量、路径、进程/容器引用和必要配置路径匹配，不读取客户业务内容或输出凭据。以下容量统一 GiB=2^30 bytes，原始 df/du 使用 KiB=2^10 bytes。
+
+历史快照全部保留，不能把不同时间的数字当作同一时刻：
+
+| 快照 | Total KiB | Used KiB | Available KiB / GiB | df 使用率 | 解释 |
+|---|---:|---:|---:|---:|---|
+| 2026-10-22 20:21:41 +08:00 | 123727160 | 117390108 | 1182944 / 1.128 | 100% | 原始发布后核查 |
+| 2026-10-23 A+B 删除前 | 123727160 | 以原执行日志为准 | 760180 / 0.725 | 100% | 原清理证据；不推算未记录字段 |
+| 2026-10-23 A+B 删除后 | 123727160 | 以原执行日志为准 | 13400840 / 12.780 | 89% | 实际删除10镜像+2ZIP、跳过3镜像；净增12.055GiB |
+| 2026-10-23 19:37:25 +08:00 | 123727160 | 105188744 | 13384308 / 12.764271 | 89% | 本次归因开始，目录统计对齐基准 |
+| 2026-10-23 19:40:23 +08:00 | 123727160 | 105186668 | 13386384 / 12.766251 | 89% | 本次归因结束，方案计算基准 |
+
+根盘 /dev/vda1、ext4，df 总量 117.995415 GiB；实际云盘 /dev/vda 为 128849018880 bytes（120 GiB），分区 128847953408 bytes，几乎占满整盘，没有足以解决问题的未分区空间。inode 使用率15%，不是 inode 耗尽。最后快照距35GiB尚缺 **22.233749GiB**；A+B刚完成时的22.220GiB是历史值，不能用作当前采购量。
+
+### 根盘归因：互不重叠的一级统计
+
+| 一级位置 | 实际分配 KiB | GiB | 主要归属和内容 |
+|---|---:|---:|---|
+| /www | 27937488 | 26.643265 | 其他站点与共享服务；网站、站点备份、服务程序和网站日志，未列入 MarketClaw 可清理范围 |
+| /home | 19121824 | 18.235992 | 主要是其他业务：oss-migrate/yunzhengmu-backup 7337864KiB、bois 3273992、web1 3248120、bopoform 2992416、web1-release-backups 1141304；MarketClaw 候选/收件目录仅778936KiB |
+| /var | 18017612 | 17.182934 | 共享容器存储、系统日志、系统包及数据库；见细分说明 |
+| /opt | 13885964 | 13.242687 | MarketClaw 离线包、历史运行槽、部署配置、专属数据库；另有 maxia-preprod 1516748KiB 和 BOIS 209360KiB；不得整目录删除 |
+| /data | 8333416 | 7.947365 | /data/web/zhengmu 为8333412KiB，属于其他站点数据 |
+| /usr | 5439548 | 5.187557 | 共享操作系统、运行时和软件，不作为本项目清理项 |
+| /root | 3921800 | 3.740120 | 混合运维资产；.npm 1148704KiB、.cache 745464KiB，另有正木/表单/其他站点源备份和传输包，归属混合 |
+| /srv | 1874556 | 1.787716 | 其他项目 digital-store 的应用及数据等；引用由 Docker 挂载确认 |
+| /backup | 1644020 | 1.567860 | 旧 MarketClaw/maxia 的站点备份为主；保留源文件、custom、.local、数据库及配置，只把可重建依赖/构建目录列为条件候选 |
+| /tmp | 300720 | 0.286789 | 主要 /tmp/yun-delete-check 263748KiB 属其他站点核查资料，不因临时路径直接删除 |
+| 根目录文件及其余一级目录 | 4711816 | 4.493538 | 活跃 swapfile-marketclaw 约4GiB；/boot 264952KiB、CloudrResetPwdAgent 229728KiB、/etc 22700KiB及少量目录/运维记录 |
+| **根目录合计** | **105188764** | **100.315823** | 每个父目录只计一次；子目录说明不再加总 |
+
+重要细分与保护结论：
+
+- /var/lib/containerd 实际分配13675568KiB（13.042GiB），其中 snapshotter 8440952KiB、content 5229688KiB；属于共享容器引擎，含 MarketClaw、回退/历史槽、其他站点和基础镜像。Docker 逻辑镜像大小与共享层不能逐镜像相加替代物理统计，reclaimable 也不等于已授权删除。docker system df：17镜像、15容器；**Build Cache=0B**。不直接删除存储目录、不做 prune。
+- /var/log 2425592KiB，其中 /var/log/journal 2179232KiB（2.078GiB）；属于整机共享日志，保留期/审计要求未经各业务确认，预期释放量不计。/root/.npm、.cache/puppeteer 650744KiB 等也不能全部归给 MarketClaw。
+- /home/oss-migrate/yunzhengmu-backup、/data/web/zhengmu 等仅按路径、现有服务/部署归属统计，未读取业务内容、未验证远端恢复性，不能当作可删重复备份。其他站点的精细清理应由对应负责人另行授权，不纳入本方案收益。
+- /opt/maxia-preprod/current 实际指向 releases/v0130-rc2-v10-bc3b307f9e2e，**marketclaw-preprod.service 当前 active**；不是整体闲置目录。另一 releases/v0140-rc3-137b924 的历史恢复用途未确认，也保留。/swapfile-marketclaw 正被 swapon 使用（观测约153MiB已用），不关闭或删除。
+- 当前 v1.4.23、v1.4.22 回退、v1.4.16 / v1.4.6 / v1.4.5 三个跳过镜像、全部保留 tar、历史运行槽、部署配置、生产数据、必要备份保持原状。未重复执行原删除脚本。
+
+### df 与 du 的对齐及未解释部分
+
+1. 起始 df Used=105188744KiB，串行 du -x 根目录=105188764KiB，仅差20KiB。末尾 df Used 比起始少2076KiB（约2MiB），属于不同时间快照，不能硬凑为精确同刻等式。没有观测到多GiB级的 df/du 隐藏占用。
+2. du 同文件系统、不跟随其他挂载；/proc、/sys、tmpfs、容器 overlay 合并视图、snap squashfs 不重复扫描。containerd 底层文件和 snap 的本机 backing 文件在根盘上正常计入一次；du 默认对硬链接只计一次，不把子目录再叠加父目录。
+3. 对根盘进程打开的已删除文件，按 device+inode 去重统计已分配块：合计只有 **4096 bytes**，由 npm start 持有一条其他站点旧日志；5个 mysqld 已删除临时文件均为0块。没有为此重启进程。扫描范围是 /proc/*/fd，不声称覆盖所有无FD映射文件；现有 df/du 对齐也未显示重大遗漏，不将任何未确认差额列为可释放量。
+4. ext4 Block count=31457019，Block size=4096，Overhead clusters=525229；物理文件系统约119.999004GiB，扣除2.003590GiB元数据开销，恰为 statvfs/df Total=117.995415GiB。不能把这些元数据当作垃圾文件。
+5. df Total−Used−Available=4.915340GiB。tune2fs 配置 reserved blocks=1284431（4.899715GiB），另 **0.015625GiB（16MiB）的保留记账差额未解释**；不计入释放空间，不修改预留比例。tune2fs 的 Free blocks 为磁盘超级块值，与在线 statvfs 不一致，不能替代 df 的当前可用量。
+
+### 具体条件候选：本轮全部只读，尚无删除授权
+
+下表只列实际值得讨论的 MarketClaw/旧 maxia 同源资产。占用是 du 实际分配量；“预计释放上限”不是已经验证可安全释放量。引用检查范围为所有容器的挂载、/proc 中 cwd/exe/fd、/etc/systemd/system 与 /etc/nginx 的路径匹配；传输暂存还核对现有 release-runner。以下未发现这些范围内的运行/配置引用，但没有据此跳过历史恢复用途确认。未来执行必须再核对当时状态及重建/归档证据，任何失败项保留。
+
+| 精确路径 | 项目 | 实际占用 KiB / GiB | 运行及配置引用 | 保留或恢复依据、业务影响 | 预计释放上限 GiB | 所需授权 |
+|---|---|---:|---|---|---:|---|
+| /home/deploy/marketclaw-candidates/007e1ce13cabe242dc986993f3e6104e0c973bd8-manual-loop-exact-v2/node_modules | 历史 MarketClaw 候选 | 644036 / 0.614201 | 上述范围未见引用；父目录非符号链接 | 需核实原源码/锁文件/包来源可重建；当前未重装验证。删后旧候选不能直接启动，保留源文件与证据 | 0.614201 | 单独批准此目录，重建依据确认后执行 |
+| /home/deploy/marketclaw-candidates/007e1ce13cabe242dc986993f3e6104e0c973bd8-manual-loop-exact-v2/.next | 历史 MarketClaw 候选 | 108080 / 0.103073 | 同上 | 非当前正式镜像；需确认不是唯一历史构建证据，重建未验证 | 0.103073 | 单独批准此目录 |
+| /backup/market.zhengmu.cn-old-20260630/projects/marketclaw.discarded.20260626-221913/node_modules | 旧 MarketClaw 站点备份 | 634852 / 0.605442 | 上述范围未见引用 | 先确认备份恢复是否依赖此安装树；不能把备份无运行引用等同可删。custom/.local/源码/配置全保留 | 0.605442 | 备份负责人确认恢复依据并单独批准 |
+| /backup/market.zhengmu.cn-old-20260630/projects/marketclaw.discarded.20260626-221913/.next | 旧 MarketClaw 站点备份 | 79456 / 0.075775 | 同上 | 需确认历史构建可恢复、无唯一证据；当前未重建 | 0.075775 | 同上 |
+| /backup/maxia-market-before-v078-20260630-160528/node_modules | 旧 maxia/MarketClaw 备份 | 644072 / 0.614235 | 上述范围未见引用；与 active maxia-preprod 路径不同 | 保留备份源文件/配置；锁定依赖可重新取得尚未验证，影响旧备份直接运行能力 | 0.614235 | 备份负责人确认恢复依据并单独批准 |
+| /backup/maxia-market-before-v078-20260630-160528/.next | 旧 maxia/MarketClaw 备份 | 64488 / 0.061501 | 同上 | 历史构建是否唯一未确认；未经确认继续保留 | 0.061501 | 同上 |
+| /opt/marketclaw/release-artifacts/1.4.21-82598a04/oci | MarketClaw v1.4.21 传输展开目录 | 327168 / 0.312012 | 未见运行/配置/release-runner引用；非符号链接 | 同目录原 tar 在 A+B 时已校验身份并保留；若另批删除，还须逐 blob 对照展开目录与保留 tar，当前未做该逐项对应验证 | 0.312012 | 单独批准此展开目录；tar/checksum不动 |
+| /var/lib/marketclaw/v100-oci-import-20260910-063700 | MarketClaw 历史 OCI 导入暂存 | 251644 / 0.239986 | 未见运行/配置/release-runner引用；非符号链接 | 名称/位置确认用途线索，但是否唯一恢复来源未确认；需找到并校验可替代包，否则保留 | 0.239986 | 单独批准并完成恢复对应核对 |
+| **条件候选合计** | 不含受保护资产 | **2753796 / 2.626225** | 不重复计父目录 | **确认可立即安全释放量=0；以上为全部条件满足时的保守讨论上限，不作为保证收益** | **≤2.626225** | **本轮未获删除授权** |
+
+即使上表全部满足条件并获批，按末尾快照预计 Available=15.392475GiB、实际使用率86.388%（df显示87%），距35GiB仍缺 **19.607525GiB**。因此不能把这批小额清理当作容量问题的解决方案。其他站点、共享日志/缓存、保留 tar 和三镜像均不用于填补缺口。
+
+### 优先推荐：单独批准根盘扩容，以双门槛和可核验容量为采购依据
+
+**推荐保留现有资产，申请一次经过容量测算的根盘扩容；本轮仅提出方案，不购买、不改磁盘或文件系统。** 这样不依赖删除仍需恢复性确认的历史资产，也不把其他站点的备份列作 MarketClaw 的收益。扩容属于共享主机基础设施变更，必须取得对应负责人、费用和实施窗口授权；不能将本轮只读授权解释为可执行。
+
+计算基准使用19:40:23快照：U=100.313824GiB（已用），A=12.766251GiB（可用），E=U+A=113.080074GiB（扣除预留后用于 df 使用率的容量）。df 使用率是 ceil[100×U/(U+A)]，不能简单用 U/df Total。
+
+- 只清理、文件系统不变时，需释放 max(35−A, U−0.70×E)=**22.233749GiB**；剩余已定位的条件候选远不足。
+- 只把可用空间补至35GiB，使用率仍约 **74.13%**，不满足70%。在已用数据不变时，扩容应使 E_new ≥ max(U+35, U/0.70)=**143.305462GiB**；届时可用至少 **42.991639GiB**，净增可用容量至少 **30.225388GiB**。
+- 按本机当前 E/物理文件系统容量比例作规划估算，硬门槛所需文件系统物理容量约 **152.074GiB**。这不是云厂商可直接购买的规格，也未包含数据增长裕量；元数据和预留块在扩容后的实际数值须复核，不能以理论边界作为保证值。
+- **建议审批目标：扩容后实测 E≥158GiB。** 这是为额外10GiB数据增长留空间的规划假设，不是增长预测。按当前比例估算物理文件系统需约 **167.668GiB（约180.032GB十进制）**，另留分区对齐余量；由现有云盘可选规格、GB/GiB口径和文件系统开销选择满足实测目标的最小档位，不预先指定160GB或其他档位，也不按22.220GiB差额购买。
+
+| E=158GiB 的验收测算 | 已用 GiB | 可用 GiB | 实际使用率 / df向上取整 | 双门槛 |
+|---|---:|---:|---:|---|
+| 数据保持当前快照 | 100.313824 | 57.686176 | 63.490% / 64% | 同时满足 |
+| 额外增长10GiB的规划场景 | 110.313824 | 47.686176 | 69.819% / 70% | 同时满足 |
+
+实施前必要条件：核实当前云盘是否支持原位扩容、可选容量/计费单位/费用和分区 ext4 增长路径；保留并核验当前/回退镜像和必要数据库恢复证据，按共享主机要求准备可恢复快照/备份及维护窗口；明确磁盘通常不能原位缩小，扩容不是可直接逆向撤销的操作。若无法在不影响其他业务的前提下执行，应停止并另定方案。实施后以实时 df 两项指标和各站点健康状态验收，不能只看控制台磁盘大小。本轮未访问云控制台购买或创建资源。
+
+异地归档仅作后备选项：需要已授权的隔离存储、足够容量、访问控制/保留期、传输完整性校验、可实际恢复的下载验证，以及另行批准移除哪些本机副本。当前/回退和必要备份必须继续可用；本轮明确保留所有 tar，不把它们计为可释放量。若拒绝扩容，仅上述已量化候选全部处理后仍须再找到 **至少19.608GiB** 的额外、独占且已验证可迁移资产；现有证据不能证明满足这一条件，不以其他站点资产补数。
+
+### 发布前遗留事项、证据与停止点
+
+正式发布入口 release-formal-slot.sh 未调用 common.sh 的容量门禁，APPROVED_CAPACITY_EXCEPTION=NONE_FOUND 的历史结论不变。**下次发布前必须修复真实入口漏接并验证该入口会在不达标时停止，同时实际满足35GiB/70%双门槛。** 本轮不改脚本、不降低阈值、不以新文档追认旧例外。
+
+四份原始只读输出在本地 workspace release-artifacts/v1423-686d8a46/：capacity-attribution-root-20261023.txt、capacity-attribution-details-20261023.txt、capacity-attribution-candidates-20261023.txt、capacity-attribution-final-20261023.txt。本记录已内嵌容量、路径、引用边界、原始KiB值及推导，使 GitHub 归档不依赖本地文件可访问。此次仅同步本记录与 INDEX.md，普通文档 PR 沿用既有 CI/Release Gate；不修改正式镜像、v1.4.23标签、已发布提交。常规 PR 的检查不等于重新发布或构建新的正式发布镜像。
+
+只读复核：当前 MarketClaw healthy，public /api/health HTTP200，运行镜像 sha256:a641f9abdc2007434c8ccf4aa68c3c50009f6330882bb1d68b72c7a952297777，revision 686d8a460a718087cdd92ffa78bf152c1742cb81。其他站点容器挂载和 BOIS、web1、表单、历史 preprod 服务仍可识别且服务 active；本轮未启停任何服务，不冒称完成其他站点业务回归。真实企微和腾讯送审仍未验证，未更改其配置或发消息。
+
+UNIQUE_GOAL=剩余占用归因与具体方案收口; DEVIATION_VALUE=0; DEVIATION_STATUS=NONE; GOAL_PROGRESS=只读归因及可审阅方案完成; PROGRESS_DELTA=A+B实绩归档、df/du对齐、条件候选和双门槛扩容测算; 已完成=容量与引用核查、方案及索引更新; BLOCKER=现有容量不达标，进一步处置/费用授权未给出，非本轮归因阻塞; NEXT_SINGLE_ACTION=用户审阅并决定是否授权所列扩容目标及费用核验。SERVER_CHANGED=false; ASSETS_DELETED_THIS_ROUND=0; ACTIONS_ARTIFACTS_DELETED=0; WECOM_BACKEND_CHANGED=false; REDEPLOYED=false; OWNER_CAPACITY_DECISION=PENDING。
