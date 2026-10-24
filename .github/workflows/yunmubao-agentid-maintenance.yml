@@ -1,0 +1,48 @@
+name: Yunmubao AgentID one-time maintenance
+on:
+  pull_request:
+    branches: [codex/v1424-wecom-entry-capacity]
+    paths:
+      - scripts/repair-yunmubao-agentid.cjs
+      - scripts/repair-yunmubao-agentid.test.cjs
+      - .github/workflows/yunmubao-agentid-maintenance.yml
+      - docs/version-history/2026-10-24-yunmubao-agentid-maintenance.md
+      - docs/version-history/INDEX.md
+permissions:
+  contents: read
+jobs:
+  exact-metadata-maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.10-alpine3.22
+        env:
+          POSTGRES_DB: wecom_agentid_maintenance_test
+          POSTGRES_USER: maintenance_test
+          POSTGRES_PASSWORD: synthetic_ci_only
+        ports: [127.0.0.1:5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U maintenance_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://maintenance_test:synthetic_ci_only@127.0.0.1:5432/wecom_agentid_maintenance_test
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.18.0
+          cache: npm
+      - name: No application or deployment changes
+        run: |
+          git diff --exit-code 119f5cfa2ac74ebd6e60a72607092479965c8d93 HEAD -- app components lib prisma package.json package-lock.json Dockerfile deployment scripts/release-production.ps1 .github/workflows/v1-ci.yml .github/workflows/v1-release-gate.yml .github/workflows/release-image.yml
+      - run: npm ci
+      - run: node node_modules/prisma/build/index.js generate
+      - run: node node_modules/prisma/build/index.js migrate deploy
+      - run: node --check scripts/repair-yunmubao-agentid.cjs
+      - run: node --test scripts/repair-yunmubao-agentid.test.cjs
+      - run: node scripts/security-residue-scan.js
+      - run: npm audit --omit=dev --audit-level=high
