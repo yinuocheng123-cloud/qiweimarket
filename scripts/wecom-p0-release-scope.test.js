@@ -259,6 +259,23 @@ test('v1.4.22 is an isolated production-based WeCom identity patch with no AI or
  assert.throws(()=>verifyCommittedCandidate(runner('lib/customer-handover.ts'),p.version),/fixed application changed/);
  });
 
+test('v1.4.25 binds only the approved Ark migration and empty-evidence reply correction', () => {
+ const p=profileForVersion('v1.4.25');
+ assert.equal(p.baseline,'4b565e406cb4e51a708705961edb87fe515c8124');
+ assert.equal(p.application,'5882331c86dbefa0dbe8dc1b535d53b607d97fe4');
+ assert.equal(p.files.length,28); assertScope(p.files,p.version,p.baseline);
+ verifyCommittedCandidate((_cmd,args)=>{
+   if(args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD')return '';
+   if(args.includes('--')) {for(const file of ['scripts/start.js','scripts/prepare-release-model.cjs','scripts/release-production.ps1','deployment/shared-host/scripts/release-formal-slot.sh']) assert.ok(args.includes(file));return '';}
+   return p.files.join('\n');
+ },p.version);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ for(const extra of ['lib/auth/session.ts','lib/auth-mode.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma','package.json','lib/wecom/datazone-client.ts','.env.production']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/ai/fast-sales-runtime.ts'),p.version),/fixed application changed/);
+});
+
 test('v1.4.24 permits only the reviewed entry/security/capacity repair and preserves runtime identity', () => {
  const p=profileForVersion('v1.4.24');
  assert.equal(p.baseline,'35a7ab2882f7e35c57474b47bde467e2c6563c3f');

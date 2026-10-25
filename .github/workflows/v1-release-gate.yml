@@ -32,7 +32,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: v1.4.24
+      GATE_RELEASE_TAG: v1.4.25
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -60,6 +60,7 @@ jobs:
       - run: npm run lint
       - run: npm run test:scope-guard
       - run: npm run test:build-info
+      - run: node --test scripts/ark-model-version.test.js
       - run: node --test scripts/wecom-p0-release-scope.test.js
       - run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
       - run: node --test scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-entry-recovery.test.js scripts/wecom-test-reauthorization.test.js
@@ -108,6 +109,8 @@ jobs:
           storage=marketclaw-rc8-release-gate-storage
           candidate_port=3210
           env_file="$GITHUB_WORKSPACE/.rc8-compose-gate.env"
+          source_env="$env_file"
+          model_root="/opt/marketclaw/ci-model-$GITHUB_RUN_ID"
           cookies="$RUNNER_TEMP/rc8-compose.cookies"
           password=synthetic-rc8-compose-password
           password_hash=$(node -e 'const c=require("node:crypto");const p=process.argv[1];const s=Buffer.from("rc8-compose-gate-salt-0001");const i=210000;const h=c.pbkdf2Sync(p,s,i,32,"sha256");console.log(`pbkdf2-sha256$${i}$${s.toString("base64url")}$${h.toString("base64url")}`)' "$password")
@@ -129,7 +132,7 @@ jobs:
           MARKETCLAW_LOGIN_PASSWORD_HASH=$password_hash
           MARKETCLAW_SESSION_SECRET=synthetic-rc8-session-secret-32-characters
           MARKETCLAW_LLM_PROVIDER=volcengine-ark
-          MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260215
+          MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260428
           MARKETCLAW_LLM_BASE_URL=https://ark.cn-beijing.volces.com/api/v3
           ARK_API_KEY=synthetic-release-gate-only
           MARKETCLAW_REASONING_ARCHITECTURE=v3
@@ -141,12 +144,33 @@ jobs:
             docker network disconnect "$network" "$POSTGRES_CONTAINER_ID" || true
             docker network rm "$network" || true
             docker volume rm "$storage" || true
-            rm -f -- "$env_file" "$cookies" "$RUNNER_TEMP/rc8-login.json"
+            rm -f -- "$source_env" "$cookies" "$RUNNER_TEMP/rc8-login.json"
+            if [ -d "$model_root" ]; then
+              rm -f -- "$model_root/old.env" "$model_root/old.runtime.env" "$model_root/candidate.env" "$model_root/candidate.runtime.env" "$model_root/active.env" "$model_root/active.runtime.env"
+              sudo rmdir -- "$model_root"
+            fi
           }
           trap cleanup EXIT
           docker network create "$network"
           docker volume create "$storage"
           docker network connect --alias postgres "$network" "$POSTGRES_CONTAINER_ID"
+          # Rehearse the formal runtime-file transition with synthetic credentials.
+          sudo install -d -o "$(id -u)" -g "$(id -g)" -m 700 "$model_root"
+          sed 's/doubao-seed-2-0-lite-260428/doubao-seed-2-0-lite-260215/' "$source_env" > "$model_root/old.runtime.env"
+          sed "s|^MARKETCLAW_ENV_FILE=.*|MARKETCLAW_ENV_FILE=$model_root/old.runtime.env|" "$source_env" > "$model_root/old.env"
+          image_id=$(docker image inspect "marketclaw-v1:${{ github.sha }}" --format '{{.Id}}')
+          model=$(docker run --rm --network none --read-only "$image_id" node scripts/start.js --print-runtime-contract | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).model')
+          test "$model" = doubao-seed-2-0-lite-260428
+          before=$(sha256sum "$model_root/old.runtime.env" "$model_root/old.env")
+          docker compose --env-file "$model_root/old.env" -f deployment/shared-host/compose.yml config --no-interpolate --no-env-resolution --no-path-resolution --format json | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const f=JSON.parse(s).services.app.env_file;console.log(JSON.stringify({syntheticRuntimeSources:f?.map(x=>typeof x==="string"?x:x.path)}))})'
+          for slot in candidate active; do
+            docker compose --env-file "$model_root/old.env" -f deployment/shared-host/compose.yml config --no-interpolate --no-env-resolution --no-path-resolution --format json | node scripts/prepare-release-model.cjs prepare "$model_root/old.env" "$model_root/$slot.env" "$model_root/$slot.runtime.env" "$image_id" "$GATE_RELEASE_TAG" "$model"
+            docker compose --env-file "$model_root/$slot.env" -f deployment/shared-host/compose.yml config --format json | node scripts/prepare-release-model.cjs verify "$image_id" "$model"
+            docker compose --env-file "$model_root/$slot.env" -f deployment/shared-host/compose.yml run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime
+          done
+          test "$before" = "$(sha256sum "$model_root/old.runtime.env" "$model_root/old.env")"
+          if docker compose --env-file "$model_root/old.env" -f deployment/shared-host/compose.yml run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime; then exit 1; fi
+          env_file="$model_root/candidate.env"
           docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml config --quiet
           docker compose --env-file "$env_file" --file deployment/shared-host/compose.yml up -d --no-build app caddy
           for attempt in $(seq 1 40); do

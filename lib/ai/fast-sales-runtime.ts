@@ -382,9 +382,16 @@ export async function runFastSalesRuntime(input: {
     && /付款|预付|先付|定金|付一部分/.test(input.prepared.primaryQuestion)
     && /[?？]|吗|能否|可否|行不行/.test(input.prepared.primaryQuestion);
   const outlineEvidence = hasMethodOutline(input.prepared);
-  const systemContract = outlineEvidence ? [...FAST_SALES_SYSTEM_CONTRACT,
-    "当前知识包含方法体系的标题提纲。按原名称解释层级与条目，不擅自称为专属、独创或固定执行步骤。编号和分组不证明生产先后顺序，不把条目改称几道工序、标准化操作步骤或核心生产流程；除非另有实际执行流程的明确依据。价值问题先说明现有知识支持的价值，不把提供订单当作解释方法的前提。询问具体执行时，明确区分已有方法框架与缺少的执行资料：提纲不能证明具体温度、时长、压力、操作顺序或SOP；只说明资料确实提供的内容，缺失部分需正式工艺资料确认，不承诺能整理出尚无依据的细节。"
+  const companyOfferingWithoutEvidence = input.prepared.approvedFacts.length === 0
+    && input.prepared.materials.length === 0
+    && !input.prepared.customerHistory
+    && /主要(?:做|经营|销售|生产)(?:什么|哪些|哪类)|(?:你们|贵司|公司).{0,8}(?:做什么|有什么|有哪些|提供什么|提供哪些)(?:产品|业务|服务)?|主营(?:产品|业务|服务).{0,6}(?:什么|哪些|介绍)/.test(input.prepared.primaryQuestion);
+  const evidenceContract = companyOfferingWithoutEvidence ? [...FAST_SALES_SYSTEM_CONTRACT,
+    "客户正在询问本企业的主营产品或服务，但现有企业资料为空。每档回复都应明确说明目前产品或业务信息不足、需要核实，不能编造产品类别或借用其他企业信息。不能声称正在核对、已经整理或已经发送资料；这些动作并未发生。不承诺提供尚无依据的产品说明，必要时只询问客户关注的产品方向或用途。"
   ] : FAST_SALES_SYSTEM_CONTRACT;
+  const systemContract = outlineEvidence ? [...evidenceContract,
+    "当前知识包含方法体系的标题提纲。按原名称解释层级与条目，不擅自称为专属、独创或固定执行步骤。编号和分组不证明生产先后顺序，不把条目改称几道工序、标准化操作步骤或核心生产流程；除非另有实际执行流程的明确依据。价值问题先说明现有知识支持的价值，不把提供订单当作解释方法的前提。询问具体执行时，明确区分已有方法框架与缺少的执行资料：提纲不能证明具体温度、时长、压力、操作顺序或SOP；只说明资料确实提供的内容，缺失部分需正式工艺资料确认，不承诺能整理出尚无依据的细节。"
+  ] : evidenceContract;
   try {
     const result = await provider.invokeStructured<FastSalesProviderOutput>({
       operation: "FAST_SALES_RESPONSE",
@@ -400,7 +407,7 @@ export async function runFastSalesRuntime(input: {
         primary_question: input.prepared.primaryQuestion,
         delivery_meaning_unconfirmed: input.prepared.unconfirmedDelivery,
         extracted_facts: input.prepared.facts,
-        safe_reply_drafts: taxPaymentQuestion || input.prepared.customerHistory || input.prepared.approvedFacts.length > 0 ? undefined : input.prepared.replyDrafts,
+        safe_reply_drafts: companyOfferingWithoutEvidence || taxPaymentQuestion || input.prepared.customerHistory || input.prepared.approvedFacts.length > 0 ? undefined : input.prepared.replyDrafts,
         approved_customer_judgment: {
           intent: "",
           main_issue: "",

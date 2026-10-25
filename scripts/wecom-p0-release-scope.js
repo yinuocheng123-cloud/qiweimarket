@@ -236,6 +236,21 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.25') return { version, baseline: '4b565e406cb4e51a708705961edb87fe515c8124', application: '5882331c86dbefa0dbe8dc1b535d53b607d97fe4', files: [
+    '.env.example', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'deployment/shared-host/.env.example', 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
+    'deployment/shared-host/scripts/release-formal-slot.sh',
+    'docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md',
+    'docs/acceptance/2026-10-24-ark-model-eos.jpg', 'docs/acceptance/2026-10-24-yunmubao-model-migration.json',
+    'docs/version-history/2026-10-24-yunmubao-smart-reply-incident.md', 'docs/version-history/INDEX.md',
+    'lib/ai/fast-sales-runtime.ts', 'lib/ai/pricing.ts', 'lib/ai/reasoning-v3-runtime.ts',
+    'scripts/ai-operations-acceptance.js', 'scripts/ark-model-version.test.js',
+    'scripts/fast-sales-live-acceptance.js', 'scripts/preflight.js', 'scripts/reasoning-v3-contract-acceptance.js',
+    'scripts/reply-knowledge-absence.test.js', 'scripts/start.js', 'scripts/yunmubao-model-migration-acceptance.cjs',
+    'scripts/security-patch-contract.test.js',
+    'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'scripts/release-production.test.js',
+    'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js'
+  ].sort() };
   if (version === 'v1.4.24') return { version, baseline: '35a7ab2882f7e35c57474b47bde467e2c6563c3f', application: '54a5c0230c85caf9db2b56eb2a6e1af9b7fbeb23', files: [
     '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
     'app/api/sales/context/route.ts', 'app/api/wecom/js-sdk-signature/route.ts',
@@ -559,7 +574,8 @@ function verifyCommittedCandidate(run, version) {
   assertScope(names, version, baseline);
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
-    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json']).trim(), '',
+    'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
+    ...(version === 'v1.4.25' ? ['scripts/start.js', 'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }

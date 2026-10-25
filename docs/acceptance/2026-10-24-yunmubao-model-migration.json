@@ -1,0 +1,146 @@
+{
+  "observedAt": "2026-10-24T06:19:09.890Z",
+  "model": "doubao-seed-2-0-lite-260428",
+  "question": "请问你们主要做什么产品？",
+  "boundary": "Real original analyzeCustomer/provider and fact guards; current target-enterprise empty knowledge confirmed readonly; local linked-customer fixture, no HTTP login/phone or production writes; original credential only in memory.",
+  "results": [
+    {
+      "context": "unassigned-null",
+      "status": "PASS",
+      "replies": {
+        "short": "目前我们的主营产品相关信息不足，需要核实。",
+        "standard": "目前我们的主营产品相关信息不足，需要进一步核实，暂时无法为您提供准确的主营产品说明。",
+        "detailed": "目前我们的主营产品相关信息不足，需要进一步核实，暂时无法为您提供准确的主营产品说明。您也可以告知一下您关注的产品方向或者用途，我们后续核实后可以更有针对性地为您反馈相关内容。"
+      },
+      "grounding": {
+        "enterpriseId": "cmvjbl7240006pj0r9vmlhkrd",
+        "businessPackId": "bp-wecom-494541ed-c082-4143-b131-4ca377e26030",
+        "customerId": "",
+        "domain": "generic_sales",
+        "customerSource": "unassigned",
+        "template": "generic-sales-v1",
+        "fallback": "same-domain-generic-sales",
+        "replyPhraseIds": [],
+        "arsenalIds": []
+      },
+      "provider": {
+        "provider": "volcengine-ark",
+        "model": "doubao-seed-2-0-lite-260428",
+        "status": "success",
+        "usage": {
+          "latencyMs": 5570,
+          "inputTokens": 2238,
+          "outputTokens": 196,
+          "totalTokens": 2434
+        }
+      }
+    },
+    {
+      "context": "linked-local-isolated-fixture",
+      "status": "PASS",
+      "replies": {
+        "short": "目前我们的主营产品相关信息不足，需要核实。",
+        "standard": "目前我们的主营产品相关信息还不够充分，需要进一步核实确认，后续会为您同步相关内容。",
+        "detailed": "目前我们的主营产品相关信息暂不充足，需要先完成核实工作，暂时无法为您提供准确的主营产品说明。如果您有具体关注的产品方向或者用途，也可以先告知我们，方便我们后续更有针对性地为您反馈核实后的内容。"
+      },
+      "grounding": {
+        "enterpriseId": "cmvjbl7240006pj0r9vmlhkrd",
+        "businessPackId": "bp-wecom-494541ed-c082-4143-b131-4ca377e26030",
+        "customerId": "local-yunmubao-model-isolated",
+        "domain": "generic_sales",
+        "customerSource": "database",
+        "template": "generic-sales-v1",
+        "fallback": "same-domain-generic-sales",
+        "replyPhraseIds": [],
+        "arsenalIds": []
+      },
+      "provider": {
+        "provider": "volcengine-ark",
+        "model": "doubao-seed-2-0-lite-260428",
+        "status": "success",
+        "usage": {
+          "latencyMs": 5015,
+          "inputTokens": 2238,
+          "outputTokens": 201,
+          "totalTokens": 2439
+        }
+      }
+    }
+  ],
+  "providerCallCount": 2,
+  "secretEmitted": false,
+  "previousRuns": [
+    {
+      "observedAt": "2026-10-24T06:18:05.630Z",
+      "model": "doubao-seed-2-0-lite-260428",
+      "question": "请问你们主要做什么产品？",
+      "boundary": "Real original analyzeCustomer/provider and fact guards; current target-enterprise empty knowledge confirmed readonly; local linked-customer fixture, no HTTP login/phone or production writes; original credential only in memory.",
+      "results": [
+        {
+          "context": "unassigned-null",
+          "status": "PASS",
+          "replies": {
+            "short": "我这边正在核对产品相关资料，您可以告知下主要关注哪类产品或用途，核对完成后我会给您发送对应的产品介绍。",
+            "standard": "我这边帮您核对对应的产品相关资料，您可以说明下产品主要用于什么项目，最关心哪项要求，我核对完成后会给您发送相关的产品说明。",
+            "detailed": "我这边先结合您的实际使用场景为您匹配合适的产品，您可以告知下您准备开展什么项目，对产品的规格、使用效果或者配套服务有哪些具体要求，我会按照这些要求核对正式的产品介绍和相关说明，之后把对应的适用范围内容发给您确认。"
+          },
+          "grounding": {
+            "enterpriseId": "cmvjbl7240006pj0r9vmlhkrd",
+            "businessPackId": "bp-wecom-494541ed-c082-4143-b131-4ca377e26030",
+            "customerId": "",
+            "domain": "generic_sales",
+            "customerSource": "unassigned",
+            "template": "generic-sales-v1",
+            "fallback": "same-domain-generic-sales",
+            "replyPhraseIds": [],
+            "arsenalIds": []
+          },
+          "provider": {
+            "provider": "volcengine-ark",
+            "model": "doubao-seed-2-0-lite-260428",
+            "status": "success",
+            "usage": {
+              "latencyMs": 8025,
+              "inputTokens": 2284,
+              "outputTokens": 321,
+              "totalTokens": 2605
+            }
+          }
+        },
+        {
+          "context": "linked-local-isolated-fixture",
+          "status": "PASS",
+          "replies": {
+            "short": "我这边正在核对产品相关资料，您可以告知下主要关注哪类产品或用途，我核对后给您发送对应的介绍。",
+            "standard": "我帮您核对对应的产品相关资料，您可以说下您的使用场景或者核心关注的产品方向，我整理好相关的产品说明后发给您。",
+            "detailed": "我这边目前正在核对正式的产品相关资料，您可以告知下您的具体使用场景、项目需求，或是对产品的相关具体要求，我会按您的需求整理出对应的产品介绍和适用范围，之后发给您确认。"
+          },
+          "grounding": {
+            "enterpriseId": "cmvjbl7240006pj0r9vmlhkrd",
+            "businessPackId": "bp-wecom-494541ed-c082-4143-b131-4ca377e26030",
+            "customerId": "local-yunmubao-model-isolated",
+            "domain": "generic_sales",
+            "customerSource": "database",
+            "template": "generic-sales-v1",
+            "fallback": "same-domain-generic-sales",
+            "replyPhraseIds": [],
+            "arsenalIds": []
+          },
+          "provider": {
+            "provider": "volcengine-ark",
+            "model": "doubao-seed-2-0-lite-260428",
+            "status": "success",
+            "usage": {
+              "latencyMs": 7127,
+              "inputTokens": 2284,
+              "outputTokens": 260,
+              "totalTokens": 2544
+            }
+          }
+        }
+      ],
+      "providerCallCount": 2,
+      "secretEmitted": false
+    }
+  ]
+}

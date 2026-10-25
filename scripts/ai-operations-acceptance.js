@@ -5,6 +5,12 @@ const { loadTypescriptModule } = require("./typescript-module-loader");
 
 const root = path.join(__dirname, "..");
 const pricing = loadTypescriptModule(path.join(root, "lib/ai/pricing.ts"));
+for (const [tokens, input, output] of [[1000, "0.600000", "3.600000"], [40000, "0.900000", "5.400000"], [129000, "1.800000", "10.800000"]]) {
+  const migrated = pricing.calculateAiCost("volcengine-ark", "doubao-seed-2-0-lite-260428", tokens, 500);
+  assert.equal(migrated.inputUnitPricePer1M, input);
+  assert.equal(migrated.outputUnitPricePer1M, output);
+  assert.equal(migrated.pricingEffectiveFrom.toISOString(), "2026-10-24T00:00:00.000Z");
+}
 
 const lowest = pricing.calculateAiCost("volcengine-ark", "doubao-seed-2-0-lite-260215", 1_000, 500);
 assert.equal(lowest.inputUnitPricePer1M, "0.600000");

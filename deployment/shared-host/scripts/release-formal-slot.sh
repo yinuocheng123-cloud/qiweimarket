@@ -12,10 +12,11 @@ capacity_gate
 [ "$#" -eq 6 ] || { printf '%s\n' 'usage: release-formal-slot.sh VERSION COMMIT METADATA ARCHIVE SHA256_FILE SMOKE_SCRIPT' >&2; exit 2; }
 version=$1; commit=$2; metadata=$3; archive=$4; checksum=$5; smoke=$6
 profile=${MARKETCLAW_FORMAL_SLOT_PROFILE:-/opt/marketclaw/release-runner/production.env}
+model_helper=$(dirname -- "$0")/prepare-release-model.cjs
 
 printf '%s' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { printf '%s\n' 'invalid release version' >&2; exit 1; }
 printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || { printf '%s\n' 'invalid release commit' >&2; exit 1; }
-for path in "$profile" "$metadata" "$archive" "$checksum" "$smoke"; do
+for path in "$profile" "$metadata" "$archive" "$checksum" "$smoke" "$model_helper"; do
   case "$path" in /opt/marketclaw/*) ;; *) printf 'path outside MarketClaw root: %s\n' "$path" >&2; exit 1 ;; esac
   [ -f "$path" ] || { printf 'missing release input: %s\n' "$path" >&2; exit 1; }
 done
@@ -131,19 +132,41 @@ assert.ok(loaded === descriptor.digest || loaded === manifest.config.digest, 'lo
 console.log('officialArchiveLoadedIdentity=PASS');
 ARCHIVE_IDENTITY
 
+# Read the contract from the verified new image, without starting the app or
+# contacting any service. Runtime env snapshots are private, release-specific.
+model=$(docker run --rm --network none --read-only "$image_id" node scripts/start.js --print-runtime-contract | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{const m=JSON.parse(s).model;if(!/^[a-z0-9][a-z0-9.-]+$/.test(m))process.exit(1);process.stdout.write(m)})')
+previous_model=$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(process.env.MARKETCLAW_LLM_MODEL || "")')
+prepare_slot_config() {
+  docker compose --env-file "$1" -f "$2/compose.yml" -f "$2/compose.network.yml" config --no-interpolate --no-env-resolution --no-path-resolution --format json |
+    node "$model_helper" prepare "$1" "$3" "$4" "$5" "$6" "$7"
+}
+verify_slot_config() {
+  docker compose --env-file "$1" -f "$2/compose.yml" -f "$2/compose.network.yml" config --format json |
+    node "$model_helper" verify "$3" "$4"
+}
+verify_slot_config "$MC_ACTIVE_ENV" "$MC_ACTIVE_ROOT" "$current_image" "$previous_model"
+prepare_slot_config "$MC_ACTIVE_ENV" "$MC_ACTIVE_ROOT" "$backup/rollback.env" "$backup/rollback.runtime.env" "$current_image" "$current_version" "$previous_model"
+verify_slot_config "$backup/rollback.env" "$MC_ACTIVE_ROOT" "$current_image" "$previous_model"
+prepare_slot_config "$MC_CANDIDATE_ENV" "$MC_CANDIDATE_ROOT" "$release/.candidate.env" "$release/.candidate.runtime.env" "$image_id" "$version" "$model"
+prepare_slot_config "$MC_ACTIVE_ENV" "$MC_ACTIVE_ROOT" "$release/.active.env" "$release/.active.runtime.env" "$image_id" "$version" "$model"
+verify_slot_config "$release/.candidate.env" "$MC_CANDIDATE_ROOT" "$image_id" "$model"
+verify_slot_config "$release/.active.env" "$MC_ACTIVE_ROOT" "$image_id" "$model"
+# Execute the image's unchanged safety predicates with the actual Compose env,
+# before production migration or either slot startup. No Next server is spawned.
+docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime
+docker compose --env-file "$release/.active.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app scripts/start.js --check-runtime
+
 docker run --rm --network "$restore_network" -e DATABASE_URL=postgresql://postgres:marketclaw-restore-only@${restore_name}:5432/restore_check "$image_id" node node_modules/prisma/build/index.js migrate deploy
 old_index=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM pg_indexes WHERE tablename='WecomSmartReplyResult' AND indexname='WecomSmartReplyResult_enterpriseId_customerId_messageId_key'")
 new_index=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM pg_indexes WHERE tablename='WecomSmartReplyResult' AND indexname='WecomSmartReplyResult_scope_message_key'")
 [ "$old_index" = 1 ] && [ "$new_index" = 1 ]
 cleanup_restore
 trap - EXIT HUP INT TERM
-sed -e "s|^MARKETCLAW_IMAGE=.*|MARKETCLAW_IMAGE=$image_id|" -e "s|^MARKETCLAW_RELEASE_ID=.*|MARKETCLAW_RELEASE_ID=$version|" "$MC_CANDIDATE_ENV" > "$release/.candidate.env"
-sed -e "s|^MARKETCLAW_IMAGE=.*|MARKETCLAW_IMAGE=$image_id|" -e "s|^MARKETCLAW_RELEASE_ID=.*|MARKETCLAW_RELEASE_ID=$version|" "$MC_ACTIVE_ENV" > "$release/.active.env"
 
 capacity_gate
 docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" run --rm --no-deps --entrypoint node app node_modules/prisma/build/index.js migrate deploy
 printf '%s\n' 'databaseRestoreVerified=true' >> "$backup/manifest.txt"
-(cd "$backup" && sha256sum database.dump database-restore-list.txt storage.tar.gz deployment.tar.gz manifest.txt > SHA256SUMS && sha256sum -c SHA256SUMS && tar -tzf storage.tar.gz >/dev/null)
+(cd "$backup" && sha256sum database.dump database-restore-list.txt storage.tar.gz deployment.tar.gz rollback.env rollback.runtime.env manifest.txt > SHA256SUMS && sha256sum -c SHA256SUMS && tar -tzf storage.tar.gz >/dev/null)
 
 stop_candidate() { docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compose.yml" -f "$MC_CANDIDATE_ROOT/compose.network.yml" stop app caddy >/dev/null 2>&1 || true; }
 trap stop_candidate EXIT HUP INT TERM
@@ -152,15 +175,18 @@ docker compose --env-file "$release/.candidate.env" -f "$MC_CANDIDATE_ROOT/compo
 node "$smoke" "http://127.0.0.1:$MC_CANDIDATE_PORT" "$version" "$commit"
 
 rollback() {
-  docker compose --env-file "$MC_ACTIVE_ENV" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy
+  docker compose --env-file "$backup/rollback.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy
   [ "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$current_image" ]
   curl -fsS --max-time 15 "$MC_PUBLIC_URL/api/health" >/dev/null
+  [ "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(process.env.MARKETCLAW_LLM_MODEL || "")')" = "$previous_model" ]
   printf 'applicationRollback=PASS version=%s commit=%s sourceDatabaseRestored=false\n' "$current_version" "$current_commit"
+  if [ "$previous_model" = doubao-seed-2-0-lite-260215 ]; then printf '%s\n' 'aiRollback=UNAVAILABLE retiredModel=260215'; fi
 }
 capacity_gate
 if ! docker compose --env-file "$release/.active.env" -f "$MC_ACTIVE_ROOT/compose.yml" -f "$MC_ACTIVE_ROOT/compose.network.yml" up -d --no-build --pull never --wait --wait-timeout 90 app caddy; then rollback; exit 1; fi
 if ! node "$smoke" "$MC_PUBLIC_URL" "$version" "$commit"; then rollback; exit 1; fi
 if ! test "$(docker inspect "$MC_ACTIVE_APP" --format '{{.Image}}')" = "$image_id"; then rollback; exit 1; fi
+if ! test "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(process.env.MARKETCLAW_LLM_MODEL || "")')" = "$model"; then rollback; exit 1; fi
 if ! test "$(docker exec "$MC_ACTIVE_APP" node -e 'process.stdout.write(require("fs").readFileSync(".next/BUILD_ID","utf8").trim())')" = "${commit%${commit#????????????}}"; then rollback; exit 1; fi
 
 db_facts=$(docker exec -i "$MC_DB_CONTAINER" sh -eu -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At' <<SQL

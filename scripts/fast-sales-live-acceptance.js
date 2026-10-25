@@ -59,7 +59,7 @@ async function main() {
   if (!provider) throw new Error("PROVIDER_NOT_CONFIGURED");
   const audit = providerModule.auditProductionLLMConfiguration(process.env);
   assert.equal(audit.selectedProvider, "volcengine-ark");
-  assert.equal(audit.selectedModel, "doubao-seed-2-0-lite-260215");
+  assert.equal(audit.selectedModel, "doubao-seed-2-0-lite-260428");
   assert.equal(provider.capabilities().timeoutMs, 20_000);
   assert.equal(provider.capabilities().retryOwnedByCaller, false);
 

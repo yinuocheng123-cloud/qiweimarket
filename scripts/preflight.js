@@ -146,9 +146,9 @@ async function main() {
     const runtimeConfigured = process.env.MARKETCLAW_REASONING_ARCHITECTURE === "v3"
       && process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED === "true"
       && process.env.MARKETCLAW_LLM_PROVIDER === "volcengine-ark"
-      && process.env.MARKETCLAW_LLM_MODEL === "doubao-seed-2-0-lite-260215";
+      && process.env.MARKETCLAW_LLM_MODEL === "doubao-seed-2-0-lite-260428";
     if (!runtimeConfigured) throw new Error("Validated MarketClaw V1 V3 runtime is not active");
-    console.log(JSON.stringify({ status: "PASS", node: process.version, scheme, host, port, database, user, listener: true, connectedDatabase: identity.database, connectedUser: identity.user, postgresVersion: identity.version, connectedPort: Number(identity.port), enterpriseCount, enabledUserCount, enabledPackCount, authMode: loadAuthMode(), authConfigured, productionBypassBlocked, provider: "volcengine-ark", model: "doubao-seed-2-0-lite-260215", runtime: "v3", providerConfigured, runtimeConfigured, fullConnectionStringExposed: false, secretExposed: false }, null, 2));
+    console.log(JSON.stringify({ status: "PASS", node: process.version, scheme, host, port, database, user, listener: true, connectedDatabase: identity.database, connectedUser: identity.user, postgresVersion: identity.version, connectedPort: Number(identity.port), enterpriseCount, enabledUserCount, enabledPackCount, authMode: loadAuthMode(), authConfigured, productionBypassBlocked, provider: "volcengine-ark", model: "doubao-seed-2-0-lite-260428", runtime: "v3", providerConfigured, runtimeConfigured, fullConnectionStringExposed: false, secretExposed: false }, null, 2));
   } finally {
     await prisma.$disconnect();
   }

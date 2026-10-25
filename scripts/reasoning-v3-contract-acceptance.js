@@ -179,7 +179,7 @@ async function main() {
   const previousRuntime = Object.fromEntries(runtimeNames.map(name => [name, process.env[name]]));
   Object.assign(process.env, {
     MARKETCLAW_LLM_PROVIDER: "volcengine-ark",
-    MARKETCLAW_LLM_MODEL: "doubao-seed-2-0-lite-260215",
+    MARKETCLAW_LLM_MODEL: "doubao-seed-2-0-lite-260428",
     MARKETCLAW_LLM_BASE_URL: "https://ark.cn-beijing.volces.com/api/v3",
     ARK_API_KEY: "test-runtime-diagnostic-credential-not-real",
     MARKETCLAW_REASONING_ARCHITECTURE: "v3",
@@ -188,7 +188,7 @@ async function main() {
   try {
     const diagnostic = runtimeDiagnostic.v1RuntimeDiagnostic();
     assert.deepEqual({ provider: diagnostic.provider, model: diagnostic.model, runtime: diagnostic.runtime, ready: diagnostic.ready }, {
-      provider: "volcengine-ark", model: "doubao-seed-2-0-lite-260215", runtime: "v3", ready: true
+      provider: "volcengine-ark", model: "doubao-seed-2-0-lite-260428", runtime: "v3", ready: true
     });
     assert.equal(diagnostic.secretValueEmitted, false);
   } finally {

@@ -41,7 +41,7 @@ export const V3_REASONING_TEMPERATURE = 0;
 export const V3_RESPONSE_TEMPERATURE = 0.2;
 export const V3_RESPONSE_MAXIMUM_OUTPUT_TOKENS = 600;
 export const V1_PRODUCTION_PROVIDER = "volcengine-ark";
-export const V1_PRODUCTION_MODEL = "doubao-seed-2-0-lite-260215";
+export const V1_PRODUCTION_MODEL = "doubao-seed-2-0-lite-260428";
 
 export function reasoningArchitectureMode(value = process.env.MARKETCLAW_REASONING_ARCHITECTURE): ReasoningArchitectureMode {
   return value === "v3-shadow" || value === "v3" ? value : "v2";

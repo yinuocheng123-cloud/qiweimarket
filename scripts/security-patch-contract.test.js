@@ -54,6 +54,14 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (selectedScope?.version === 'v1.4.25') {
+    assert.equal(selectedScope.baseline, '4b565e406cb4e51a708705961edb87fe515c8124');
+    assert.deepEqual(pkg, previousPackage, 'model migration must not change dependencies or scripts');
+    assert.deepEqual(lock, previousLock, 'model migration must not change the reviewed dependency lock');
+    assert.equal(pkg.dependencies.next, '16.4.2');
+    assert.equal(createHash('sha256').update(JSON.stringify(lock)).digest('hex'), 'bd06ceabf2ac2a0f77fe69949be087f14821c3af61f3e01759b0ff4e51bb14b8', 'unreviewed inherited security lockfile');
+    return;
+  }
   if (selectedScope?.version === 'v1.4.24') {
     assert.equal(selectedScope.baseline, '35a7ab2882f7e35c57474b47bde467e2c6563c3f');
     const expected = clone(previousPackage); expected.dependencies.next = '16.4.2';
@@ -203,7 +211,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, selectedScope?.version === 'v1.4.24' ? '16.4.2' : productionFreeze ? "16.3.8" : "16.3.3"); assert.equal(sharpVersion, productionFreeze ? "0.35.5" : "0.35.4");
+  assert.equal(nextVersion, ['v1.4.24', 'v1.4.25'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? "16.3.8" : "16.3.3"); assert.equal(sharpVersion, productionFreeze ? "0.35.5" : "0.35.4");
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();

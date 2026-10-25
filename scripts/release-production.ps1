@@ -93,7 +93,7 @@ try {
   $short = $Commit.Substring(0,8); $remote = "/opt/marketclaw/release-artifacts/$($Version.Substring(1))-$short"
   Run ssh @('-T','-i',$SshIdentity,'-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',$ServerTarget,"umask 077; test ! -e '$remote'; mkdir -p '$remote'")
   Assert-ServerCapacity
-  foreach ($file in @($metadata.FullName,$archive.FullName,$checksum.FullName,(Join-Path $root 'deployment/shared-host/scripts/release-formal-slot.sh'),(Join-Path $root 'deployment/shared-host/scripts/common.sh'),(Join-Path $root 'scripts/release-production-smoke.cjs'))) {
+  foreach ($file in @($metadata.FullName,$archive.FullName,$checksum.FullName,(Join-Path $root 'deployment/shared-host/scripts/release-formal-slot.sh'),(Join-Path $root 'deployment/shared-host/scripts/common.sh'),(Join-Path $root 'scripts/prepare-release-model.cjs'),(Join-Path $root 'scripts/release-production-smoke.cjs'))) {
     Run scp @('-i',$SshIdentity,'-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',$file,"${ServerTarget}:$remote/")
   }
   $remoteCommand = "MARKETCLAW_FORMAL_RELEASE_APPROVED=RELEASE_APPROVED_MARKETCLAW_ONLY MARKETCLAW_FORMAL_SLOT_PROFILE=/opt/marketclaw/release-runner/production.env sh '$remote/release-formal-slot.sh' '$Version' '$Commit' '$remote/$($metadata.Name)' '$remote/$($archive.Name)' '$remote/$($checksum.Name)' '$remote/release-production-smoke.cjs'"

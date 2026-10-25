@@ -28,6 +28,18 @@ const PRICING: AiPricing[] = [{
     { maximumInputTokens: 128_000, inputPricePer1M: 0.9, outputPricePer1M: 5.4 },
     { maximumInputTokens: 256_000, inputPricePer1M: 1.8, outputPricePer1M: 10.8 }
   ]
+}, {
+  provider: "volcengine-ark",
+  model: "doubao-seed-2-0-lite-260428",
+  currency: "CNY",
+  effectiveFrom: "2026-10-24T00:00:00.000Z",
+  verifiedAt: "2026-10-24",
+  source: "https://console.volcengine.com/ark/region:cn-beijing/model/detail?Id=doubao-seed-2-0-lite",
+  tiers: [
+    { maximumInputTokens: 32_000, inputPricePer1M: 0.6, outputPricePer1M: 3.6 },
+    { maximumInputTokens: 128_000, inputPricePer1M: 0.9, outputPricePer1M: 5.4 },
+    { maximumInputTokens: 256_000, inputPricePer1M: 1.8, outputPricePer1M: 10.8 }
+  ]
 }];
 
 export function configuredAiPricing(provider: string, model: string) {

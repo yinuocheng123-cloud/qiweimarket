@@ -1,0 +1,149 @@
+{
+  "version": "v1.4.25",
+  "commit": "90f05d763617a6e7f05beb1e4e9c393aea905716",
+  "registryDigest": "sha256:f5209a1d06f54c7fa7addc767b7309031c72441565a6feef3083513ce915df51",
+  "runningPlatformDigest": "sha256:329cf6b921ee4002c282fe784b271cd446f58fa827ee1b422afd6c2e7eb7b804",
+  "archiveSHA256": "64fb1ef6cf74bea940b1cc0721f1239aa75522389e70ba5b88b96ea0e79771dc",
+  "archiveBytes": 333850112,
+  "model": "doubao-seed-2-0-lite-260428",
+  "capacity": {
+    "baseline": {
+      "at": "2026-10-25T08:55:00.81072+08:00",
+      "usedBytes": 107631943680,
+      "availableBytes": 13786861568
+    },
+    "minimumAvailableBytes": 12297039872,
+    "peakDeltaBytes": 1489821696,
+    "last": {
+      "at": "2026-10-25T09:07:04.72141+08:00",
+      "usedBytes": 109086793728,
+      "availableBytes": 12332011520
+    },
+    "sampleIntervalSeconds": 1,
+    "hardMaximumDeltaBytes": 6442450944,
+    "hardMinimumAvailableBytes": 6442450944
+  },
+  "sampleCount": 722,
+  "deployment": "PASS",
+  "backup": "/opt/marketclaw/backups/1.4.25-90f05d7-predeploy-20261025T010045Z",
+  "actualDatabaseRestore": "PASS",
+  "pendingMigrations": 0,
+  "backupChecksums": "PASS",
+  "unrelatedContainers": "UNCHANGED_HEALTHY",
+  "browserAcceptance": {
+    "version": "v1.4.25",
+    "scope": "existing isolated release acceptance enterprise; not ChengDaoAo phone",
+    "checks": [
+      {
+        "name": "admin login submit",
+        "status": "PASS"
+      },
+      {
+        "name": "admin customer history",
+        "status": "PASS"
+      },
+      {
+        "name": "sales login submit",
+        "status": "PASS"
+      },
+      {
+        "name": "sales customer history",
+        "status": "PASS"
+      },
+      {
+        "name": "unfiled generation",
+        "status": "PASS",
+        "httpStatus": 200,
+        "durationMs": 5540
+      },
+      {
+        "name": "unfiled 简短",
+        "status": "PASS"
+      },
+      {
+        "name": "unfiled 标准",
+        "status": "PASS"
+      },
+      {
+        "name": "unfiled 详细",
+        "status": "PASS"
+      },
+      {
+        "name": "unfiled edit and copy",
+        "status": "PASS"
+      },
+      {
+        "name": "linked generation",
+        "status": "PASS",
+        "httpStatus": 200,
+        "durationMs": 5571
+      },
+      {
+        "name": "linked 简短",
+        "status": "PASS"
+      },
+      {
+        "name": "linked 标准",
+        "status": "PASS"
+      },
+      {
+        "name": "linked 详细",
+        "status": "PASS"
+      },
+      {
+        "name": "linked edit and copy",
+        "status": "PASS"
+      },
+      {
+        "name": "history unchanged",
+        "status": "PASS"
+      }
+    ],
+    "realWecom": "PENDING",
+    "automaticMessages": false,
+    "followupWrites": false,
+    "status": "PASS",
+    "at": "2026-10-25T01:04:12.429Z"
+  },
+  "phoneAcceptance": {
+    "checks": [
+      "generate",
+      "short",
+      "standard",
+      "detailed",
+      "edit",
+      "copy"
+    ],
+    "ownerReply": "全部可用",
+    "status": "PASS_OWNER_CONFIRMED",
+    "entry": "original WeCom",
+    "customerSwitch": "not separately repeated on phone",
+    "enterprise": "云木宝",
+    "employee": "ChengDaoAo",
+    "customerHistory": "prior owner PASS retained",
+    "question": "请问你们主要做什么产品？"
+  },
+  "actualEmployeeUsage": {
+    "verifiedOpenUserMatches": true,
+    "knowledgeCount": 1,
+    "model": "doubao-seed-2-0-lite-260428",
+    "status": "success",
+    "at": "2026-10-25T01:05:55.601Z",
+    "verifiedCorpMatches": true,
+    "knowledgeUsed": true,
+    "latencyMs": 6417,
+    "verifiedSuiteMatches": true
+  },
+  "rollback": {
+    "version": "v1.4.23",
+    "oldModelAI": "UNAVAILABLE_RETIRED_260215",
+    "ready": true,
+    "executed": false
+  },
+  "runtimeCrossTenantTest": "NOT_RUN_SECOND_FIXTURE_LOGIN_401; existing valid candidate isolation gate reused",
+  "realWecomReview": "NOT_VERIFIED",
+  "dataZone": "NOT_VERIFIED",
+  "permanentCapacityGateChanged": false,
+  "rebuild": false,
+  "businessCodeChanged": false
+}
