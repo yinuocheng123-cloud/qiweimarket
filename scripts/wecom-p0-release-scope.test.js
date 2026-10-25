@@ -287,3 +287,15 @@ test('v1.4.24 permits only the reviewed entry/security/capacity repair and prese
  assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
  assert.throws(()=>verifyCommittedCandidate(runner('components/wecom-sales-workspace.tsx'),p.version),/fixed application changed/);
 });
+
+test('v1.4.26 freezes the existing mobile-copy repair without model or data changes', () => {
+ const p=profileForVersion('v1.4.26');
+ assert.equal(p.baseline,'6733c3ccca064274598c0f7cc06c151df1c64a29');
+ assert.equal(p.application,'b32f8c000d9bb35a03854663ca953d96a5847b54');
+ assertScope(p.files,p.version,p.baseline);
+ for(const extra of ['prisma/schema.prisma','package.json','lib/ai/fast-sales-runtime.ts','lib/auth-mode.ts','deployment/shared-host/scripts/common.sh']) assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ assert.throws(()=>assertScope(p.files.slice(1),p.version,p.baseline),/exact reviewed/);
+ const runner=(runtime='')=>(_cmd,args)=>args[0]==='merge-base'||args.join(' ')==='diff --name-only HEAD'?'':args.includes('--')?runtime:p.files.join('\n');
+ assert.equal(verifyCommittedCandidate(runner(),p.version).applicationCommit,p.application);
+ assert.throws(()=>verifyCommittedCandidate(runner('lib/browser-clipboard.ts'),p.version),/fixed application changed/);
+});

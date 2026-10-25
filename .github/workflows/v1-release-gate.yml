@@ -32,7 +32,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: v1.4.25
+      GATE_RELEASE_TAG: v1.4.26
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:

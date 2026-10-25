@@ -47,12 +47,12 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   onReplyChange: (value: string) => void;
   onRegenerate: () => void;
   onDiscard: () => void;
-  onConfirmSend: () => void;
+  onConfirmSend: () => Promise<boolean>;
   mode: "wecom" | "manual";
   manualMessage: string;
   onManualMessageChange: (value: string) => void;
   onGenerateManual: () => void;
-  onCopy: () => void;
+  onCopy: () => Promise<boolean>;
   materials: ReplyMaterial[];
   customerStage: string;
   customerNeed: string;
@@ -66,6 +66,8 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const citationScrollY = useRef(0);
   const [replyMode, setReplyMode] = useState<ReplyMode>("standard");
   const [citationReader, setCitationReader] = useState<CitationReader | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<{ result: "success" | "error"; attempt: number } | null>(null);
+  const copyAttempt = useRef(0);
   const bestMaterials = materials.slice(0, 3);
   const singleReplyOnly = mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
   // Safety boundary: no native send or draft API; salesperson copies, reviews and sends.
@@ -86,6 +88,25 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   useEffect(() => {
     if (result?.analysisSessionId) setReplyMode("standard");
   }, [result?.analysisSessionId]);
+
+  useEffect(() => {
+    copyAttempt.current += 1;
+    setCopyFeedback(null);
+  }, [reply, result?.analysisSessionId]);
+
+  useEffect(() => {
+    if (!copyFeedback) return;
+    const timeout = window.setTimeout(() => {
+      setCopyFeedback(latest => latest?.attempt === copyFeedback.attempt ? null : latest);
+    }, 2400);
+    return () => window.clearTimeout(timeout);
+  }, [copyFeedback]);
+
+  async function handleCopy() {
+    const attempt = ++copyAttempt.current;
+    const succeeded = await (mode === "wecom" ? onConfirmSend : onCopy)();
+    if (attempt === copyAttempt.current) setCopyFeedback({ result: succeeded ? "success" : "error", attempt });
+  }
 
   function chooseMode(nextMode: ReplyMode) {
     if (singleReplyOnly && nextMode !== "standard") return;
@@ -162,11 +183,12 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
         <label className={styles.srOnly} htmlFor="reply-draft">可编辑的推荐回复</label>
         <textarea ref={replyRef} id="reply-draft" rows={3} maxLength={1400} value={reply} onChange={event => onReplyChange(event.target.value)} />
         <div className={styles.actions}>
-          <button disabled={busy || !reply.trim()} onClick={mode === "wecom" ? onConfirmSend : onCopy}>复制回复</button>
+          <button type="button" disabled={busy || !reply.trim()} onClick={() => void handleCopy()}>复制回复</button>
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy} onClick={() => replyRef.current?.focus()}>修改</button> : null}
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy || !manualMessage.trim()} onClick={onGenerateManual}>重新生成</button> : null}
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy} onClick={onDiscard}>放弃</button> : null}
         </div>
+        {copyFeedback ? <small role="status" aria-live="polite">{copyFeedback.result === "success" ? "已复制" : "复制失败，请长按上方回复文字手动复制"}</small> : null}
         <small>核对后手动发送，系统不会自动发送。</small>
       </section>
 

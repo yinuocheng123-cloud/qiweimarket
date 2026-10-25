@@ -8,6 +8,7 @@ import { readCurrentExternalContact, readCurrentWecomContext } from "@/lib/sales
 import { CustomerManualFollowupForm } from "@/components/customer-operations/customer-manual-followup-form";
 import { SALES_SCENES, type SalesSceneTag } from "@/lib/arsenal-recommendation";
 import { SmartReplyPanel, type CurrentReply } from "@/components/smart-reply-panel";
+import { copyTextWithFallback } from "@/lib/browser-clipboard";
 import styles from "./wecom-sales-workspace.module.css";
 
 type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string };
@@ -372,7 +373,11 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       if (valid(revision)) { setNotice(result.status === "confirmed" ? "已记入本次跟进。下次生成建议将使用已确认信息。" : "已忽略，相同内容不会再次提醒。"); setAnalysis(null); setMaterials([]); }
     });
   }
-  async function copy(text: string) { try { await navigator.clipboard.writeText(text); setNotice("已复制，请核对后自行发送。"); } catch { setNotice("复制不可用，请选中文字复制。"); } }
+  async function copy(text: string): Promise<boolean> {
+    const copied = await copyTextWithFallback(text);
+    setNotice(copied ? "已复制" : "复制失败，请长按文字手动复制。");
+    return copied;
+  }
   const matched = context.status === "MATCHED";
   const manualReplyMode = !matched || !context.externalUserId || manualInputActive;
   const recommendedMaterials = analysis ? materials : (customerRecommendation?.weapons ?? []);
@@ -434,12 +439,12 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         onReplyChange={value => { userOwnsReply.current = true; replyRequestVersion.current += 1; setReply(value); }}
         onRegenerate={() => void loadCurrentReply(true)}
         onDiscard={() => { activeAnalysisSession.current = ""; userOwnsReply.current = false; setManualInputActive(false); setManualMessage(""); if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); if (context.externalUserId) void loadCurrentReply(); }}
-        onConfirmSend={() => void copy(reply)}
+        onConfirmSend={() => copy(reply)}
         mode={manualReplyMode ? "manual" : "wecom"}
         manualMessage={manualMessage}
         onManualMessageChange={editManualMessage}
         onGenerateManual={() => void loadManualReply()}
-        onCopy={() => void copy(reply)}
+        onCopy={() => copy(reply)}
         materials={materials}
         customerStage={currentStageName}
         customerNeed={customer?.coreNeed || ""}

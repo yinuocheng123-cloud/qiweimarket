@@ -48,6 +48,8 @@ async function harness(options = {}) {
   const conversation = load('lib/sales/conversation.ts', {});
   const { WecomSalesWorkspace } = load('components/wecom-sales-workspace.tsx', {
     react: hooks, '@/lib/sales/conversation': conversation,
+    // This transport harness observes copied text; real fallback branches are tested separately.
+    '@/lib/browser-clipboard': { copyTextWithFallback: async text => { await navigator.clipboard.writeText(text); return true; } },
     './customer-operations/customer-profile-card': { CustomerProfileCard: () => null },
     './customer-operations/customer-history': { CustomerHistory: () => null },
     '@/lib/sales/wecom-context-client': { readCurrentExternalContact: async () => { if (options.sdkError) throw new Error(options.sdkError); return native; }, readCurrentWecomContext: async () => ({ entry: 'single_chat_tools', externalUserId: native }) },

@@ -135,3 +135,71 @@ test("corp-specific configuration forbids global key and knowledge fallback", ()
   assert.match(service, /knowledge_base_id: knowledge\.kbId/);
   assert.match(service, /assertKnowledgeCurrent\(actor\.enterpriseId, knowledge\.revision\)/);
 });
+
+test("mobile reply copy only confirms success after a browser API succeeds", async () => {
+  const ts = require("typescript");
+  const Module = require("node:module");
+  const file = path.join(root, "lib/browser-clipboard.ts");
+  const output = ts.transpileModule(read("lib/browser-clipboard.ts"), {
+    fileName: file,
+    compilerOptions: { module: ts.ModuleKind.CommonJS }
+  }).outputText;
+  const mod = new Module(file, module);
+  mod.filename = file;
+  mod._compile(output, file);
+
+  const saved = new Map(["document", "navigator", "HTMLElement", "HTMLTextAreaElement", "HTMLInputElement"].map(name => [name, Object.getOwnPropertyDescriptor(global, name)]));
+  let commandWorks = true;
+  let browserWrites = 0;
+  let legacyAttempts = 0;
+  let apiWorks = true;
+  try {
+    for (const name of ["HTMLElement", "HTMLTextAreaElement", "HTMLInputElement"]) {
+      Object.defineProperty(global, name, { configurable: true, value: class {} });
+    }
+    Object.defineProperty(global, "document", {
+      configurable: true,
+      value: {
+        activeElement: null,
+        body: { appendChild: () => {} },
+        createElement: () => ({
+          style: {}, value: "", readOnly: false, setAttribute() {}, focus() {},
+          select() {}, setSelectionRange() {}, remove() {}
+        }),
+        execCommand: command => { assert.equal(command, "copy"); legacyAttempts++; return commandWorks; }
+      }
+    });
+    Object.defineProperty(global, "navigator", {
+      configurable: true,
+      value: { clipboard: { writeText: async () => {
+        browserWrites++;
+        if (!apiWorks) throw new Error("not allowed");
+      } } }
+    });
+
+    assert.equal(await mod.exports.copyTextWithFallback("第一次"), true);
+    assert.equal(await mod.exports.copyTextWithFallback("第二次"), true);
+    assert.equal(legacyAttempts, 2, "each tap must trigger another real copy");
+    assert.equal(browserWrites, 0, "successful selection copy needs no asynchronous fallback");
+
+    commandWorks = false;
+    assert.equal(await mod.exports.copyTextWithFallback("企业微信兜底"), true);
+    assert.equal(browserWrites, 1, "Clipboard API runs when selection copy fails");
+
+    apiWorks = false;
+    assert.equal(await mod.exports.copyTextWithFallback("失败"), false);
+    assert.equal(await mod.exports.copyTextWithFallback(""), false);
+  } finally {
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(global, name, descriptor);
+      else delete global[name];
+    }
+  }
+
+  assert.match(panel, /copyFeedback\.result === "success" \? "已复制"/);
+  assert.match(panel, /复制失败，请长按上方回复文字手动复制/);
+  assert.match(panel, /role="status" aria-live="polite"/);
+  assert.match(panel, /window\.setTimeout\(\(\) =>/);
+  assert.match(panel, /onClick=\{\(\) => void handleCopy\(\)\}/);
+  assert.match(read("components/wecom-sales-workspace.tsx"), /return copied/);
+});

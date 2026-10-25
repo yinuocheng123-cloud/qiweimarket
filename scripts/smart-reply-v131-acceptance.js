@@ -108,7 +108,8 @@ assert.doesNotMatch(route, /while\s*\(|setInterval|Promise\.all\([^)]*analyzeCus
 for (const marker of ["客户消息", "推荐回复", "复制回复", "重新生成", "不自动记入跟进"]) {
   assert.match(panel, new RegExp(marker), `smart reply UI missing ${marker}`);
 }
-assert.match(panel, /onClick=\{mode === "wecom" \? onConfirmSend : onCopy\}/);
+assert.match(panel, /onClick=\{\(\) => void handleCopy\(\)\}/);
+assert.match(panel, /const succeeded = await \(mode === "wecom" \? onConfirmSend : onCopy\)\(\)/);
 assert.match(panel, /onClick=\{onGenerateManual\}/);
 assert.doesNotMatch(panel, /确认发送到当前会话/, "SDK send must not be presented as a draft insertion action");
 assert.doesNotMatch(panel, /自动发送微信/, "smart reply must not expose an automatic send control");

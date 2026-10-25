@@ -236,6 +236,15 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.26') return { version, baseline: '6733c3ccca064274598c0f7cc06c151df1c64a29', application: 'b32f8c000d9bb35a03854663ca953d96a5847b54', files: [
+    '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+    'components/smart-reply-panel.tsx', 'components/wecom-sales-workspace.tsx',
+    'lib/browser-clipboard.ts', 'scripts/current-conversation-p0.test.js',
+    'scripts/manual-wecom-reply.test.js',
+    'scripts/smart-reply-v131-acceptance.js', 'scripts/security-patch-contract.test.js',
+    'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
+    'docs/version-history/2026-10-25-mobile-reply-copy-feedback.md', 'docs/version-history/INDEX.md'
+  ].sort() };
   if (version === 'v1.4.25') return { version, baseline: '4b565e406cb4e51a708705961edb87fe515c8124', application: '5882331c86dbefa0dbe8dc1b535d53b607d97fe4', files: [
     '.env.example', '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
     'deployment/shared-host/.env.example', 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
@@ -575,7 +584,7 @@ function verifyCommittedCandidate(run, version) {
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
-    ...(version === 'v1.4.25' ? ['scripts/start.js', 'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
+    ...(['v1.4.25', 'v1.4.26'].includes(version) ? ['scripts/start.js', 'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };
 }
