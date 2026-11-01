@@ -30,6 +30,7 @@ function walk(directory) {
 const deliveryInputs = Object.freeze({
   MARKETCLAW_APPLICATION_AUTH_APPROVED: 'existing_application_auth_entry_exact_owner_approval_token',
   MARKETCLAW_FORMAL_RELEASE_APPROVED: 'exact_owner_formal_release_approval_token_required_before_execution',
+  MARKETCLAW_RESOURCE_FINALIZATION_APPROVED: 'exact_owner_business_acceptance_and_itemized_cleanup_approval_required_before_execution',
   MARKETCLAW_FORMAL_SLOT_PROFILE: 'root_readable_verified_production_topology_profile',
   MARKETCLAW_OWNER_ACCEPTANCE: 'fixed_artifact_real_owner_acceptance_required_before_execution',
   MARKETCLAW_PRODUCTION_DEPLOY_APPROVED: 'exact_owner_deployment_approval_token_required_before_execution',

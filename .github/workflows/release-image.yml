@@ -10,6 +10,14 @@ on:
         description: Existing release tag to build (for example v1.0.0-rc.1)
         required: true
         type: string
+      expected_digest:
+        description: Previously delivered sha256 digest (required to reuse an existing version)
+        type: string
+        default: ""
+      export_offline:
+        description: Export the verified image for an explicitly requested offline transfer
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,6 +29,7 @@ env:
   BASE_IMAGE: node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6
 
 concurrency:
+  # Tag pushes and manual retries of the same version share one repository lock.
   group: marketclaw-v1-release-image-${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
   cancel-in-progress: false
 
@@ -30,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      digest: ${{ steps.build.outputs.digest }}
+      digest: ${{ steps.verified.outputs.digest }}
       commit: ${{ steps.source.outputs.commit_sha }}
       version: ${{ steps.source.outputs.release_tag }}
     steps:
@@ -125,28 +134,37 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Refuse an existing release image tag
+      - name: Resolve existing release without rebuilding
+        id: existing
         shell: bash
         env:
           IMAGE_REF: ${{ steps.source.outputs.image_ref }}
+          EXPECTED_DIGEST: ${{ inputs.expected_digest }}
         run: |
+          set -euo pipefail
+          if [[ -n "$EXPECTED_DIGEST" && ! "$EXPECTED_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then exit 1; fi
           set +e
           inspect_output="$(docker buildx imagetools inspect "$IMAGE_REF" 2>&1)"
           inspect_status=$?
           set -e
 
           if [[ $inspect_status -eq 0 ]]; then
-            echo "Release image tag already exists and will not be overwritten: $IMAGE_REF" >&2
-            exit 1
-          fi
-          if ! grep -Eiq 'manifest unknown|not found' <<< "$inspect_output"; then
-            echo "Unable to prove that the release image tag is unused." >&2
-            echo "$inspect_output" >&2
+            digest="$(awk '$1 == "Digest:" {print $2}' <<< "$inspect_output")"
+            [[ -n "$EXPECTED_DIGEST" && "$digest" == "$EXPECTED_DIGEST" ]] || {
+              echo 'Existing image requires its previously delivered exact digest; refusing rebuild or identity substitution.' >&2; exit 1;
+            }
+            echo 'reused=true' >> "$GITHUB_OUTPUT"
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          elif [[ -z "$EXPECTED_DIGEST" ]] && { grep -Eiq 'manifest unknown' <<< "$inspect_output" || grep -Fxq "ERROR: $IMAGE_REF: not found" <<< "$inspect_output"; }; then
+            echo 'reused=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Cannot prove the new tag is unused, or the requested existing artifact is unavailable.' >&2
             exit 1
           fi
 
       - name: Build and publish immutable release image
         id: build
+        if: steps.existing.outputs.reused == 'false'
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -166,18 +184,40 @@ jobs:
           provenance: mode=max
           sbom: true
 
+      - name: Verify selected immutable image identity
+        id: verified
+        shell: bash
+        env:
+          IMAGE_DIGEST: ${{ steps.existing.outputs.digest || steps.build.outputs.digest }}
+          EXPECTED_COMMIT: ${{ steps.source.outputs.commit_sha }}
+          EXPECTED_VERSION: ${{ steps.source.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          image="$REGISTRY/$IMAGE_NAME@$IMAGE_DIGEST"
+          docker pull "$image"
+          docker image inspect "$image" | jq -e --arg ref "$image" --arg sha "$EXPECTED_COMMIT" --arg version "$EXPECTED_VERSION" '
+            .[0] | (.RepoDigests | index($ref)) != null and .Os == "linux" and .Architecture == "amd64" and
+            .Config.Labels["org.opencontainers.image.revision"] == $sha and
+            .Config.Labels["org.opencontainers.image.version"] == $version'
+          test "$(docker run --rm --network none --entrypoint cat "$image" .next/BUILD_ID)" = "${EXPECTED_COMMIT:0:12}"
+          echo "digest=$IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
+
       - name: Prepare offline deployment image
         id: offline
+        if: github.event_name == 'workflow_dispatch' && inputs.export_offline
         shell: bash
         env:
           IMAGE_REF: ${{ steps.source.outputs.image_ref }}
+          IMAGE_DIGEST: ${{ steps.verified.outputs.digest }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           COMMIT_SHA: ${{ steps.source.outputs.commit_sha }}
         run: |
           set -euo pipefail
           archive_name="marketclaw-${RELEASE_TAG}-${COMMIT_SHA}.tar"
           mkdir -p release-offline
-          docker pull "$IMAGE_REF"
+          # Tag only the locally verified digest so the archive retains its release annotation.
+          docker tag "$REGISTRY/$IMAGE_NAME@$IMAGE_DIGEST" "$IMAGE_REF"
           docker save --output "release-offline/$archive_name" "$IMAGE_REF"
           (
             cd release-offline
@@ -194,13 +234,14 @@ jobs:
       - name: Record release build metadata
         shell: bash
         env:
+          ARTIFACT_REUSED: ${{ steps.existing.outputs.reused }}
           RELEASE_TAG: ${{ steps.source.outputs.release_tag }}
           TAG_OBJECT_SHA: ${{ steps.source.outputs.tag_object_sha }}
           COMMIT_SHA: ${{ steps.source.outputs.commit_sha }}
           SOURCE_DATE_EPOCH: ${{ steps.source.outputs.source_date_epoch }}
           BASE_IMAGE: ${{ env.BASE_IMAGE }}
           IMAGE_REF: ${{ steps.source.outputs.image_ref }}
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE_DIGEST: ${{ steps.verified.outputs.digest }}
           DOCKERFILE_SHA256: ${{ steps.source.outputs.dockerfile_sha256 }}
           OFFLINE_ARCHIVE_NAME: ${{ steps.offline.outputs.archive_name }}
           OFFLINE_ARCHIVE_SHA256: ${{ steps.offline.outputs.archive_sha256 }}
@@ -214,6 +255,7 @@ jobs:
           immutable_image="$REGISTRY/$IMAGE_NAME@$IMAGE_DIGEST"
           mkdir -p release-metadata
           jq -n \
+            --argjson artifactReused "$ARTIFACT_REUSED" \
             --arg repository "$GITHUB_REPOSITORY" \
             --arg releaseTag "$RELEASE_TAG" \
             --arg tagObjectSHA "$TAG_OBJECT_SHA" \
@@ -247,7 +289,8 @@ jobs:
               runID: $runID,
               runAttempt: $runAttempt,
               generatedAt: $generatedAt,
-              registryPush: true,
+              artifactReused: $artifactReused,
+              registryPush: ($artifactReused | not),
               deployment: false
             }' > release-metadata/release-build.json
           cat release-metadata/release-build.json >> "$GITHUB_STEP_SUMMARY"
@@ -262,6 +305,7 @@ jobs:
           retention-days: 90
 
       - name: Upload offline deployment image
+        if: github.event_name == 'workflow_dispatch' && inputs.export_offline
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:

@@ -236,6 +236,29 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  // PR93: six owner-reviewed release files, frozen at 07dee775, plus only the
+  // six checker/CI adaptation files and the generated runtime lock. No historical profile changes.
+  if (version === 'v1.4.28-release-lifecycle-test') {
+    const releaseFiles = [
+      '.github/workflows/release-image.yml',
+      'deployment/shared-host/scripts/release-formal-slot.sh',
+      'docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md',
+      'docs/version-history/INDEX.md',
+      'scripts/release-production.ps1',
+      'scripts/release-production.test.js'
+    ].sort();
+    const ciFiles = [
+      '.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml',
+      'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
+      'deployment/shared-host/tools/runtime-dependency-lock.js',
+      'scripts/wecom-p0-release-scope.js', 'scripts/wecom-p0-release-scope.test.js',
+      'scripts/security-patch-contract.test.js'
+    ].sort();
+    return { version, baseline: '9199211c02ec3845fa53680e0790b69322243c69',
+      application: '9199211c02ec3845fa53680e0790b69322243c69',
+      reviewedRelease: '07dee77526695f3e228ee9ebe075c446922e52be',
+      releaseFiles, ciFiles, files: [...releaseFiles, ...ciFiles].sort() };
+  }
   // PR92 is a nonproduction candidate on the merged PR91 baseline.
   // Historical releases remain immutable; the reviewed auth implementation is frozen.
   if (version === 'v1.4.27-wecom-formal-test') return {
@@ -661,10 +684,20 @@ function verifyCommittedCandidate(run, version) {
   run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
   const names = run('git', ['diff', '--name-only', baseline, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
   assertScope(names, version, baseline);
+  if (selected.reviewedRelease) {
+    run('git', ['merge-base', '--is-ancestor', selected.reviewedRelease, 'HEAD']);
+    const reviewed = run('git', ['diff', '--name-only', baseline, selected.reviewedRelease]).trim().split(/\r?\n/).filter(Boolean);
+    assert.deepEqual(reviewed.sort(), selected.releaseFiles, 'PR93 requires the exact six reviewed release files');
+    assert.equal(run('git', ['diff', '--name-only', selected.reviewedRelease, 'HEAD', '--', ...selected.releaseFiles]).trim(), '',
+      'PR93 reviewed release files changed');
+    const adaptation = run('git', ['diff', '--name-only', selected.reviewedRelease, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+    assert.deepEqual(adaptation.sort(), selected.ciFiles, 'PR93 permits only the exact CI adaptation files');
+  }
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
     'instrumentation.ts', 'scripts/start.js',
+    ...(selected.reviewedRelease ? ['scripts/prepare-release-model.cjs'] : []),
     ...(['v1.4.25', 'v1.4.26', 'v1.4.27', 'v1.4.26-wecom-callback-test', 'v1.4.27-wecom-formal-test'].includes(version) ? ['scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };

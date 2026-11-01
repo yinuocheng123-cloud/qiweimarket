@@ -4,22 +4,180 @@
 set -eu
 umask 077
 
+# Finalization is deliberately separate from smoke tests and production activation.
+if [ "${1-}" = finalize ]; then
+  [ "$#" -eq 5 ] || exit 2
+  [ "${MARKETCLAW_RESOURCE_FINALIZATION_APPROVED-}" = OWNER_ACCEPTED_EXACT_PLAN ] || exit 1
+  node - "$2" "$3" "$4" "$5" <<'FINALIZE_RESOURCES'
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const {execFileSync} = require('node:child_process');
+const [version, commit, digest, planFile] = process.argv.slice(2);
+assert.match(version, /^v\d+\.\d+\.\d+$/);
+assert.match(commit, /^[0-9a-f]{40}$/);
+assert.match(digest, /^sha256:[0-9a-f]{64}$/);
+const release = '/opt/marketclaw/release-artifacts/' + version.slice(1) + '-' + commit.slice(0,8);
+const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const read = file => JSON.parse(fs.readFileSync(file,'utf8'));
+const docker = (...args) => execFileSync('docker',args,{encoding:'utf8'}).trim();
+const inspect = (kind, id) => JSON.parse(docker(kind,'inspect',id))[0];
+const exactFile = file => {
+  assert.equal(path.dirname(file),release,'file outside exact release directory');
+  assert.equal(fs.realpathSync(file),file,'symlink is not an approved cleanup target');
+  assert.ok(fs.lstatSync(file).isFile());
+};
+exactFile(planFile);
+const planBytes = fs.readFileSync(planFile);
+const plan = JSON.parse(planBytes);
+const receiptFile = release + '/release-completed.json';
+exactFile(receiptFile);
+const receiptBytes = fs.readFileSync(receiptFile);
+const r = JSON.parse(receiptBytes);
+for (const [key,value] of Object.entries({version,commit,digest})) {
+  assert.equal(plan[key],value); assert.equal(r[key],value);
+}
+assert.equal(plan.receiptSHA256,hash(receiptBytes),'acceptance targets another deployment');
+assert.equal(plan.businessAcceptance?.passed,true,'real business acceptance required');
+assert.equal(plan.previousStableImage,r.previousImage,'owner must confirm the previous stable identity');
+for (const key of ['approvedBy','acceptedAt','evidence']) assert.ok(typeof plan.businessAcceptance[key]==='string' && plan.businessAcceptance[key].trim());
+assert.ok(Number.isFinite(Date.parse(plan.businessAcceptance.acceptedAt)));
+assert.ok(Date.parse(plan.businessAcceptance.acceptedAt) >= Date.parse(r.completedAt),'acceptance predates deployment');
+for (const key of ['removeContainers','removeImages','removeArchives']) {
+  assert.ok(Array.isArray(plan[key])); assert.equal(new Set(plan[key]).size,plan[key].length);
+  assert.ok(plan[key].every(x=>typeof x==='string'));
+}
+const stableFile = '/opt/marketclaw/release-runner/stable-releases.json';
+assert.ok(!fs.existsSync(stableFile+'.tmp'),'unfinished retention record requires review');
+const stableHash = fs.existsSync(stableFile) ? hash(fs.readFileSync(stableFile)) : null;
+if (fs.existsSync(stableFile)) {
+  const stable = read(stableFile);
+  assert.ok(stable.current.image===r.previousImage ||
+    (stable.current.image===r.image && stable.previous.image===r.previousImage) ||
+    (stable.previous.image===r.previousImage && plan.rollbackFromImage===stable.current.image),
+    'previous running image is not the last accepted stable version');
+}
+function activeRelease() {
+  assert.equal(fs.existsSync(stableFile) ? hash(fs.readFileSync(stableFile)) : null,stableHash,'retention record changed');
+  const current = inspect('container',r.activeApp);
+  assert.equal(current.Image,r.image,'active release changed; stop finalization');
+  assert.equal(current.State.Health?.Status,'healthy');
+  assert.equal(current.Config.Labels?.['org.opencontainers.image.revision'],commit);
+  assert.equal(current.Config.Labels?.['org.opencontainers.image.version'],version);
+  inspect('image',r.previousImage); // Rollback must still exist locally.
+}
+activeRelease();
+assert.notEqual(r.image,r.previousImage,'release must preserve a distinct rollback version');
+const retained = new Set([r.image,r.previousImage]);
+const ownedCandidate = new Map(r.candidates.map(c=>[c.Id,c]));
+const containerIds = () => docker('ps','-aq','--no-trunc').split(/\s+/).filter(Boolean);
+function candidate(id) {
+  activeRelease();
+  assert.match(id,/^[0-9a-f]{64}$/);
+  const saved = ownedCandidate.get(id);
+  assert.ok(saved,'container is not from this deployment');
+  for(const key of ['project','service']) assert.ok(typeof saved[key]==='string' && saved[key].trim(),'unknown candidate ownership');
+  const c = inspect('container',id);
+  assert.equal(c.Id,saved.Id); assert.equal(c.Name,saved.Name); assert.equal(c.Image,saved.Image);
+  assert.notEqual(c.Name.replace(/^\//,''),r.activeApp);
+  assert.equal(c.State.Running,false,'only stopped temporary containers can be removed');
+  assert.equal(c.Config.Labels?.['com.docker.compose.project'],saved.project);
+  assert.equal(c.Config.Labels?.['com.docker.compose.service'],saved.service);
+  return c;
+}
+const protectedMetadata = [];
+function collect(dir, names) {
+  for (const e of fs.readdirSync(dir,{withFileTypes:true})) {
+    const file=path.join(dir,e.name);
+    assert.ok(!e.isSymbolicLink(),'ambiguous retention metadata symlink');
+    if(e.isDirectory()) collect(file,names);
+    else if(names.test(e.name)) protectedMetadata.push(fs.readFileSync(file,'utf8'));
+  }
+}
+// Never retire an image still pinned by a saved recovery/configuration asset.
+function image(id) {
+  activeRelease();
+  protectedMetadata.length=0;
+  collect('/opt/marketclaw/backups',/^(manifest\.txt|rollback\.env)$/);
+  collect('/opt/marketclaw/release-runner',/\.env$/);
+  assert.match(id,/^sha256:[0-9a-f]{64}$/);
+  assert.ok(!retained.has(id),'current or stable rollback image is protected');
+  assert.ok(!protectedMetadata.some(s=>s.includes(id)),'saved rollback/configuration dependency');
+  const im=inspect('image',id);
+  assert.equal(im.Id,id);
+  assert.equal(im.Config.Labels?.['org.opencontainers.image.source'],'https://github.com/yinuocheng123-cloud/qiweimarket');
+  assert.ok((im.RepoTags?.length||0)+(im.RepoDigests?.length||0)>0,'unclassified image');
+  assert.ok((im.RepoTags||[]).every(t=>t.startsWith('ghcr.io/yinuocheng123-cloud/marketclaw:')),'foreign image');
+  assert.ok((im.RepoDigests||[]).every(t=>t.startsWith('ghcr.io/yinuocheng123-cloud/marketclaw@')),'shared image identity');
+  assert.ok(!protectedMetadata.some(s=>[...(im.RepoTags||[]),...(im.RepoDigests||[])].some(ref=>s.includes(ref))),'saved tagged rollback dependency');
+  for(const cid of containerIds()) assert.notEqual(inspect('container',cid).Image,id,'image is referenced by a container');
+  return im;
+}
+function archive(file) {
+  activeRelease();
+  assert.equal(file,r.archive,'only this invocation archive is eligible');
+  exactFile(file);
+  assert.equal(execFileSync('sha256sum',[file],{encoding:'utf8'}).split(/\s+/)[0],r.archiveSHA256,'archive changed');
+  // Query only the fixed digest with the existing CLI; no Buildx plugin or pull.
+  const manifest=JSON.parse(docker('manifest','inspect','ghcr.io/yinuocheng123-cloud/marketclaw@'+digest));
+  assert.equal(manifest.schemaVersion,2,'registry recovery source unavailable');
+  assert.ok(manifest.manifests?.length || (manifest.config?.digest && Array.isArray(manifest.layers)),'invalid registry manifest');
+}
+// Validate the entire list before the first removal. Never infer a global candidate set.
+plan.removeContainers.forEach(candidate);
+plan.removeImages.forEach(image);
+plan.removeArchives.forEach(archive);
+const audit=[];
+function removed(entry) {
+  audit.push(entry);
+  fs.appendFileSync(release+'/resource-finalization.jsonl',JSON.stringify({planSHA256:hash(planBytes),...entry})+'\n',{mode:0o600});
+}
+for(const id of plan.removeContainers) { candidate(id); docker('container','rm',id); removed({container:id}); }
+for(const id of plan.removeImages) {
+  const im=image(id);
+  const others=JSON.parse(docker('image','inspect',...Array.from(retained)));
+  const sharedLayers=(im.RootFS?.Layers||[]).filter(l=>others.some(o=>o.RootFS?.Layers?.includes(l)));
+  // No --force; Docker manages shared-layer references, never physical directory deletion.
+  docker('image','rm',id); removed({image:id,sharedLayersRetained:sharedLayers.length});
+}
+for(const file of plan.removeArchives) { archive(file); fs.unlinkSync(file); removed({archive:file}); }
+activeRelease();
+const record={current:{version,commit,image:r.image,digest},previous:{version:r.previousVersion,image:r.previousImage},
+  businessAcceptance:plan.businessAcceptance,rollbackFromImage:plan.rollbackFromImage||null,planSHA256:hash(planBytes),receiptSHA256:hash(receiptBytes),audit};
+const temp=stableFile+'.tmp';
+fs.writeFileSync(temp,JSON.stringify(record,null,2),{flag:'wx',mode:0o600});
+fs.renameSync(temp,stableFile);
+console.log('resourceFinalization=PASS retained=N,N-1 businessAcceptance=OWNER_CONFIRMED');
+FINALIZE_RESOURCES
+  exit $?
+fi
+
+
 # Use the same reviewed gate as the other shared-host entry points. Recheck
 # after transport, before backup/unpacking can add further disk usage.
 . "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/common.sh"
 capacity_gate
 
-[ "$#" -eq 6 ] || { printf '%s\n' 'usage: release-formal-slot.sh VERSION COMMIT METADATA ARCHIVE SHA256_FILE SMOKE_SCRIPT' >&2; exit 2; }
-version=$1; commit=$2; metadata=$3; archive=$4; checksum=$5; smoke=$6
+[ "$#" -eq 7 ] || { printf '%s\n' 'usage: release-formal-slot.sh VERSION COMMIT METADATA ARCHIVE_OR_DASH SHA256_OR_DASH SMOKE_SCRIPT EXPECTED_DIGEST' >&2; exit 2; }
+version=$1; commit=$2; metadata=$3; archive=$4; checksum=$5; smoke=$6; expected_digest=$7
+image_source=offline
+if [ "$archive" = - ] && [ "$checksum" = - ]; then image_source=registry; fi
 profile=${MARKETCLAW_FORMAL_SLOT_PROFILE:-/opt/marketclaw/release-runner/production.env}
 model_helper=$(dirname -- "$0")/prepare-release-model.cjs
 
 printf '%s' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { printf '%s\n' 'invalid release version' >&2; exit 1; }
 printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$' || { printf '%s\n' 'invalid release commit' >&2; exit 1; }
-for path in "$profile" "$metadata" "$archive" "$checksum" "$smoke" "$model_helper"; do
+for path in "$profile" "$metadata" "$smoke" "$model_helper"; do
   case "$path" in /opt/marketclaw/*) ;; *) printf 'path outside MarketClaw root: %s\n' "$path" >&2; exit 1 ;; esac
   [ -f "$path" ] || { printf 'missing release input: %s\n' "$path" >&2; exit 1; }
 done
+if [ "$image_source" = offline ]; then
+  for path in "$archive" "$checksum"; do
+    case "$path" in /opt/marketclaw/*) ;; *) exit 1 ;; esac
+    [ -f "$path" ] || exit 1
+  done
+fi
 # shellcheck disable=SC1090
 . "$profile"
 for variable in MC_ACTIVE_ROOT MC_CANDIDATE_ROOT MC_ACTIVE_ENV MC_CANDIDATE_ENV MC_ACTIVE_APP MC_ACTIVE_CADDY MC_CANDIDATE_APP MC_CANDIDATE_CADDY MC_DB_CONTAINER MC_STORAGE_VOLUME MC_POSTGRES_IMAGE MC_PUBLIC_URL MC_ACTIVE_PORT MC_CANDIDATE_PORT MC_EXPECTED_ENTERPRISE_ID MC_EXPECTED_CORP_ID; do
@@ -37,16 +195,24 @@ backup=/opt/marketclaw/backups/${version#v}-${commit%${commit#???????}}-predeplo
 [ "$(dirname "$metadata")" = "$release" ] || { printf '%s\n' 'metadata is not in exact release directory' >&2; exit 1; }
 [ ! -e "$backup" ] || { printf '%s\n' 'backup target already exists' >&2; exit 1; }
 
-node - "$metadata" "$version" "$commit" <<'NODE'
+node - "$metadata" "$version" "$commit" "$expected_digest" <<'NODE'
 const fs = require('node:fs');
-const [file, version, commit] = process.argv.slice(2);
+const [file, version, commit, digest] = process.argv.slice(2);
 const value = JSON.parse(fs.readFileSync(file, 'utf8'));
-if (value.releaseTag !== version || value.commitSHA !== commit || !/^sha256:[0-9a-f]{64}$/.test(value.imageDigest) || !/^ghcr\.io\/yinuocheng123-cloud\/marketclaw@sha256:[0-9a-f]{64}$/.test(value.immutableImage)) process.exit(1);
+if (value.releaseTag !== version || value.commitSHA !== commit || !/^sha256:[0-9a-f]{64}$/.test(digest) || value.imageDigest !== digest || value.immutableImage !== 'ghcr.io/yinuocheng123-cloud/marketclaw@' + digest || value.imageTag !== 'ghcr.io/yinuocheng123-cloud/marketclaw:' + version) process.exit(1);
 NODE
-archive_name=$(basename "$archive")
-(cd "$(dirname "$archive")" && sha256sum -c "$(basename "$checksum")")
+if [ "$image_source" = offline ]; then
+  [ "$(dirname "$archive")" = "$release" ] && [ "$(dirname "$checksum")" = "$release" ] || exit 1
+  (cd "$release" && sha256sum -c "$(basename "$checksum")")
+fi
 metadata_digest=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).imageDigest' "$metadata")
 image_tag=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).imageTag' "$metadata")
+immutable_image=ghcr.io/yinuocheng123-cloud/marketclaw@$metadata_digest
+
+# Candidate names must not already belong to a previous invocation or another service.
+for name in "$MC_CANDIDATE_APP" "$MC_CANDIDATE_CADDY"; do
+  if docker container inspect "$name" >/dev/null 2>&1; then printf '%s\n' 'candidate slot is occupied; preserve it' >&2; exit 1; fi
+done
 
 current_version=$(docker inspect "$MC_ACTIVE_APP" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')
 current_commit=$(docker inspect "$MC_ACTIVE_APP" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')
@@ -104,10 +270,14 @@ docker exec -i "$restore_name" pg_restore -U postgres -d restore_check --no-owne
 restored_tables=$(docker exec "$restore_name" psql -U postgres -d restore_check -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
 [ "$restored_tables" -gt 0 ]
 
+if [ "$image_source" = registry ]; then
+  docker pull "$immutable_image" >/dev/null
+  docker image inspect "$immutable_image" --format '{{json .RepoDigests}}' |
+    node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{if(!JSON.parse(s).includes(process.argv[1]))process.exit(1)})' "$immutable_image"
+  image_id=$(docker image inspect "$immutable_image" --format '{{.Id}}')
+else
 docker load -i "$archive" >/dev/null
 image_id=$(docker image inspect "$image_tag" --format '{{.Id}}')
-[ "$(docker image inspect "$image_tag" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$version" ]
-[ "$(docker image inspect "$image_tag" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$commit" ]
 # docker save exports the selected platform manifest, not its registry index.
 # Bind the loaded image to the exact archive hash emitted by the trusted build.
 archive_sha=$(sha256sum "$archive" | cut -d ' ' -f 1)
@@ -131,6 +301,10 @@ const manifest = JSON.parse(bytes);
 assert.ok(loaded === descriptor.digest || loaded === manifest.config.digest, 'loaded image differs from official platform');
 console.log('officialArchiveLoadedIdentity=PASS');
 ARCHIVE_IDENTITY
+fi
+[ "$(docker image inspect "$image_id" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')" = "$version" ]
+[ "$(docker image inspect "$image_id" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$commit" ]
+[ "$(docker run --rm --network none --read-only --entrypoint cat "$image_id" .next/BUILD_ID)" = "${commit%${commit#????????????}}" ]
 
 # Read the contract from the verified new image, without starting the app or
 # contacting any service. Runtime env snapshots are private, release-specific.
@@ -201,4 +375,16 @@ cp "$release/.active.env" /opt/marketclaw/release-runner/current-active.env
 cp "$release/.candidate.env" /opt/marketclaw/release-runner/current-candidate.env
 stop_candidate
 trap - EXIT HUP INT TERM
-printf 'release=PASS version=%s commit=%s image=%s backup=%s health=PASS database=PASS rollbackReady=%s\n' "$version" "$commit" "$image_id" "$backup" "$current_version"
+node - "$release" "$version" "$commit" "$metadata_digest" "$image_id" "$current_image" "$current_version" "$backup" "$MC_ACTIVE_APP" "$MC_CANDIDATE_APP" "$MC_CANDIDATE_CADDY" "$archive" <<'RELEASE_RECEIPT'
+const fs=require('node:fs');
+const {execFileSync}=require('node:child_process');
+const [release,version,commit,digest,image,previousImage,previousVersion,backup,activeApp,app,caddy,archive]=process.argv.slice(2);
+const candidates=[app,caddy].map(name=>{
+  const c=JSON.parse(execFileSync('docker',['container','inspect',name],{encoding:'utf8'}))[0];
+  return {Id:c.Id,Name:c.Name,Image:c.Image,project:c.Config.Labels['com.docker.compose.project'],service:c.Config.Labels['com.docker.compose.service']};
+});
+const record={version,commit,digest,image,previousImage,previousVersion,backup,activeApp,candidates,completedAt:new Date().toISOString(),archive:archive==='-'?null:archive,
+  archiveSHA256:archive==='-'?null:execFileSync('sha256sum',[archive],{encoding:'utf8'}).split(/\s+/)[0]};
+fs.writeFileSync(release+'/release-completed.json',JSON.stringify(record,null,2),{flag:'wx',mode:0o600});
+RELEASE_RECEIPT
+printf 'release=PASS version=%s commit=%s image=%s backup=%s health=PASS database=PASS rollbackReady=%s businessAcceptance=PENDING retention=UNCHANGED\n' "$version" "$commit" "$image_id" "$backup" "$current_version"

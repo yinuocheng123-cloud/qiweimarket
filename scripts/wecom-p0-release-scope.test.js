@@ -436,7 +436,7 @@ test('PR92 freezes reviewed runtime, migration, dependency and release inputs', 
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
 
-test('both PR92 workflows check out and build the same immutable PR head and test profile', () => {
+test('both active workflows check out and build the same immutable PR93 head and test profile', () => {
   const fs = require('node:fs');
   const identity = '$' + '{{ github.event.pull_request.head.sha || github.sha }}';
   for (const name of ['v1-ci.yml', 'v1-release-gate.yml']) {
@@ -445,9 +445,93 @@ test('both PR92 workflows check out and build the same immutable PR head and tes
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.27-wecom-formal-test'));
+    assert.ok(source.includes('v1.4.28-release-lifecycle-test'));
     assert.ok(!source.includes('$' + '{{ github.sha }}'));
     assert.match(source, /test:rc8-shared-host -- --scope-version/);
     assert.match(source, /persist-credentials: false/);
   }
+});
+
+test('PR93 separates its exact six reviewed files from checker/CI adaptation and the generated runtime lock', () => {
+  const p=profileForVersion('v1.4.28-release-lifecycle-test');
+  assert.equal(p.baseline,'9199211c02ec3845fa53680e0790b69322243c69');
+  assert.equal(p.application,p.baseline);
+  assert.equal(p.reviewedRelease,'07dee77526695f3e228ee9ebe075c446922e52be');
+  assert.deepEqual(p.releaseFiles,[
+    '.github/workflows/release-image.yml','deployment/shared-host/scripts/release-formal-slot.sh',
+    'docs/operations/MARKETCLAW_V1_RELEASE_STANDARD.md','docs/version-history/INDEX.md',
+    'scripts/release-production.ps1','scripts/release-production.test.js'
+  ].sort());
+  assert.deepEqual(p.ciFiles,[
+    '.github/workflows/v1-ci.yml','.github/workflows/v1-release-gate.yml',
+    'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
+    'deployment/shared-host/tools/runtime-dependency-lock.js',
+    'scripts/security-patch-contract.test.js','scripts/wecom-p0-release-scope.js','scripts/wecom-p0-release-scope.test.js'
+  ].sort());
+  const actual=require('node:child_process').execFileSync('git',['diff','--name-only',p.baseline,p.reviewedRelease],{encoding:'utf8'}).trim().split(/\r?\n/);
+  assert.deepEqual(actual.sort(),p.releaseFiles);
+  assert.deepEqual(p.files,[...p.releaseFiles,...p.ciFiles].sort());
+  assertScope(p.files,p.version,p.baseline);
+  for(const file of p.files) assert.throws(()=>assertScope(p.files.filter(x=>x!==file),p.version,p.baseline),/exact reviewed/);
+  for(const extra of ['app/unapproved.ts','lib/wecom/authorization-service.ts','prisma/schema.prisma',
+    'package.json','deployment/shared-host/compose.yml','.env.production','scripts/other.js'])
+    assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+  assert.throws(()=>assertScope(p.files,p.version,profileForVersion('v1.4.27-wecom-formal-test').baseline),/incorrect reviewed baseline/);
+  assert.equal(profileForVersion('v1.4.27-wecom-formal-test').files.length,25);
+});
+
+test('PR93 freezes all six reviewed files and merged runtime, refusing dirty or unrelated adaptation', () => {
+  const p=profileForVersion('v1.4.28-release-lifecycle-test');
+  const frozen=['app','components','lib','prisma','Dockerfile','package.json','package-lock.json',
+    'next.config.ts','next.config.mjs','proxy.ts','tsconfig.json','instrumentation.ts','scripts/start.js','scripts/prepare-release-model.cjs'];
+  const runner=(change={})=>(_cmd,args)=>{
+    if(args[0]==='merge-base'){assert.notEqual(args[2],change.ancestor,'missing reviewed ancestor');return '';}
+    if(args.join(' ')==='diff --name-only HEAD')return change.dirty||'';
+    if(args.includes('--')){
+      if(args[2]===p.reviewedRelease){assert.deepEqual(args.slice(5),p.releaseFiles);return change.release||'';}
+      assert.equal(args[2],p.application);assert.deepEqual(args.slice(5),frozen);return change.runtime||'';
+    }
+    if(args[2]===p.reviewedRelease)return (change.adaptation||p.ciFiles).join('\n');
+    assert.equal(args[2],p.baseline);
+    return (args[3]===p.reviewedRelease?(change.reviewed||p.releaseFiles):p.files).join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(),p.version).files,13);
+  for(const file of p.releaseFiles)assert.throws(()=>verifyCommittedCandidate(runner({release:file}),p.version),/reviewed release files changed/);
+  for(const file of frozen)assert.throws(()=>verifyCommittedCandidate(runner({runtime:file}),p.version),/fixed application changed/);
+  for(const ancestor of [p.baseline,p.reviewedRelease])assert.throws(()=>verifyCommittedCandidate(runner({ancestor}),p.version),/missing reviewed ancestor/);
+  assert.throws(()=>verifyCommittedCandidate(runner({dirty:'scripts/start.js'}),p.version),/commit tracked/);
+  assert.throws(()=>verifyCommittedCandidate(runner({reviewed:p.releaseFiles.slice(1)}),p.version),/exact six/);
+  for(const adaptation of [p.ciFiles.slice(1),[...p.ciFiles,p.releaseFiles[0]]])
+    assert.throws(()=>verifyCommittedCandidate(runner({adaptation}),p.version),/exact CI adaptation/);
+});
+
+test('PR93 and historical PR92 retain exact dependency-lock contracts and all negative probes', () => {
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const file=path.join(__dirname,'security-patch-contract.test.js');
+  const source=fs.readFileSync(file,'utf8');
+  const checks=source.slice(0,source.indexOf('async function main()'))+'\nverify(currentPackage,currentLock);\n'+
+    source.slice(source.indexOf('  const mutations ='),source.indexOf('  const nextVersion ='))+'\nglobalThis.negativeCount=mutations.length;';
+  for(const version of ['v1.4.27-wecom-formal-test','v1.4.28-release-lifecycle-test']){
+    const context={require:require('node:module').createRequire(file),__dirname,process:{argv:['node',file,'--scope-version',version]}};
+    vm.runInNewContext(checks,context);assert.ok(context.negativeCount>=25);
+  }
+  // The remaining real installed-version/native-codec checks are still run by CI.
+  assert.match(source,/isCallbackTest \? '16.4.3'/);
+  assert.match(source,/nativePngAvifRoundTrip=true/);
+});
+
+test('resource-finalization audit declares only the exact approval input without permitting unknown names',()=>{
+  const {classificationForEnvironment,render}=require('../deployment/shared-host/tools/runtime-dependency-lock');
+  const input='MARKETCLAW_RESOURCE_FINALIZATION_APPROVED';
+  assert.equal(classificationForEnvironment(input),'VERIFIED_PRODUCTION_FACT');
+  for(const name of [input+'_BYPASS','MARKETCLAW_RESOURCE_FINALIZATION_SKIP','MARKETCLAW_RESOURCE_UNREVIEWED'])
+    assert.equal(classificationForEnvironment(name),null);
+  const audit=render(require('node:path').join(__dirname,'../deployment/shared-host'));
+  assert.deepEqual(audit.unknown,[]);
+  const lock=require('node:fs').readFileSync(require('node:path').join(__dirname,'../deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties'),'utf8');
+  assert.equal(lock.replace(/\r\n/g,'\n'),audit.content,'committed runtime dependency lock must reproduce exactly');
+  const declaration=audit.dependencies.find(d=>d.type==='ENVIRONMENT'&&d.name===input);
+  assert.ok(declaration);
+  assert.equal(declaration.verification,'exact_owner_business_acceptance_and_itemized_cleanup_approval_required_before_execution');
+  assert.match(audit.content,/fail_rule=BLOCKED/);
 });
