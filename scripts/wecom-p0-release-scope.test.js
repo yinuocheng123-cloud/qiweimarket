@@ -436,7 +436,7 @@ test('PR92 freezes reviewed runtime, migration, dependency and release inputs', 
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
 
-test('current callback logging workflows check out and build the same immutable PR head and scope', () => {
+test('current callback repair workflows check out and build the same immutable PR head and scope', () => {
   const fs = require('node:fs');
   const identity = '$' + '{{ github.event.pull_request.head.sha || github.sha }}';
   for (const name of ['v1-ci.yml', 'v1-release-gate.yml']) {
@@ -445,12 +445,30 @@ test('current callback logging workflows check out and build the same immutable 
     assert.ok(checkouts.length > 0);
     for (const checkout of checkouts) assert.ok(checkout.startsWith('\n        with:\n          ref: ' + identity + '\n'));
     assert.ok(source.includes('MARKETCLAW_BUILD_COMMIT: ' + identity));
-    assert.ok(source.includes('v1.4.29'));
+    assert.ok(source.includes('v1.4.30-data-callback-test'));
     assert.ok(!source.includes('v1.4.27-wecom-formal-test'));
     assert.ok(!source.includes('$' + '{{ github.sha }}'));
     assert.match(source, /test:rc8-shared-host -- --scope-version/);
     assert.match(source, /persist-credentials: false/);
   }
+});
+
+test('data URL receiver repair freezes two runtime files and rejects unrelated scope or runtime drift', () => {
+  const p = profileForVersion('v1.4.30-data-callback-test');
+  assert.equal(p.baseline, '8d535fb615d99c6ffdfc0b6ae6ed65c0e0a21791');
+  assert.equal(p.application, '50895358d63d599f353918564f856e99b77c197b');
+  assert.equal(p.files.length, 11);
+  assertScope(p.files, p.version, p.baseline);
+  for (const file of p.files) assert.throws(() => assertScope(p.files.filter(x => x !== file), p.version, p.baseline));
+  for (const file of ['app/api/wecom/command/route.ts', 'lib/wecom/authorization-service.ts', 'prisma/schema.prisma', 'lib/auth-mode.ts', 'deployment/shared-host/compose.yml', 'package-lock.json', 'scripts/release-capacity-exception.cjs']) {
+    assert.throws(() => assertScope([...p.files, file], p.version, p.baseline));
+  }
+  const run = changed => (_cmd, args) => {
+    if (args[0] === 'merge-base' || args.join(' ') === 'diff --name-only HEAD') return '';
+    return args.includes('--') ? changed : p.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(run(''), p.version).files, 11);
+  assert.throws(() => verifyCommittedCandidate(run('lib/wecom/callback-service-adapter.ts'), p.version), /fixed application changed/);
 });
 
 test('v1429 deployment binding preserves the released application and exact tool-only scope', () => {

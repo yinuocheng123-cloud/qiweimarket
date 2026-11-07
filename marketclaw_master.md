@@ -1,5 +1,13 @@
 # MarketClaw 企业开通 SOP
 
+## 服务商身份权威索引（2026-11-07 历史回收）
+
+- MarketClaw 服务商品牌：**创始记科技**；官方企业全称：**杭州创始记科技发展有限公司**；服务商 CorpID：**`wwabcb206414b351ae`**。
+- 来源：2026-10-24 08:32:51 CST，Codex `market17` 会话读取腾讯服务商后台「服务商信息」页面，同页明确显示以上三项。2026-08-27 及 2026-10-15 历史记录出现同一值。原始记录位置、行号、SHA-256 和身份分类见[数据回调修复与身份证据](docs/version-history/2026-11-07-data-callback-receiver.md#recovered-provider-identity)。这是历史官方页面证据，不冒充本日重新登录核验。
+- 原配精材授权 CorpID `wpBti9DwAAgfIfuGKWQFjrS5xVr0N42w`、正式 Tenant `cmuhz51bl0000ox0rj6jluaqv`、应用 SuiteID `wwae11000262742fc3` 均不是服务商 CorpID；不得互换，不得按名称推断员工 UserID。
+- 2026-11-07 数据回调 GET 的真实失败为 `INVALID_RECEIVER`；线上误用 SuiteID 且缺少服务商 CorpID 配置。数据 URL 校验须严格比对上述服务商身份；不接受 URL 参数自选身份，不改变 POST、授权或租户数据。
+- 本条回收不执行生产配置修改或再次腾讯校验。后续无需再次要求负责人提供已回收的服务商 CorpID；任何身份变更必须以新的官方证据覆盖状态并保留历史。
+
 ## v1.4.10 正式发布入口（2026-10-11）
 
 - 负责人已批准 v1.4.10 主应用按本地 → GitHub → 生产连续发布。DataZone 程序审核包仍独立，不随主应用自动上传、送审或开权。

@@ -73,10 +73,15 @@ function decryptPayload(encryptedPayload: string, encodingAesKey: string) {
   }
 }
 
-function callbackConfiguration() {
+function callbackConfiguration(urlKind: "instruction" | "data" = "instruction") {
   const token = process.env.WECOM_CALLBACK_TOKEN || "";
   const encodingAesKey = process.env.WECOM_ENCODING_AES_KEY || "";
-  const receiverId = process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
+  // Tencent verifies a third-party data URL with the provider's CorpID, not
+  // the SuiteID or an installed customer's CorpID. Never infer it from input.
+  // Instruction and POST verification retain their existing identity contract.
+  const receiverId = urlKind === "data"
+    ? process.env.WECOM_CORP_ID || ""
+    : process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
   if (!token || !encodingAesKey || !receiverId) return null;
   return { token, encodingAesKey, receiverId };
 }
@@ -124,7 +129,7 @@ async function readBodyLimited(request: Request) {
   return Buffer.concat(chunks, total).toString("utf8");
 }
 
-export function verifyWecomCallbackUrl(searchParams: URLSearchParams): WecomVerificationResult {
+export function verifyWecomCallbackUrl(searchParams: URLSearchParams, urlKind: "instruction" | "data" = "instruction"): WecomVerificationResult {
   const signature = searchParams.get("msg_signature") || "";
   const timestamp = searchParams.get("timestamp") || "";
   const nonce = searchParams.get("nonce") || "";
@@ -140,7 +145,7 @@ export function verifyWecomCallbackUrl(searchParams: URLSearchParams): WecomVeri
   ) {
     return { ok: false, status: "INVALID_PARAMETERS", httpStatus: 400 };
   }
-  const configuration = callbackConfiguration();
+  const configuration = callbackConfiguration(urlKind);
   if (!configuration) {
     return { ok: false, status: "VERIFICATION_NOT_CONFIGURED", httpStatus: 503 };
   }

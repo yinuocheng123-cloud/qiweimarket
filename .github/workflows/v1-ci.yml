@@ -52,7 +52,7 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
           MARKETCLAW_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-          MARKETCLAW_RELEASE_TAG: v1.4.29-deployment-test
+          MARKETCLAW_RELEASE_TAG: v1.4.30-data-callback-test
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
@@ -134,7 +134,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        run: npm run test:rc8-shared-host -- --scope-version v1.4.29-deployment-test
+        run: npm run test:rc8-shared-host -- --scope-version v1.4.30-data-callback-test
       - name: Verify Prisma singleton, pool budget, and request fanout regression
         run: npm run test:prisma-connection-exhaustion
       - name: Verify scope guard regressions
