@@ -1,0 +1,107 @@
+{
+  "status": "PASS_TEST",
+  "officialWecom": false,
+  "database": "isolated-local-postgresql",
+  "checks": 19,
+  "results": [
+    {
+      "name": "events:valid",
+      "status": 200,
+      "elapsedMs": 903
+    },
+    {
+      "name": "events:signature",
+      "status": 403,
+      "elapsedMs": 27
+    },
+    {
+      "name": "events:receiver",
+      "status": 403,
+      "elapsedMs": 18
+    },
+    {
+      "name": "events:ciphertext",
+      "status": 400,
+      "elapsedMs": 14
+    },
+    {
+      "name": "events:missing",
+      "status": 400,
+      "elapsedMs": 14
+    },
+    {
+      "name": "command:valid",
+      "status": 200,
+      "elapsedMs": 17
+    },
+    {
+      "name": "command:signature",
+      "status": 403,
+      "elapsedMs": 12
+    },
+    {
+      "name": "command:receiver",
+      "status": 403,
+      "elapsedMs": 10
+    },
+    {
+      "name": "command:ciphertext",
+      "status": 400,
+      "elapsedMs": 19
+    },
+    {
+      "name": "command:missing",
+      "status": 400,
+      "elapsedMs": 13
+    },
+    {
+      "name": "active notification",
+      "status": 200,
+      "elapsedMs": 134
+    },
+    {
+      "name": "duplicate notification",
+      "status": 200,
+      "elapsedMs": 12
+    },
+    {
+      "name": "unknown enterprise",
+      "status": 403,
+      "elapsedMs": 13
+    },
+    {
+      "name": "wrong envelope receiver",
+      "status": 403,
+      "elapsedMs": 7
+    },
+    {
+      "name": "command rejects corporate notification",
+      "status": 403,
+      "elapsedMs": 8
+    },
+    {
+      "name": "invalid signature",
+      "status": 403,
+      "elapsedMs": 7
+    },
+    {
+      "name": "duplicate recipient",
+      "status": 403,
+      "elapsedMs": 7
+    },
+    {
+      "name": "stale notification",
+      "status": 403,
+      "elapsedMs": 7
+    },
+    {
+      "name": "cancelled enterprise",
+      "status": 403,
+      "elapsedMs": 10
+    }
+  ],
+  "notificationRows": 1,
+  "encryptedAtRest": true,
+  "unauthorizedWrites": 0,
+  "secretLogLeak": false
+}

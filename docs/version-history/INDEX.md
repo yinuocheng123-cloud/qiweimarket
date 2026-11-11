@@ -1,3 +1,4 @@
+- [DATAZONE_MOBILE_REPLY_LOOP_20261111](2026-11-11-datazone-mobile-reply-loop.md): live permission/configuration blockers verified; local focused retrieval fix, real mobile E2E pending.
 - [YUANPEI_CUSTOMER_FOUNDATION_V1](2026-11-11-yuanpei-customer-foundation-v1.md): verified WeCom customer entry, manual creation boundary, retained bulk handover and reporting.
 - [CUSTOMER_BATCH_HANDOVER_V1](2026-11-11-customer-batch-handover-v1.md): administrator preview, filtered and selected bulk assignment, atomic handover history, isolated HTTP/Edge acceptance.
 - [CONVERSATION_WRITE_AUTHORIZATION_P0](2026-11-10-conversation-write-authorization.md): takeover reproduced through real HTTP; 75 authorization/atomicity scenarios and affected regressions pass; separate security fix, Draft PR only, no deployment.
@@ -184,3 +185,5 @@
 - [THREE_CUSTOMER_CASES_CONTEXT](2026-10-16-three-customer-cases.md): local history-to-model correction; five new offline checks pass, no Ark/chat export/production changes; effective glue knowledge and real-model acceptance unverified.
 
 - [V1428_DEPLOYMENT_REPAIR_20261105](2026-11-05-v1428-deployment-repair.md): independent fixed-artifact deployment repair; bounded single-use capacity exception and deployment/authorization lifecycle separation. Local validation in progress; no production change or real acceptance claimed.
+
+- [2026-11-11 callback/DataZone audit](2026-11-11-callback-datazone-audit.md)：恢复PR97数据GET、修复企业通知接收，独立候选；生产/官方回调/手机仍待真实验收。

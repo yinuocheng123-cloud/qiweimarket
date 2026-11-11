@@ -1,0 +1,25 @@
+{
+  "version": "v1.4.35-callback-audit-test",
+  "baseline": "717ca010aa02269d3c1d48fcc4e9c3d060800a22",
+  "application": "7f711c8435756127d6fa16a130639c98ec9c8640",
+  "files": [
+    ".github/workflows/v1-ci.yml",
+    ".github/workflows/v1-release-gate.yml",
+    "app/api/wecom/events/route.ts",
+    "docs/acceptance/2026-11-11-callback-datazone-audit/README.md",
+    "docs/acceptance/2026-11-11-callback-datazone-audit/local-http.json",
+    "docs/version-history/2026-11-11-callback-datazone-audit.md",
+    "docs/version-history/2026-11-11-datazone-mobile-reply-loop.md",
+    "docs/version-history/INDEX.md",
+    "lib/knowledge/knowledge-mvp.ts",
+    "lib/wecom/callback-service-adapter.ts",
+    "scripts/callback-datazone-audit-scope.json",
+    "scripts/callback-http-acceptance.js",
+    "scripts/datazone-callback-receiver.test.js",
+    "scripts/knowledge-relevance-ranking.test.js",
+    "scripts/security-patch-contract.test.js",
+    "scripts/wecom-callback-protocol-acceptance.js",
+    "scripts/wecom-p0-release-scope.js",
+    "scripts/wecom-p0-release-scope.test.js"
+  ]
+}

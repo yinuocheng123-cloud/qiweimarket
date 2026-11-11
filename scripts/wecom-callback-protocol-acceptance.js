@@ -103,6 +103,23 @@ const previous = {
   const validGet = new URLSearchParams({ msg_signature: signature(token, timestamp, nonce, encryptedEcho), timestamp, nonce, echostr: encryptedEcho });
   assert.deepEqual(verifyWecomCallbackUrl(validGet), { ok: true, echo: "synthetic-verification-echo" });
 
+  const providerCorpId = process.env.WECOM_CORP_ID;
+  const dataEcho = encryptMessage("synthetic-verification-echo", key, providerCorpId);
+  const dataGet = new URLSearchParams({ msg_signature: signature(token, timestamp, nonce, dataEcho), timestamp, nonce, echostr: dataEcho });
+  assert.deepEqual(verifyWecomCallbackUrl(dataGet, "data"), { ok: true, echo: "synthetic-verification-echo" });
+  assert.deepEqual(verifyWecomCallbackUrl(validGet, "data"), { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 });
+  assert.deepEqual(verifyWecomCallbackUrl(dataGet), { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 });
+  const forgedDataIdentity = new URLSearchParams(validGet);
+  forgedDataIdentity.set("corpid", providerCorpId);
+  forgedDataIdentity.set("receiveid", receiverId);
+  assert.deepEqual(verifyWecomCallbackUrl(forgedDataIdentity, "data"), { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 });
+  delete process.env.WECOM_CORP_ID;
+  process.env.WECOM_RECEIVE_ID = providerCorpId;
+  assert.deepEqual(verifyWecomCallbackUrl(dataGet, "data"), { ok: false, status: "VERIFICATION_NOT_CONFIGURED", httpStatus: 503 });
+  assert.deepEqual(verifyWecomCallbackUrl(validGet), { ok: true, echo: "synthetic-verification-echo" });
+  process.env.WECOM_CORP_ID = providerCorpId;
+  delete process.env.WECOM_RECEIVE_ID;
+
   const invalidGet = new URLSearchParams(validGet);
   invalidGet.set("msg_signature", "0".repeat(40));
   assert.deepEqual(verifyWecomCallbackUrl(invalidGet), { ok: false, status: "INVALID_SIGNATURE", httpStatus: 403 });
@@ -193,7 +210,7 @@ const previous = {
 
   assert.doesNotMatch(adapterSource, /@prisma|PrismaClient|battle-store|BattleRecord|console\.(?:log|info|warn|error)/);
   assert.match(commandRouteSource, /verifyWecomCallbackPost\(request\)/);
-  assert.match(eventRouteSource, /verifyWecomCallbackPost\(request\)/);
+  assert.match(eventRouteSource, /verifyWecomCallbackPost\(request, "data"\)/);
   assert.doesNotMatch(adapterSource + commandRouteSource + eventRouteSource, new RegExp(token, "g"));
   assert.doesNotMatch(adapterSource + commandRouteSource + eventRouteSource, new RegExp(encodingAesKey, "g"));
 
@@ -262,6 +279,11 @@ const previous = {
       const originalWarn = console.warn;
       const url = new URL(`https://market.zhengmu.cn/api/wecom/${routeName}`);
       url.search = params.toString();
+      if (routeName === "events" && ["success", "repeat-success", "configuration", "signature", "invalid"].includes(name)) {
+        url.search = dataGet.toString();
+        if (name === "signature") url.searchParams.set("msg_signature", "0".repeat(40));
+        if (name === "invalid") url.searchParams.set("timestamp", "invalid");
+      }
       url.searchParams.set("auth_code", "synthetic-private-auth-code");
       let response;
       try {
@@ -294,12 +316,33 @@ const previous = {
       assert.equal(Number.isNaN(Date.parse(record.timestamp)), false);
       assert.ok(Number.isFinite(record.elapsedMs) && record.elapsedMs >= 0);
       const serialized = JSON.stringify(records);
-      for (const secret of [token, encodingAesKey, nonce, encryptedEcho, receiverId, "synthetic-verification-echo", "synthetic-private-auth-code", "synthetic-private-cookie", "synthetic-private-bearer"]) {
+      for (const secret of [token, encodingAesKey, nonce, encryptedEcho, dataEcho, receiverId, providerCorpId, "synthetic-verification-echo", "synthetic-private-auth-code", "synthetic-private-cookie", "synthetic-private-bearer"]) {
         assert.equal(serialized.includes(secret), false, "GET diagnostics must not contain request or decrypted fields");
       }
       getDiagnosticChecks++;
     }
   }
+  // Real route calls: a valid signature must not allow a SuiteID, customer ID,
+  // or query-selected identity to replace the configured provider identity.
+  let dataIdentityRouteChecks = 0;
+  for (const untrustedReceiver of [receiverId, "ww-synthetic-customer", "ww-unconfigured-receiver"]) {
+    const encrypted = encryptMessage("synthetic-private-echo", key, untrustedReceiver);
+    const url = new URL("https://market.zhengmu.cn/api/wecom/events");
+    url.search = new URLSearchParams({ msg_signature: signature(token, timestamp, nonce, encrypted), timestamp, nonce, echostr: encrypted, corpid: untrustedReceiver }).toString();
+    const response = await eventsRoute.GET(new Request(url));
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).status, "INVALID_RECEIVER");
+    dataIdentityRouteChecks++;
+  }
+  const missingCorpUrl = new URL("https://market.zhengmu.cn/api/wecom/events");
+  missingCorpUrl.search = dataGet.toString();
+  delete process.env.WECOM_CORP_ID;
+  try {
+    const response = await eventsRoute.GET(new Request(missingCorpUrl));
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).status, "VERIFICATION_NOT_CONFIGURED");
+    dataIdentityRouteChecks++;
+  } finally { process.env.WECOM_CORP_ID = providerCorpId; }
   assert.deepEqual(routeInstructions, [eventXml], "GET verification must not enter authorization handling");
   assert.equal(deferredTasks.length, 0);
 
@@ -328,7 +371,9 @@ const previous = {
       callbackVerificationDiagnosticsRedaction: "PASS"
     },
     credentialValueOutput: false,
-    getDiagnosticChecks
+    getDiagnosticChecks,
+    dataIdentityAdapterChecks: 6,
+    dataIdentityRouteChecks
   }));
 })().finally(() => {
   if (previous.token === undefined) delete process.env.WECOM_CALLBACK_TOKEN; else process.env.WECOM_CALLBACK_TOKEN = previous.token;
