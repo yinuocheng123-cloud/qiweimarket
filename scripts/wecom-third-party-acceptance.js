@@ -35,6 +35,7 @@ const packs = [];
 const users = [];
 const identities = [];
 const bindings = [];
+const runtimeRows = new Map();
 let credentialUpdates = 0;
 let failNextBusinessPackCreate = false;
 let failExchangeResultWrites = 0;
@@ -119,6 +120,8 @@ const notificationStore = {
 const tx = {
   wecomTenantBindingIntent: { findUnique: async () => null, findFirst: async () => null },
   $queryRaw: async () => [],
+  accountAuditEvent: { findUnique: async () => null },
+  wecomDataZoneRuntime: { create: async ({data}) => { runtimeRows.set(key(data.suiteId,data.corpId),data); return data; } },
   wecomAuthorizationAttempt: attemptStore,
   wecomAuthorizationNotification: notificationStore,
   wecomAuthorization: {
@@ -177,10 +180,12 @@ const prisma = {
     const authorizationSnapshot = new Map([...authorizations].map(([k, v]) => [k, { ...v }]));
     const attemptSnapshot = new Map([...attempts].map(([k, v]) => [k, { ...v }]));
     const notificationSnapshot = new Map([...notifications].map(([k, v]) => [k, { ...v }]));
+    const runtimeSnapshot = new Map(runtimeRows);
     const lengths = [enterprises.length, packs.length, users.length, bindings.length, identities.length];
     try {
       return await callback(tx);
     } catch (error) {
+      runtimeRows.clear(); for (const [k,v] of runtimeSnapshot) runtimeRows.set(k,v);
       authorizations.clear(); for (const [k, v] of authorizationSnapshot) authorizations.set(k, v);
       attempts.clear(); for (const [k, v] of attemptSnapshot) attempts.set(k, v);
       notifications.clear(); for (const [k, v] of notificationSnapshot) notifications.set(k, v);
@@ -228,6 +233,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   const concurrentInstall = await Promise.allSettled([service.installAuthorization("synthetic-auth-code"), service.installAuthorization("synthetic-auth-code")]);
   assert.ok(concurrentInstall.some(result => result.status === "fulfilled"));
   await service.installAuthorization("synthetic-auth-code");
+  assert.equal(runtimeRows.size, 1);
   assert.equal(enterprises.length, 1);
   assert.equal(packs.length, 1);
   assert.equal(users.length, 1);
@@ -546,7 +552,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
   assert.doesNotMatch(combined, /console\.(?:log|info|warn|error)\([^)]*(?:ticket|secret|token|permanent)/i);
   assert.match(sdk, /不会读取聊天原文/);
   assert.match(sdk, /人工发送/);
-  assert.match(installStart, /createWecomBrowserState\("install"\)/);
+  assert.match(installStart, /createSelfServiceInstallState\(\)/);
   assert.match(installStart, /WECOM_INSTALL_STATE_COOKIE/);
   assert.match(installStart, /redirect_uri/);
   assert.match(installComplete, /state !== cookieState/);
@@ -690,6 +696,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
         const processEnterpriseIds = [...new Set(processAuthorizations.map(item => item.enterpriseId))];
         await db.wecomEmployeeBinding.deleteMany({ where: { suiteId: processSuiteId } });
         await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId: processSuiteId } });
+        await db.wecomDataZoneRuntime.deleteMany({ where: { suiteId: processSuiteId } });
         await db.wecomAuthorization.deleteMany({ where: { suiteId: processSuiteId } });
         await db.businessPack.deleteMany({ where: { enterpriseId: { in: processEnterpriseIds } } });
         await db.user.deleteMany({ where: { enterpriseId: { in: processEnterpriseIds } } });
@@ -699,6 +706,7 @@ const secretStore = loadTypescriptModule(path.join(root, "lib/wecom/secret-store
       }
     } finally {
       await db.wecomEmployeeBinding.deleteMany({ where: { suiteId } });
+      await db.wecomDataZoneRuntime.deleteMany({ where: { suiteId } });
       await db.wecomAuthorization.deleteMany({ where: { suiteId } });
       await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId } });
       await db.wecomSuiteCredential.deleteMany({ where: { suiteId } });

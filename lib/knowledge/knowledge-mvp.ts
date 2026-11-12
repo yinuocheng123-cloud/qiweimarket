@@ -285,6 +285,10 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
   }
   const fragments = queryFragments(query);
   const offeringRange = asksOfferingRange(query);
+  // A complete topic after a causal/method question is intentional evidence,
+  // even if it is the only shared fragment. Require the whole topic so a
+  // shared word inside a longer, unrelated topic remains incidental.
+  const focusedTopic = query.match(/(?:为什么|为何|怎么|如何)([\u3400-\u9fff]{2,8})[？?。！!\s]*$/)?.[1];
   // Preserve explicit lists of single-character terms; do not broaden single-word queries.
   const termList = query.trim().match(/^([\u3400-\u9fff](?:[、，,／/]\s*[\u3400-\u9fff]){1,5})(?:分别)?(?:是什么|指什么|有什么用)?[？?]?$/)?.[1];
   const listedTerms = termList?.match(/[\u3400-\u9fff]/g) ?? [];
@@ -323,7 +327,7 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
       const placeholder = /待补(?:充|齐|全|录入)?|尚无正式(?:清单|目录)|暂无(?:完整)?(?:目录|清单)|占位/.test(paragraph)
         && !/待补|尚无|暂无|缺失|缺少|占位/.test(query);
       const incidentalMatch = fragments.length > 1 && rawScore <= 2 && questionScore === 0 && titleScore === 0
-        && !outlineTopicMatch && !directOfferingAnswer;
+        && !(focusedTopic && lowered.includes(focusedTopic)) && !outlineTopicMatch && !directOfferingAnswer;
       // Only matching content earns a bounded title bonus. Empty headings and
       // usage keywords must never become evidence through the document name.
       const contentScore = /^适用问法[:：]/.test(paragraph) || headingOnly || incidentalMatch ? 0

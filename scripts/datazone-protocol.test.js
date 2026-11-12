@@ -61,9 +61,9 @@ test('client rejects incomplete batches before claiming no message and rejects e
   for (const sender_type of [1,3]) assert.throws(()=>client.parsePreparedMessages({status:'KEYS_REQUIRED',messages:[{msgid:'m',send_time:1,msgtype:1,sender_type,encrypted_secret_key:'synthetic',public_key_ver:1}]}));
 });
 test('client reply length agrees with Python Unicode code points', () => {
-  for (const length of [29,30,150,151]) {
-    const value={status:'ANALYSIS_READY',analysis:{intent_label:'a',judgment:'b',recommended_reply:'😀'.repeat(length),next_action:'c',risk:'d'}};
-    if(length>=30 && length<=150) assert.equal(client.parseAnalysis(value).status,'ready');
+  for (const length of [19,20,300,301]) {
+    const value={status:'ANALYSIS_READY',analysis:{intent_label:'a',judgment:'b',reply_options:['稳妥回应','价值沟通','推进下一步'].map((level,index)=>({level,text:'待核实'+index+'😀'.repeat(length-4),source_refs:[]})),next_action:'c',risk:'d'}};
+    if(length>=20 && length<=300) assert.equal(client.parseAnalysis(value).status,'ready');
     else assert.throws(()=>client.parseAnalysis(value));
   }
 });
@@ -94,7 +94,7 @@ test('real service code releases enterprise notifications for another customer a
   class FixtureError extends Error {constructor(code){super(code);this.code=code;}}
   const service=loadTypescriptModule(file('lib/sales/current-conversation-reply.ts'), {
     '@/lib/prisma':{prisma},
-    '@/lib/wecom/datazone-knowledge':{ensureDataZoneKnowledge:async()=>({kbId:'kb',revision:'a'.repeat(64)}),assertKnowledgeCurrent:async()=>{if(knowledgeChanged)throw new FixtureError('DATAZONE_KNOWLEDGE_REVISION_CHANGED');}},
+    '@/lib/wecom/datazone-knowledge':{ensureDataZoneKnowledge:async()=>({kbId:'kb',revision:'a'.repeat(64),sources:[]}),resolveDataZoneCitations:()=>[],assertKnowledgeCurrent:async()=>{if(knowledgeChanged)throw new FixtureError('DATAZONE_KNOWLEDGE_REVISION_CHANGED');}},
     '@/lib/wecom/configuration':{configuredSuiteId:()=> 'suite-test'},
     '@/lib/wecom/provider-client':{getVerifiedExternalContact:async()=>({name:'synthetic'})},
     '@/lib/wecom/secret-store':{decryptWecomCredential:()=> 'test-notify'},
@@ -102,7 +102,7 @@ test('real service code releases enterprise notifications for another customer a
     '@/lib/wecom/datazone-client':{
       parseAnalysis:value=>({status:'ready',analysis:value.analysis}),
       DATAZONE_ABILITIES:{prepare:'prepare',start:'start',result:'result'},DataZoneError:FixtureError,
-      assertDataZoneAvailable:async()=>{},dataZoneConfiguration:()=>({modelAbilityId:'model',knowledgeBaseId:'kb',privateKeys:{}}),
+      assertDataZoneAvailable:async()=>{},resolveDataZoneConfiguration:()=>({modelAbilityId:'model',knowledgeBaseId:'kb',privateKeys:{}}),
       opaqueHash:value=>crypto.createHash('sha256').update(value).digest('hex'),decryptDataZoneSecretKey:()=> 'synthetic-key',parsePreparedMessages:x=>x,
       safeDataZoneError:()=> 'DATAZONE_KNOWLEDGE_CONTEXT_REQUIRED',
       callDataZoneProgram:async(corp,ability)=>{if(ability==='prepare')return prepared;throw new Error('synthetic model rejection');}
@@ -119,7 +119,7 @@ test('real service code releases enterprise notifications for another customer a
   await assert.rejects(()=>service.currentConversationReply(actor,{customerId:'b',externalUserId:'b'}));
   assert.equal(notificationStatus,'pending');
   assert.equal(resultStatus,'failed');
-  cached={id:'cached',messageId:'m',status:'ready',analysisJson:JSON.stringify({recommended_reply:'synthetic',knowledge_revision:'a'.repeat(64)})};
+  cached={id:'cached',messageId:'m',status:'ready',analysisJson:JSON.stringify({reply_options:['稳妥回应','价值沟通','推进下一步'].map(level=>({level,text:level+'：相关资料待核实，请确认当前的问题。',source_refs:[]})),knowledge_revision:'a'.repeat(64)})};
   prepared=[];
   assert.equal((await service.currentConversationReply(actor,{customerId:'a',externalUserId:'a'})).status,'READY');
   knowledgeChanged=true;

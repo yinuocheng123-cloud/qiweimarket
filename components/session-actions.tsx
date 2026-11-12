@@ -10,7 +10,7 @@ export function SessionActions() {
   const [canAccessAdmin, setCanAccessAdmin] = useState(false);
 
   useEffect(() => {
-    if (pathname === "/login" || pathname === "/wecom/admin-identity") return;
+    if (pathname === "/login" || pathname === "/wecom/admin-identity" || pathname === "/wecom/connect") return;
     const controller = new AbortController();
     fetch("/api/admin", { cache: "no-store", signal: controller.signal })
       .then(response => setCanAccessAdmin(response.ok))
@@ -18,7 +18,7 @@ export function SessionActions() {
     return () => controller.abort();
   }, [pathname]);
 
-  if (pathname === "/login" || pathname === "/wecom/admin-identity") return null;
+  if (pathname === "/login" || pathname === "/wecom/admin-identity" || pathname === "/wecom/connect") return null;
 
   async function logout() {
     setSubmitting(true);

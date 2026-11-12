@@ -23,6 +23,7 @@ const EXACT_PUBLIC_PATHS = new Set([
   "/wecom/admin-identity",
   "/wecom",
   "/wecom/status",
+  "/wecom/connect",
   "/WW_verify_7VkMZloyPsZ6hAPH.txt"
 ]);
 

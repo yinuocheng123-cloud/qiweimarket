@@ -6,24 +6,37 @@ const path = require('node:path');
 const ts = require('typescript');
 const React = require('react');
 const root = path.resolve(__dirname, '..');
-function load(file, overrides) {
+function load(file, overrides, timing = { setTimeout, clearTimeout }) {
   const compiled = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true
   }}).outputText;
   const mod = { exports: {} };
-  new Function('require', 'module', 'exports', compiled)(id => id in overrides ? overrides[id] : id.endsWith('.module.css') ? {} : require(id), mod, mod.exports);
+  new Function('require', 'module', 'exports', 'setTimeout', 'clearTimeout', compiled)(id => id in overrides ? overrides[id] : id.endsWith('.module.css') ? {} : require(id), mod, mod.exports, timing.setTimeout, timing.clearTimeout);
   return mod.exports;
 }
 function nodes(node) { return Array.isArray(node) ? node.flatMap(nodes) : node?.props ? [node, ...nodes(node.props.children)] : []; }
 const deferred = () => { let resolve; const promise = new Promise(r => resolve = r); return { promise, resolve }; };
+const activeHarnesses = new Set();
+test.afterEach(() => { for (const dispose of activeHarnesses) dispose(); });
 async function harness(options = {}) {
   let cursor = 0, tree, pendingEffects = [], native = options.native ?? 'external-a';
   const slots = [], requests = [], copies = [], listeners = {}, timers = [];
+  const cleanups = new Map(), scheduled = new Map();
+  let timerSequence = 0;
+  const timing = { setTimeout(fn, delay) { const id = ++timerSequence; scheduled.set(id, { fn, delay }); return id; }, clearTimeout(id) { scheduled.delete(id); } };
+  const previousGlobals = new Map(['window', 'document', 'navigator', 'fetch', 'sessionStorage'].map(key => [key, Object.getOwnPropertyDescriptor(global, key)]));
+  function dispose() {
+    for (const cleanup of cleanups.values()) cleanup();
+    cleanups.clear(); scheduled.clear();
+    for (const [key, descriptor] of previousGlobals) { if (descriptor) Object.defineProperty(global, key, descriptor); else delete global[key]; }
+    activeHarnesses.delete(dispose);
+  }
+  activeHarnesses.add(dispose);
   const hooks = { ...React,
     useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; },
     useRef(initial) { const i = cursor++; return slots[i] ||= { current: initial }; },
     useCallback(fn, deps) { const i = cursor++; const old = slots[i]; if (!old || deps.some((v,n) => !Object.is(v,old.deps[n]))) slots[i] = { fn, deps }; return slots[i].fn; },
-    useEffect(fn, deps) { const i = cursor++; const old = slots[i]; if (!old || deps.some((v, n) => !Object.is(v, old[n]))) { slots[i] = deps; pendingEffects.push(fn); } }
+    useEffect(fn, deps) { const i = cursor++; const old = slots[i]; if (!old || deps.some((v, n) => !Object.is(v, old[n]))) { slots[i] = deps; pendingEffects.push({ index: i, fn }); } }
   };
   const storage = new Map();
   global.sessionStorage = { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) };
@@ -55,11 +68,13 @@ async function harness(options = {}) {
     '@/lib/sales/wecom-context-client': { readCurrentExternalContact: async () => { if (options.sdkError) throw new Error(options.sdkError); return native; }, readCurrentWecomContext: async () => ({ entry: 'single_chat_tools', externalUserId: native }) },
     '@/components/customer-operations/customer-manual-followup-form': { CustomerManualFollowupForm: () => null },
     '@/lib/arsenal-recommendation': { SALES_SCENES: [] }, '@/components/smart-reply-panel': { SmartReplyPanel: Panel }
-  });
+  }, timing);
   function render() { cursor = 0; pendingEffects = []; tree = WecomSalesWorkspace({ initialTab: options.tab || 'reply', enterpriseName: 'Isolated tenant', initialCustomer: options.initialCustomer, initialManual: options.initialManual }); }
-  async function settle() { for (let i = 0; i < 5; i++) { render(); const effects = pendingEffects; effects.forEach(fn => fn()); await new Promise(setImmediate); } render(); }
+  async function settle() { for (let i = 0; i < 5; i++) { render(); const effects = pendingEffects; effects.forEach(({ index, fn }) => { cleanups.get(index)?.(); const cleanup = fn(); if (typeof cleanup === 'function') cleanups.set(index, cleanup); else cleanups.delete(index); }); await new Promise(setImmediate); } render(); }
   await settle();
-  return { requests, copies, storage, settle,
+  return { requests, copies, storage, settle, dispose,
+    scheduledCount() { return scheduled.size; },
+    async tick(delay) { for (const [id, task] of [...scheduled]) { if (task.delay !== delay) continue; scheduled.delete(id); await task.fn(); } await settle(); },
     async click(label) { await nodes(tree).find(n => n.type === 'button' && n.props.children === label).props.onClick(); await settle(); },
     async select(id) { await nodes(tree).find(n => n.type === 'select' && n.props['aria-label'] === '手动选择客户').props.onChange({ target: { value: id } }); await settle(); },
     panel() { return nodes(tree).find(n => n.type === Panel).props; },
@@ -161,9 +176,27 @@ test('late automatic result cannot overwrite manually entered text or become man
 });
 test('automatic success remains automatic without manual action', async () => {
   const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
-  auto.resolve({ status:'READY', analysisSessionId:'automatic', analysis:{ recommendedReply:'zone reply', summary:'zone summary' } }); await h.settle();
+  auto.resolve({ status:'READY', analysisSessionId:'automatic', customerReply:{ short:'zone short', standard:'zone reply', detailed:'zone detailed' }, analysis:{ recommendedReply:'zone reply', summary:'zone summary' } }); await h.settle();
   assert.equal(h.panel().reply, 'zone reply'); assert.equal(h.panel().mode, 'wecom'); assert.equal(h.panel().manualMessage, '');
   assert.equal(h.requests.some(r => r.url === '/api/sales/analyze'), false);
+});
+test('automatic response rejects missing or identical three-level replies', async () => {
+  for (const customerReply of [undefined, { short:'same', standard:'same', detailed:'same' }]) {
+    const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
+    auto.resolve({ status:'READY', analysisSessionId:'automatic', customerReply, analysis:{ recommendedReply:'legacy reply' } }); await h.settle();
+    assert.equal(h.panel().errorCode, 'DATAZONE_RESULT_FAILED'); assert.equal(h.panel().result, null);
+    h.dispose();
+  }
+});
+test('automatic polling respects visibility and edited drafts and cleans up on unmount', async () => {
+  const h = await harness();
+  const count = () => h.requests.filter(r => r.url === '/api/sales/current-conversation-reply').length;
+  const initial = count(); assert.equal(h.scheduledCount(), 1);
+  await h.tick(12000); assert.equal(count(), initial + 1);
+  document.visibilityState = 'hidden'; await h.tick(12000); assert.equal(count(), initial + 1);
+  document.visibilityState = 'visible'; h.panel().onReplyChange('sales draft'); await h.settle();
+  await h.tick(12000); assert.equal(count(), initial + 1);
+  h.dispose(); assert.equal(h.scheduledCount(), 0);
 });
 test('customer switch clears manual content and rejects late previous-customer result', async () => {
   const h = await harness(); h.panel().onManualMessageChange('customer A draft'); await h.settle();

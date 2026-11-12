@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const startedAt = performance.now();
-  const result = verifyWecomCallbackUrl(new URL(request.url).searchParams);
+  const result = verifyWecomCallbackUrl(new URL(request.url).searchParams, "data");
   if (!result.ok) {
     const correlationId = logWecomCallbackVerificationFailure({ route: "events", status: result.status, httpStatus: result.httpStatus, elapsedMs: performance.now() - startedAt });
     return NextResponse.json({ status: result.status }, { status: result.httpStatus, headers: { "X-Correlation-ID": correlationId, "Cache-Control": "no-store" } });
@@ -20,10 +20,16 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const result = await verifyWecomCallbackPost(request);
+  const result = await verifyWecomCallbackPost(request, "data");
   if (!result.ok) return NextResponse.json({ status: result.status }, { status: result.httpStatus });
   try {
-    if (wecomInstructionType(result.message) === "create_auth") {
+    if (result.eventType === "program_notify") {
+      // A signed notification still needs the current suite's active enterprise
+      // grant. Unknown/cancelled tenants must not be acknowledged as captured.
+      if (!await captureDataZoneNotification(result.message)) {
+        return NextResponse.json({ status: "INVALID_RECEIVER" }, { status: 403 });
+      }
+    } else if (wecomInstructionType(result.message) === "create_auth") {
       await acceptWecomAuthorizationNotification(result.message);
       try {
         after(async () => {
@@ -37,8 +43,7 @@ export async function POST(request: Request) {
         logWecomAuthorizationFailure({ correlationId: randomUUID(), route: "events", operation: "schedule_notification", instructionType: "create_auth", error });
       }
     } else {
-      const captured = await captureDataZoneNotification(result.message);
-      if (!captured) await handleWecomInstruction(result.message);
+      await handleWecomInstruction(result.message);
     }
   } catch (error) {
     logWecomAuthorizationFailure({ correlationId: randomUUID(), route: "events", operation: "handle_instruction", instructionType: wecomInstructionType(result.message), error });

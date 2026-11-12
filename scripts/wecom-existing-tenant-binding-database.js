@@ -74,6 +74,7 @@ async function cleanup() {
   await db.wecomTenantBindingIntent.deleteMany({ where: { suiteId } });
   await db.wecomAuthorizationNotification.deleteMany({ where: { suiteId } });
   await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId } });
+  await db.wecomDataZoneRuntime.deleteMany({ where: { suiteId } });
   await db.wecomAuthorization.deleteMany({ where: { suiteId } });
   await db.knowledgeSource.deleteMany({ where: { id: knowledgeA } });
   await db.customer.deleteMany({ where: { id: customerA } });

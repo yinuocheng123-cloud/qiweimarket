@@ -1,3 +1,4 @@
+import { storedDataZoneConfiguration } from "@/lib/wecom/datazone-runtime";
 import { constants, createHash, privateDecrypt } from "node:crypto";
 import { getCorpAccessToken, WecomProviderError } from "@/lib/wecom/provider-client";
 
@@ -22,7 +23,7 @@ export type PreparedMessage = {
 export type DataZoneAnalysis = {
   intent_label: string;
   judgment: string;
-  recommended_reply: string;
+  reply_options: Array<{ level: "稳妥回应" | "价值沟通" | "推进下一步"; text: string; source_refs: Array<{ source_id: string; content_hash: string; excerpt: string }> }>;
   next_action: string;
   risk: string;
 };
@@ -54,9 +55,18 @@ export function dataZoneConfiguration(corpId: string) {
   return item as { programId: string; modelAbilityId: string; modelId?: string; privateKeys: Record<string, string> };
 }
 
+export async function resolveDataZoneConfiguration(corpId: string) {
+  let records: Record<string, unknown> = {};
+  if (process.env.WECOM_DATAZONE_CORPS_JSON?.trim()) {
+    try { records = JSON.parse(process.env.WECOM_DATAZONE_CORPS_JSON); } catch { throw new DataZoneError("DATAZONE_NOT_CONFIGURED"); }
+    if (Object.prototype.hasOwnProperty.call(records, corpId)) return dataZoneConfiguration(corpId);
+  }
+  try { return await storedDataZoneConfiguration(corpId); } catch { throw new DataZoneError("DATAZONE_NOT_CONFIGURED"); }
+}
+
 const permissionCache = new Map<string, number>();
 export async function assertDataZoneAvailable(corpId: string, fetcher: Fetcher = fetch) {
-  dataZoneConfiguration(corpId);
+  await resolveDataZoneConfiguration(corpId);
   if ((permissionCache.get(corpId) || 0) > Date.now()) return;
   const token = await getCorpAccessToken(corpId, fetcher);
   const response = await fetcher(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/get_corp_auth_info?access_token=${encodeURIComponent(token)}`, {
@@ -84,7 +94,7 @@ function safeReply(value: unknown) {
   const errorOutput = output as Record<string, unknown>;
   if (errorOutput.status === "ERROR") {
     const allowed = ["KNOWLEDGE_CONTEXT_REQUIRED", "KNOWLEDGE_SOURCE_REQUIRED", "MESSAGE_BATCH_INCOMPLETE", "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED", "MODEL_START_UNKNOWN", "MODEL_START_FAILED", "MODEL_RESULT_FAILED", "INVALID_MESSAGE_CURSOR", "INVALID_MESSAGE_BATCH", "INVALID_MESSAGE_KEYS", "MESSAGE_SCOPE_FORBIDDEN", "STATE_UNAVAILABLE"];
-    allowed.push("KNOWLEDGE_NOT_READY", "KNOWLEDGE_SYNC_FAILED", "KNOWLEDGE_SYNC_UNKNOWN", "KNOWLEDGE_IMPORT_REJECTED", "KNOWLEDGE_REMOVAL_PENDING", "KNOWLEDGE_REVISION_CHANGED", "KNOWLEDGE_SCOPE_FORBIDDEN", "KNOWLEDGE_REVISION_INVALID");
+    allowed.push("KNOWLEDGE_SOURCE_INVALID", "KNOWLEDGE_NOT_READY", "KNOWLEDGE_SYNC_FAILED", "KNOWLEDGE_SYNC_UNKNOWN", "KNOWLEDGE_IMPORT_REJECTED", "KNOWLEDGE_REMOVAL_PENDING", "KNOWLEDGE_REVISION_CHANGED", "KNOWLEDGE_SCOPE_FORBIDDEN", "KNOWLEDGE_REVISION_INVALID");
     throw new DataZoneError(typeof errorOutput.error_code === "string" && allowed.includes(errorOutput.error_code)
       ? `DATAZONE_${errorOutput.error_code}` : "DATAZONE_PROGRAM_FAILED");
   }
@@ -98,7 +108,7 @@ export async function callDataZoneProgram(
   notifyId = "",
   fetcher: Fetcher = fetch
 ) {
-  const configuration = dataZoneConfiguration(corpId);
+  const configuration = await resolveDataZoneConfiguration(corpId);
   const token = await getCorpAccessToken(corpId, fetcher);
   const response = await fetcher(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/sync_call_program?access_token=${encodeURIComponent(token)}`, {
     method: "POST",
@@ -117,8 +127,8 @@ export async function callDataZoneProgram(
   return safeReply(payload);
 }
 
-export function decryptDataZoneSecretKey(message: PreparedMessage, corpId: string) {
-  const key = dataZoneConfiguration(corpId).privateKeys[String(message.public_key_ver)];
+export function decryptDataZoneSecretKey(message: PreparedMessage, corpId: string, configuration = dataZoneConfiguration(corpId)) {
+  const key = configuration.privateKeys[String(message.public_key_ver)];
   if (!key) throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
   try {
     return privateDecrypt({ key: key.replace(/\\n/g, "\n"), padding: constants.RSA_PKCS1_PADDING }, Buffer.from(message.encrypted_secret_key, "base64")).toString("utf8");
@@ -145,14 +155,25 @@ export function parseAnalysis(value: Record<string, unknown>): { status: "pendin
   if (value.status === "ANALYSIS_PENDING") return { status: "pending" };
   if (value.status !== "ANALYSIS_READY" || !value.analysis || typeof value.analysis !== "object") throw new DataZoneError("DATAZONE_RESULT_FAILED");
   const analysis = value.analysis as Record<string, unknown>;
-  const limits: Record<keyof DataZoneAnalysis, number> = { intent_label: 40, judgment: 160, recommended_reply: 150, next_action: 160, risk: 160 };
+  const limits = { intent_label: 40, judgment: 160, next_action: 160, risk: 160 };
   const safe = {} as DataZoneAnalysis;
-  for (const key of Object.keys(limits) as Array<keyof DataZoneAnalysis>) {
+  for (const key of Object.keys(limits) as Array<keyof typeof limits>) {
     const item = analysis[key];
     if (typeof item !== "string" || !item.trim() || Array.from(item.trim()).length > limits[key]) throw new DataZoneError("DATAZONE_RESULT_FAILED");
-    if (key === "recommended_reply" && Array.from(item.trim()).length < 30) throw new DataZoneError("DATAZONE_RESULT_FAILED");
     safe[key] = item.trim();
   }
+  const levels = ["稳妥回应", "价值沟通", "推进下一步"] as const;
+  if (!Array.isArray(analysis.reply_options) || analysis.reply_options.length !== 3) throw new DataZoneError("DATAZONE_RESULT_FAILED");
+  safe.reply_options = analysis.reply_options.map((option, index) => {
+    if (!option || option.level !== levels[index] || typeof option.text !== "string" || Array.from(option.text.trim()).length < 20 || Array.from(option.text.trim()).length > 300 || !Array.isArray(option.source_refs) || option.source_refs.length > 5) throw new DataZoneError("DATAZONE_RESULT_FAILED");
+    const source_refs = option.source_refs.map((ref: Record<string, unknown>) => {
+      if (!ref || typeof ref.source_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(ref.source_id) || typeof ref.content_hash !== "string" || !/^[a-f0-9]{64}$/.test(ref.content_hash) || typeof ref.excerpt !== "string" || Array.from(ref.excerpt.trim()).length < 12 || Array.from(ref.excerpt.trim()).length > 240) throw new DataZoneError("DATAZONE_KNOWLEDGE_SOURCE_INVALID");
+      return { source_id: ref.source_id, content_hash: ref.content_hash, excerpt: ref.excerpt.trim() };
+    });
+    if (!source_refs.length && !/待核实|需核实/.test(option.text)) throw new DataZoneError("DATAZONE_KNOWLEDGE_SOURCE_INVALID");
+    return { level: levels[index], text: option.text.trim(), source_refs };
+  });
+  if (new Set(safe.reply_options.map(item => item.text.replace(/\s|[，。！？、；：,.!?;:]/g, ""))).size !== 3) throw new DataZoneError("DATAZONE_RESULT_FAILED");
   return { status: "ready", analysis: safe };
 }
 

@@ -30,7 +30,7 @@ function runtimeFixture(environment, scan = async () => undefined) {
   const logs = [];
   const timers = [];
   const serviceDependencies = new Set([
-    "@/lib/prisma", "@/lib/wecom/configuration", "@/lib/wecom/secret-store",
+    "@/lib/wecom/self-service-install", "@/lib/prisma", "@/lib/wecom/configuration", "@/lib/wecom/secret-store",
     "@/lib/wecom/provider-client", "@/lib/wecom/tenant-binding-intent",
     "@/lib/wecom/browser-state", "@/lib/wecom/member-identity"
   ]);

@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
       where: { suiteId_corpId_wecomUserId: { suiteId, corpId: trusted.corpId, wecomUserId: trusted.userId } },
       include: { user: true }
     });
+    if (oauthTarget === "setup" && existingBinding?.user.role !== "admin") return statusRedirect(appOrigin, "ADMIN_REQUIRED");
     const binding = existingBinding || await onboardAuthorizedSalesMember(suiteId, trusted.corpId, trusted.userId);
     if (!binding || binding.enterpriseId !== authorization.enterpriseId || binding.user.enterpriseId !== authorization.enterpriseId || !binding.user.enabled) {
       logWecomOAuth("WECOM_OAUTH_CALLBACK_REJECTED", { correlation, reason: "UNBOUND_EMPLOYEE" });
@@ -66,6 +67,7 @@ export async function GET(request: NextRequest) {
         include: { user: true }
       });
       if (!member || member.enterpriseId !== current.enterpriseId || member.user.enterpriseId !== current.enterpriseId || !member.user.enabled || !["admin", "sales"].includes(member.user.role)) return { failure: "UNBOUND_EMPLOYEE" } as const;
+      if (oauthTarget === "setup" && member.user.role !== "admin") return { failure: "ADMIN_REQUIRED" } as const;
       const account = await ensureWecomMemberIdentity(tx, member.userId, current.enterpriseId);
       if (!account?.identity?.enabled || account.identity.mustChangePassword) return { failure: "SESSION_IDENTITY_REJECTED" } as const;
       logWecomOAuth("WECOM_MEMBER_IDENTITY_READY", { correlation, memberRef: await wecomOAuthCorrelation(account.id), tenantRef: await wecomOAuthCorrelation(account.enterpriseId) });

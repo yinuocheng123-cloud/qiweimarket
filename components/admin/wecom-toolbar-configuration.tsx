@@ -11,6 +11,7 @@ type WecomConnectionStatus = {
   permissionStatus: string;
   lastSyncAt: string | null;
   canConnect: boolean;
+  canManageFormalTransition?: boolean;
 };
 
 function connectionLabel(status: WecomConnectionStatus["connection"]) {
@@ -33,9 +34,9 @@ export function WecomConnectionOverview({ status, items }: { status: WecomConnec
       <div><span>最近授权或同步</span><strong>{status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString("zh-CN") : "暂无记录"}</strong><small>来自正式授权记录</small></div>
     </section>
     <WecomToolbarConfiguration items={items} />
-    <section className="admin-card"><span className="admin-eyebrow">成员接入</span><h2>继续使用现有 OAuth 员工接入</h2><p>本轮只绑定企业身份，不按姓名或邮箱猜测员工，不修改已有管理员角色；全量通讯录和自定义角色同步不在本轮范围。</p></section>
-    <section className="admin-card"><h2>连接已有企业</h2><ol><li>平台管理员先从平台总后台进入目标企业。</li><li>点击“连接企业微信”，由服务端锁定当前 tenant。</li><li>扫码授权后，系统只接受企微正式返回的 CorpID。</li></ol>{status.canConnect ? <a className="admin-button-link primary" href="/api/admin/wecom/connect">连接企业微信</a> : <p className="admin-muted">请由平台管理员进入本企业后发起连接；企业管理员可在本页查看结果。</p>}</section>
-    {status.canConnect && status.corpId ? <section className="admin-card">
+    <section className="admin-card"><span className="admin-eyebrow">成员接入</span><h2>员工从企业微信直接进入</h2><p>系统核验当前企业和员工身份，员工仅能查看有权跟进的客户。新成员接入遵循现有应用授权范围。</p></section>
+    <section className="admin-card"><h2>企业管理员自助连接</h2><p>{status.corpId ? "本企业已绑定企业微信，请查看下方开通检查；无需再次安装。" : "由本企业管理员扫码完成官方授权，系统将授权结果绑定到当前登录企业。"}</p>{status.canConnect && !status.corpId ? <a className="admin-button-link primary" href="/api/admin/wecom/connect">连接企业微信</a> : <p className="admin-muted">已安装企业沿用现有应用；会话权限由企业管理员在授权信息中确认。</p>}</section>
+    {status.canManageFormalTransition && status.corpId ? <section className="admin-card">
       <h2>测试企业转正式授权</h2>
       <p>由当前企业的管理员完成腾讯正式授权。成功后保留原企业、成员绑定和业务数据，并结束历史测试授权保护。订单和使用期限以腾讯记录为准。</p>
       <a className="admin-button-link primary" href="/api/admin/wecom/connect?transition=formal" onClick={event => {

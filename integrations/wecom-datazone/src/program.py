@@ -6,6 +6,7 @@ import os
 import socketserver
 import time
 import threading
+import knowledge_copy
 
 from core import (
     ContractError,
@@ -212,7 +213,11 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
         scope = self.conversation_scope(decoder, value)
         request = build_model_request(value)
         operation = require_text(value.get("operation_id"), "INVALID_OPERATION_ID", 128)
-        with scope_lock(scope):
+        with scope_lock(self.event_scope(decoder)):
+            wanted = knowledge_copy.revision(value.get("knowledge_revision"))
+            kb_id = self.ready_knowledge(decoder, wanted)
+            if request.get("kb_id") != kb_id:
+                raise ContractError("KNOWLEDGE_SCOPE_FORBIDDEN")
             previous = read_state("operation:" + operation, scope)
             fingerprint = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
             if previous:
@@ -230,18 +235,56 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
             response = json.loads(self.sdk(decoder).create_ww_model_task(json.dumps(request, separators=(",", ":"))))
             if response.get("errcode") != 0 or not isinstance(response.get("jobid"), str) or response.get("fail_list"):
                 raise ContractError("MODEL_START_FAILED")
-            store_event("job:" + response["jobid"], {"timestamp": int(time.time())}, scope)
+            store_event("job:" + response["jobid"], {"timestamp": int(time.time()), "knowledge_revision": wanted, "sources": self.load_knowledge(decoder)["manifest"]}, scope)
             store_event("operation:" + operation, {"fingerprint": fingerprint, "jobid": response["jobid"]}, scope)
         spec_log_info("marketclaw start_analysis accepted")
         return {"status": "ANALYSIS_STARTED", "jobid": response["jobid"]}
 
     def get_analysis(self, decoder, value):
         jobid = require_text(value.get("jobid"), "INVALID_JOB_ID", 256)
-        consume_event("job:" + jobid, self.conversation_scope(decoder, value))
-        response = json.loads(self.sdk(decoder).get_ww_model_result(json.dumps({"jobid": jobid}, separators=(",", ":"))))
-        result = validate_analysis_result(response)
+        with scope_lock(self.event_scope(decoder)):
+            wanted = knowledge_copy.revision(value.get("knowledge_revision"))
+            self.ready_knowledge(decoder, wanted)
+            _, job = consume_event("job:" + jobid, self.conversation_scope(decoder, value))
+            if job.get("knowledge_revision") != wanted:
+                raise ContractError("KNOWLEDGE_REVISION_CHANGED")
+            response = json.loads(self.sdk(decoder).get_ww_model_result(json.dumps({"jobid": jobid}, separators=(",", ":"))))
+            result = validate_analysis_result(response, job.get("sources", {}))
         spec_log_info("marketclaw get_analysis status=%s" % result["status"])
         return result
+
+    def knowledge_path(self, decoder):
+        # Durable metadata must not be swept with short-lived conversation events.
+        directory = EVENT_DIR + "-knowledge"
+        os.makedirs(directory, mode=0o700, exist_ok=True)
+        digest = hashlib.sha256(json.dumps(self.event_scope(decoder)).encode()).hexdigest()
+        return os.path.join(directory, digest + ".json")
+
+    def load_knowledge(self, decoder):
+        try:
+            with open(self.knowledge_path(decoder), encoding="utf-8") as handle:
+                return json.load(handle)
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError):
+            raise ContractError("KNOWLEDGE_NOT_READY")
+
+    def save_knowledge(self, decoder, state):
+        path = self.knowledge_path(decoder)
+        with open(path + ".tmp", "w", encoding="utf-8") as handle:
+            json.dump(state, handle)
+        os.chmod(path + ".tmp", 0o600)
+        os.replace(path + ".tmp", path)
+
+    def ready_knowledge(self, decoder, wanted):
+        return knowledge_copy.ready(self.sdk(decoder), self.load_knowledge(decoder), wanted)
+
+    def sync_knowledge(self, decoder, value):
+        if decoder.get_ability_id() != "marketclaw_knowledge_sync_v1":
+            raise ContractError("KNOWLEDGE_SCOPE_FORBIDDEN")
+        with scope_lock(self.event_scope(decoder)):
+            return knowledge_copy.reconcile(self.sdk(decoder), self.event_scope(decoder), value,
+                lambda: self.load_knowledge(decoder), lambda state: self.save_knowledge(decoder, state))
 
     def conversation_scope(self, decoder, value):
         return self.event_scope(decoder) + [require_text(value.get("member_userid"), "INVALID_MEMBER_USERID", 128),
@@ -255,6 +298,8 @@ class RequestHandler(http.server.BaseHTTPRequestHandler):
             result = self.start_analysis(decoder, value)
         elif action == "get_analysis":
             result = self.get_analysis(decoder, value)
+        elif action == "sync_knowledge":
+            result = self.sync_knowledge(decoder, value)
         else:
             raise ContractError("UNSUPPORTED_ACTION")
         self.send_zone_response(public_result(result))

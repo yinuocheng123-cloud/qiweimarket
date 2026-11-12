@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPreAuthCode } from "@/lib/wecom/provider-client";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
-import { createWecomBrowserState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
+import { WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
+
+import { createSelfServiceInstallState } from "@/lib/wecom/self-service-install";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,7 @@ export async function GET(request: NextRequest) {
       if (authType !== "1") throw new Error("WECOM_AUTH_TYPE_INVALID");
       return NextResponse.redirect(`${appOrigin}/api/admin/wecom/connect?auth_type=1`, 302);
     }
-    const state = createWecomBrowserState("install");
+    const state = createSelfServiceInstallState();
     const preAuthCode = await getPreAuthCode();
     const redirectUri = `${appOrigin}/api/wecom/install/callback`;
     const target = new URL("https://open.work.weixin.qq.com/3rdapp/install");

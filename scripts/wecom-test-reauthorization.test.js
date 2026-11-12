@@ -57,6 +57,7 @@ const authorizationStore = {
   create: forbiddenWrite
 };
 const prisma = {
+  accountAuditEvent: { findUnique: async () => null },
   wecomSuiteCredential: { findUnique: async () => ({ suiteTicketCiphertext: "encrypted-ticket" }) },
   wecomAuthorization: authorizationStore,
   wecomAuthorizationAttempt: store("attempts"),
@@ -76,7 +77,7 @@ const overrides = {
   "@/lib/prisma": { prisma },
   "@/lib/wecom/configuration": { configuredSuiteId: () => suiteId, thirdPartyConfiguration: () => ({ suiteId, suiteSecret: "synthetic", appOrigin: configuredOrigin }) },
   "@/lib/wecom/secret-store": { encryptWecomCredential: value => `encrypted:${value}`, decryptWecomCredential: value => value.replace(/^encrypted:/, "") },
-  "@/lib/auth-mode": { AuthenticationRequiredError, requirePlatformImpersonationIdentity: async () => {
+  "@/lib/auth-mode": { AuthenticationRequiredError, AuthorizationRequiredError: class extends Error {}, requireAdminIdentity: async () => {
     if (!authorized) throw new AuthenticationRequiredError();
     return { identitySource: "platform_impersonation", enterpriseId: identityTenant, platformAdminId: "admin-a", impersonationId: "impersonation-a" };
   } }

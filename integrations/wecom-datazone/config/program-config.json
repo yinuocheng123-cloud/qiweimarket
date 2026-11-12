@@ -1,25 +1,119 @@
 {
   "program_name": "MarketClaw 当前会话智能回复适配",
-  "program_version": "v1.4.10-review",
+  "program_version": "enterprise-self-service-v1-review",
   "listen": "0.0.0.0:8080",
   "startup_command": "/usr/local/marketclaw-datazone/start.sh",
   "event": "conversation_new_message",
   "application_call_mode": "synchronous",
   "abilities": [
     {
+      "ability_id_suggestion": "marketclaw_knowledge_sync_v1",
+      "purpose": "Synchronize only changed approved tenant documents; validate full source manifest and hash before allowing analysis.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "input"
+        ],
+        "properties": {
+          "input": {
+            "type": "object",
+            "required": [
+              "action",
+              "knowledge_revision",
+              "sources"
+            ],
+            "properties": {
+              "action": {
+                "const": "sync_knowledge"
+              },
+              "knowledge_revision": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "sources": {
+                "type": "array",
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source_id",
+                    "content_hash",
+                    "version"
+                  ],
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "maxLength": 128
+                    },
+                    "content_hash": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "version": {
+                      "type": "string",
+                      "maxLength": 64
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "uploads": {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source_id",
+                    "file_media_id"
+                  ],
+                  "properties": {
+                    "source_id": {
+                      "type": "string",
+                      "maxLength": 128
+                    },
+                    "file_media_id": {
+                      "type": "string",
+                      "maxLength": 1024
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "ability_id_suggestion": "marketclaw_current_conversation_prepare_v1",
       "purpose": "Consume one short-lived conversation event token and return only exact-current-conversation message IDs plus encrypted message keys.",
       "input_schema": {
         "type": "object",
-        "required": ["input"],
+        "required": [
+          "input"
+        ],
         "properties": {
           "input": {
             "type": "object",
-            "required": ["action", "member_userid", "external_userid"],
+            "required": [
+              "action",
+              "member_userid",
+              "external_userid"
+            ],
             "properties": {
-              "action": { "const": "prepare_current_conversation" },
-              "member_userid": { "type": "string", "maxLength": 128 },
-              "external_userid": { "type": "string", "maxLength": 128 }
+              "action": {
+                "const": "prepare_current_conversation"
+              },
+              "member_userid": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "external_userid": {
+                "type": "string",
+                "maxLength": 128
+              }
             },
             "additionalProperties": false
           }
@@ -32,27 +126,50 @@
       "purpose": "Start one Enterprise WeChat general-model analysis for the selected current-conversation message IDs.",
       "input_schema": {
         "type": "object",
-        "required": ["input"],
+        "required": [
+          "input"
+        ],
         "properties": {
           "input": {
             "type": "object",
-            "required": ["action", "member_userid", "external_userid", "operation_id", "model_ability_id", "messages"],
+            "required": [
+              "action",
+              "member_userid",
+              "external_userid",
+              "operation_id",
+              "model_ability_id",
+              "messages",
+              "knowledge_revision",
+              "knowledge_base_id",
+              "customer_profile"
+            ],
             "properties": {
-              "action": { "const": "start_analysis" },
-              "member_userid": { "type": "string", "maxLength": 128 },
-              "external_userid": { "type": "string", "maxLength": 128 },
-              "operation_id": { "type": "string", "maxLength": 128 },
-              "model_ability_id": { "type": "string", "maxLength": 128 },
-              "model_id": { "type": "string", "maxLength": 128 },
-              "knowledge_base_id": { "type": "string", "maxLength": 128 },
-              "document_context": {
-                "type": "object",
-                "required": ["oper_userid", "user_doc_ticket"],
-                "properties": {
-                  "oper_userid": { "type": "string", "maxLength": 128 },
-                  "user_doc_ticket": { "type": "string", "maxLength": 2048 }
-                },
-                "additionalProperties": false
+              "action": {
+                "const": "start_analysis"
+              },
+              "member_userid": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "external_userid": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "operation_id": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "model_ability_id": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "model_id": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "knowledge_base_id": {
+                "type": "string",
+                "maxLength": 128
               },
               "messages": {
                 "type": "array",
@@ -60,26 +177,54 @@
                 "maxItems": 30,
                 "items": {
                   "type": "object",
-                  "required": ["msgid", "secret_key"],
+                  "required": [
+                    "msgid",
+                    "secret_key"
+                  ],
                   "properties": {
-                    "msgid": { "type": "string", "maxLength": 256 },
-                    "secret_key": { "type": "string", "maxLength": 2048 }
+                    "msgid": {
+                      "type": "string",
+                      "maxLength": 256
+                    },
+                    "secret_key": {
+                      "type": "string",
+                      "maxLength": 2048
+                    }
                   },
                   "additionalProperties": false
                 }
               },
-              "retrieved_knowledge_list": {
-                "type": "array",
-                "maxItems": 30,
-                "items": {
-                  "type": "object",
-                  "required": ["fragment", "ref_id"],
-                  "properties": {
-                    "fragment": { "type": "string", "maxLength": 4000 },
-                    "ref_id": { "type": "string", "maxLength": 256 }
+              "knowledge_revision": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "customer_profile": {
+                "type": "object",
+                "required": [
+                  "stage",
+                  "need",
+                  "obstacle",
+                  "next_action"
+                ],
+                "properties": {
+                  "stage": {
+                    "type": "string",
+                    "maxLength": 128
                   },
-                  "additionalProperties": false
-                }
+                  "need": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "obstacle": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "next_action": {
+                    "type": "string",
+                    "maxLength": 128
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -93,16 +238,39 @@
       "purpose": "Return only the reviewed structured analysis result for a previously started task.",
       "input_schema": {
         "type": "object",
-        "required": ["input"],
+        "required": [
+          "input"
+        ],
         "properties": {
           "input": {
             "type": "object",
-            "required": ["action", "jobid", "member_userid", "external_userid"],
+            "required": [
+              "action",
+              "jobid",
+              "member_userid",
+              "external_userid",
+              "knowledge_revision"
+            ],
             "properties": {
-              "action": { "const": "get_analysis" },
-              "jobid": { "type": "string", "maxLength": 256 },
-              "member_userid": { "type": "string", "maxLength": 128 },
-              "external_userid": { "type": "string", "maxLength": 128 }
+              "action": {
+                "const": "get_analysis"
+              },
+              "jobid": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "member_userid": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "external_userid": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "knowledge_revision": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
             },
             "additionalProperties": false
           }
@@ -114,12 +282,45 @@
   "output_contract": {
     "raw_chat_content_allowed": false,
     "automatic_send_allowed": false,
-    "analysis_fields": ["intent_label", "judgment", "recommended_reply", "next_action", "risk"]
+    "analysis_fields": [
+      "intent_label",
+      "judgment",
+      "reply_options",
+      "next_action",
+      "risk"
+    ],
+    "reply_options": {
+      "count": 3,
+      "levels": [
+        "稳妥回应",
+        "价值沟通",
+        "推进下一步"
+      ],
+      "text_characters": [
+        20,
+        300
+      ],
+      "source_refs": [
+        "source_id",
+        "content_hash",
+        "excerpt"
+      ],
+      "source_excerpt_characters": [
+        12,
+        240
+      ],
+      "verified_against": "current approved enterprise source snapshot"
+    }
   },
   "required_sdk_capabilities": [
     "sync_msg",
     "create_ww_model_task",
     "get_ww_model_result",
-    "spec_notify_app"
+    "spec_notify_app",
+    "knowledge_base_list",
+    "knowledge_base_create",
+    "knowledge_base_detail",
+    "knowledge_base_add_doc",
+    "knowledge_base_remove_doc"
   ]
 }

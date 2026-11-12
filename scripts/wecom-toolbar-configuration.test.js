@@ -16,11 +16,11 @@ test("formal transition action renders only for a platform administrator in an e
   const component = new Module(filename, module); component.filename = filename;
   component.paths = Module._nodeModulePaths(path.dirname(filename)); component._compile(code, filename);
   const status = { enterpriseName: "Synthetic", connection: "permission_incomplete", corpId: "corp-synthetic", memberCount: 2,
-    permissionStatus: "尚未取得", lastSyncAt: null, canConnect: true };
+    permissionStatus: "尚未取得", lastSyncAt: null, canConnect: true, canManageFormalTransition: true };
   const render = input => renderToStaticMarkup(React.createElement(component.exports.WecomConnectionOverview, { status: input, items: [] }));
   assert.match(render(status), /href="\/api\/admin\/wecom\/connect\?transition=formal"/);
   assert.match(render(status), /保留原企业、成员绑定和业务数据/);
-  assert.doesNotMatch(render({ ...status, canConnect: false }), /transition=formal/);
+  assert.doesNotMatch(render({ ...status, canManageFormalTransition: false }), /transition=formal/);
   assert.doesNotMatch(render({ ...status, corpId: null }), /transition=formal/);
 });
 

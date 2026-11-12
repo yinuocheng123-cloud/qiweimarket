@@ -254,6 +254,7 @@ async function main() {
       await db.wecomEmployeeBinding.deleteMany({ where: { suiteId } });
       await db.wecomAuthorizationNotification.deleteMany({ where: { suiteId } });
       await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId } });
+      await db.wecomDataZoneRuntime.deleteMany({ where: { suiteId } });
       await db.wecomAuthorization.deleteMany({ where: { suiteId } });
       await db.businessPack.deleteMany({ where: { enterpriseId: { in: enterpriseIds } } });
       // All provider doubles use authUserId=null: this suite must create no identities.

@@ -18,6 +18,7 @@ export type CurrentReply = {
   fallbackReason?: string | null;
   reused: boolean;
   customerReply: Record<ReplyMode, string>;
+  optionCitations?: Record<ReplyMode, ReplyCitation[]>;
   analysis: {
     intentLabel: string;
     judgment: string;
@@ -69,6 +70,8 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const [copyFeedback, setCopyFeedback] = useState<{ result: "success" | "error"; attempt: number } | null>(null);
   const copyAttempt = useRef(0);
   const bestMaterials = materials.slice(0, 3);
+  const visibleModes = mode === "wecom" ? [{ id: "short" as const, label: "稳妥回应", hint: "先确认理解" }, { id: "standard" as const, label: "价值沟通", hint: "说明有据价值" }, { id: "detailed" as const, label: "推进下一步", hint: "约定具体行动" }] : replyModes;
+  const activeCitations = result?.optionCitations?.[replyMode] ?? result?.analysis.knowledgeCitations ?? [];
   const singleReplyOnly = mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
   // Safety boundary: no native send or draft API; salesperson copies, reviews and sends.
 
@@ -178,8 +181,8 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
     {result && <div className={styles.smartReplyResult} data-analysis-session-id={result.analysisSessionId}>
       <section className={styles.replyPrimary} aria-labelledby="recommended-reply-heading" data-analysis-session-id={result.analysisSessionId}>
         <div className={styles.sectionHeading}><h3 id="recommended-reply-heading">推荐回复</h3><span>可直接编辑</span></div>
-        <div className={styles.replyModeTabs} role="group" aria-label="回复详细程度" aria-describedby={singleReplyOnly ? "reply-level-status" : undefined}>{replyModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} disabled={singleReplyOnly && item.id !== "standard"} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div>
-        {singleReplyOnly ? <p id="reply-level-status" className={styles.muted} role="status">当前仅有一条专区建议，简短和详细版本尚未生成。</p> : null}
+        <div className={styles.replyModeTabs} role="group" aria-label={mode === "wecom" ? "回复策略" : "回复详细程度"} aria-describedby={singleReplyOnly ? "reply-level-status" : undefined}>{visibleModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} disabled={singleReplyOnly && item.id !== "standard"} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div>
+        {singleReplyOnly ? <p id="reply-level-status" className={styles.muted} role="status">当前三档回复不完整，请等待重新生成。</p> : null}
         <label className={styles.srOnly} htmlFor="reply-draft">可编辑的推荐回复</label>
         <textarea ref={replyRef} id="reply-draft" rows={3} maxLength={1400} value={reply} onChange={event => onReplyChange(event.target.value)} />
         <div className={styles.actions}>
@@ -214,11 +217,11 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
       </section></> : null}
 
       <details className={styles.replyGrounding} data-analysis-session-id={result.analysisSessionId}>
-        <summary>{mode === "wecom" ? `知识依据 · ${result.analysis.knowledgeCitations?.length ? `${result.analysis.knowledgeCitations.length} 条引用` : "未返回可核验引用"}` : "6 · 查看判断依据与知识引用"}</summary>
+        <summary>{mode === "wecom" ? `知识依据 · ${activeCitations.length ? `${activeCitations.length} 条引用` : "未返回可核验引用"}` : "6 · 查看判断依据与知识引用"}</summary>
         {mode === "manual" ? <><p><strong>客户意图：</strong>{result.analysis.intentLabel}</p>
         <p><strong>当前判断：</strong>{result.analysis.judgment}</p>
         <p><strong>风险：</strong>{result.analysis.risk}</p></> : null}
-        {result.analysis.knowledgeCitations?.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{result.analysis.knowledgeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本次回复暂无可核验的知识引用，请结合企业资料核对后再使用。</p>}
+        {activeCitations.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{activeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本档回复缺少可核验知识依据，相关事实待核实。</p>}
       </details>
     </div>}
 

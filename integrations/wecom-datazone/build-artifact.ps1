@@ -1,5 +1,5 @@
 param(
-  [string]$OutputPath = "artifacts/marketclaw-datazone-program-v1.4.10-review.tar"
+  [string]$OutputPath = "artifacts/marketclaw-datazone-program-enterprise-self-service-v1-review.tar"
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,8 +11,8 @@ if ((Test-Path -LiteralPath $output) -or (Test-Path -LiteralPath $manifestPath))
   throw "Refusing to overwrite existing artifact: $output"
 }
 
-$version = 'v1.4.10-review'
-$sources = @('Dockerfile', 'requirements.lock', 'start.sh', 'src/core.py', 'src/program.py', 'config/program-config.json', 'config/model-prompt.md', 'vendor/wwspecapisdk.py312.so', 'tests/test_core.py', 'tests/test_event_retention.py', 'build-artifact.ps1')
+$version = 'enterprise-self-service-v1-review'
+$sources = @('Dockerfile', 'requirements.lock', 'start.sh', 'src/core.py', 'src/program.py', 'src/knowledge_copy.py', 'config/program-config.json', 'config/model-prompt.md', 'vendor/wwspecapisdk.py312.so', 'tests/test_core.py', 'tests/test_event_retention.py', 'tests/test_knowledge_copy.py', 'build-artifact.ps1')
 $hashes = [ordered]@{}
 foreach ($source in $sources) { $hashes[$source] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $root $source)).Hash.ToLowerInvariant() }
 $sha256 = [System.Security.Cryptography.SHA256]::Create()

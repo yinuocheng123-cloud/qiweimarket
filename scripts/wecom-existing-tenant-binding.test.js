@@ -20,14 +20,14 @@ test("keeps the existing-tenant authorization entry server-derived and additive"
   assert.match(schema, /platformAdminId\s+String/);
   assert.match(schema, /impersonationId\s+String/);
   assert.doesNotMatch(migration, /\b(?:DROP|TRUNCATE|DELETE FROM|UPDATE\s+"(?:Enterprise|User|WecomAuthorization))\b/i);
-  assert.match(connect, /requirePlatformImpersonationIdentity\(\)/);
+  assert.match(connect, /requireAdminIdentity\(\)/);
   assert.match(connect, /createWecomTenantBindingIntent\(\{ state, \.\.\.identity \}\)/);
   assert.match(connect, /createWecomBrowserState\("tenant_install"\)/);
   assert.doesNotMatch(connect, /searchParams\.get\([^)]*(?:tenant|enterprise|corp)/i);
   assert.match(callback, /tenantBindingState: state/);
   assert.match(authorization, /authorization\.enterpriseId !== bindingIntent\.enterpriseId/);
   assert.match(authorization, /WECOM_CORPID_BOUND_TO_OTHER_ENTERPRISE/);
-  assert.match(authorization, /!bindingIntent && attempt\.authUserId/);
+  assert.match(authorization, /!targetEnterpriseId && attempt\.authUserId/);
   assert.match(page, /CorpID/);
   assert.match(page, /已绑定成员/);
   assert.match(page, /权限状态/);

@@ -11,7 +11,6 @@ EXTERNAL_CONTACT = 2
 ANALYSIS_LIMITS = {
     "intent_label": 40,
     "judgment": 160,
-    "recommended_reply": 150,
     "next_action": 160,
     "risk": 160,
 }
@@ -155,10 +154,19 @@ def build_model_request(value):
         request["kb_id"] = require_text(kb_id, "INVALID_KNOWLEDGE_BASE_ID", 128)
     if not normalized_knowledge and not kb_id:
         raise ContractError("KNOWLEDGE_SOURCE_REQUIRED")
+    profile = value.get("customer_profile", {})
+    if not isinstance(profile, dict) or set(profile) - {"stage", "need", "obstacle", "next_action"}:
+        raise ContractError("INVALID_CUSTOMER_PROFILE")
+    request["var_args"] = []
+    for key in ("stage", "need", "obstacle", "next_action"):
+        item = profile.get(key) or "未知"
+        if not isinstance(item, str) or len(item) > 128:
+            raise ContractError("INVALID_CUSTOMER_PROFILE")
+        request["var_args"].append({"name": "customer_" + key, "value": item})
     return request
 
 
-def validate_analysis_result(model_response):
+def validate_analysis_result(model_response, sources=None):
     if not isinstance(model_response, dict) or model_response.get("errcode") != 0 or model_response.get("fail_list") or model_response.get("filtered_doc_list") or model_response.get("filtered_content_list"):
         raise ContractError("MODEL_RESULT_FAILED")
     status = model_response.get("status")
@@ -171,15 +179,42 @@ def validate_analysis_result(model_response):
         analysis = json.loads(response_data) if isinstance(response_data, str) else response_data
     except ValueError:
         raise ContractError("INVALID_MODEL_OUTPUT")
-    if not isinstance(analysis, dict) or set(analysis.keys()) != set(ANALYSIS_LIMITS.keys()):
+    if not isinstance(analysis, dict) or set(analysis.keys()) != set(ANALYSIS_LIMITS.keys()) | {"reply_options"}:
         raise ContractError("INVALID_MODEL_OUTPUT")
     safe = {}
     for key, maximum in ANALYSIS_LIMITS.items():
         safe[key] = require_text(analysis.get(key), "INVALID_MODEL_OUTPUT", maximum * 4)
         if len(safe[key]) > maximum:
             raise ContractError("INVALID_MODEL_OUTPUT")
-        if key == "recommended_reply" and len(safe[key]) < 30:
+    options = analysis.get("reply_options")
+    if not isinstance(options, list) or len(options) != 3:
+        raise ContractError("INVALID_MODEL_OUTPUT")
+    normalized, texts = [], set()
+    for option, level in zip(options, ("稳妥回应", "价值沟通", "推进下一步")):
+        if not isinstance(option, dict) or set(option) != {"level", "text", "source_refs"} or option.get("level") != level:
             raise ContractError("INVALID_MODEL_OUTPUT")
+        text = require_text(option.get("text"), "INVALID_MODEL_OUTPUT", 1200)
+        if not 20 <= len(text) <= 300 or text in texts:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        texts.add(text)
+        refs = option.get("source_refs")
+        if not isinstance(refs, list) or len(refs) > 5:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        clean_refs = []
+        for ref in refs:
+            if not isinstance(ref, dict) or set(ref) != {"source_id", "content_hash", "excerpt"}:
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            source = (sources or {}).get(ref.get("source_id"))
+            if not source or ref.get("content_hash") != source.get("hash"):
+                raise ContractError("KNOWLEDGE_SOURCE_INVALID")
+            excerpt = require_text(ref.get("excerpt"), "INVALID_MODEL_OUTPUT", 960)
+            if not 12 <= len(excerpt) <= 240:
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            clean_refs.append({"source_id": ref["source_id"], "content_hash": ref["content_hash"], "excerpt": excerpt})
+        if not clean_refs and "待核实" not in text and "需核实" not in text:
+            raise ContractError("KNOWLEDGE_SOURCE_REQUIRED")
+        normalized.append({"level": level, "text": text, "source_refs": clean_refs})
+    safe["reply_options"] = normalized
     return {"status": "ANALYSIS_READY", "analysis": safe}
 
 

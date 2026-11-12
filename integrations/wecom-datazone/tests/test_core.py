@@ -89,11 +89,15 @@ class DataZoneCoreTests(unittest.TestCase):
         message["receiver_list"].append({"type": 3, "id": "bot"})
         self.assertEqual(prepare_current_messages({"errcode": 0, "has_more": 0, "msg_list": [message]}, "a", "b")["message_count"], 0)
 
-    def test_reply_lengths_and_partial_model_failure(self):
-        for length in (29, 30, 150, 151):
-            analysis = dict(intent_label="意图", judgment="判断", recommended_reply="答" * length, next_action="行动", risk="风险")
-            response = {"errcode": 0, "status": 1, "response_data": analysis}
-            if 30 <= length <= 150:
+    def analysis(self, length=30):
+        return dict(intent_label="意图", judgment="判断", next_action="行动", risk="风险", reply_options=[
+            {"level": level, "text": "待核实" + str(index) + "答" * (length - 4), "source_refs": []}
+            for index, level in enumerate(("稳妥回应", "价值沟通", "推进下一步"))])
+
+    def test_three_strategies_lengths_and_partial_model_failure(self):
+        for length in (19, 20, 300, 301):
+            response = {"errcode": 0, "status": 1, "response_data": self.analysis(length)}
+            if 20 <= length <= 300:
                 self.assertEqual(validate_analysis_result(response)["status"], "ANALYSIS_READY")
             else:
                 with self.assertRaises(ContractError):
@@ -101,20 +105,26 @@ class DataZoneCoreTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             validate_analysis_result({"errcode": 0, "status": 1, "fail_list": [{"errcode": 1}]})
 
-    def test_analysis_contract_rejects_raw_or_extra_fields(self):
-        valid = {
-            "intent_label": "需求确认",
-            "judgment": "客户希望明确方案范围。",
-            "recommended_reply": "理解您的关注，我们先把需求范围和判断标准逐项确认清楚，再一起约定最合适的下一步安排。",
-            "next_action": "约定方案核对时间。",
-            "risk": "需求边界仍需确认。",
-        }
-        result = validate_analysis_result({"errcode": 0, "status": 1, "response_data": json.dumps(valid)})
-        self.assertEqual(result["status"], "ANALYSIS_READY")
-        invalid = dict(valid)
-        invalid["raw_chat"] = "forbidden"
+    def test_analysis_rejects_raw_extra_duplicate_and_forged_refs(self):
+        valid = self.analysis()
+        self.assertEqual(validate_analysis_result({"errcode": 0, "status": 1, "response_data": valid})["status"], "ANALYSIS_READY")
+        for invalid in (dict(valid, raw_chat="forbidden"), dict(valid, recommended_reply="legacy")):
+            with self.assertRaises(ContractError):
+                validate_analysis_result({"errcode": 0, "status": 1, "response_data": invalid})
+        valid["reply_options"][1]["text"] = valid["reply_options"][0]["text"]
         with self.assertRaises(ContractError):
-            validate_analysis_result({"errcode": 0, "status": 1, "response_data": json.dumps(invalid)})
+            validate_analysis_result({"errcode": 0, "status": 1, "response_data": valid})
+        valid = self.analysis()
+        valid["reply_options"][0]["source_refs"] = [{"source_id": "other-tenant", "content_hash": "a" * 64, "excerpt": "未经授权的文档内容" * 3}]
+        with self.assertRaisesRegex(ContractError, "KNOWLEDGE_SOURCE_INVALID"):
+            validate_analysis_result({"errcode": 0, "status": 1, "response_data": valid}, {"current-source": {"hash": "a" * 64}})
+
+    def test_customer_profile_uses_bounded_official_variables(self):
+        value = {"model_ability_id": "ability", "knowledge_base_id": "kb", "messages": [{"msgid": "m", "secret_key": "k"}], "customer_profile": {"need": "设备材料"}}
+        self.assertEqual(build_model_request(value)["var_args"][1], {"name": "customer_need", "value": "设备材料"})
+        for invalid in ({"need": "x" * 129}, {"corp_id": "other"}):
+            with self.assertRaises(ContractError):
+                build_model_request(dict(value, customer_profile=invalid))
 
     def test_only_conversation_event_is_accepted(self):
         event = parse_conversation_event(json.dumps({

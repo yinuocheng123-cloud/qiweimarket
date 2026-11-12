@@ -1,10 +1,10 @@
-import { ensureDataZoneKnowledge, assertKnowledgeCurrent } from "@/lib/wecom/datazone-knowledge";
+import { ensureDataZoneKnowledge, assertKnowledgeCurrent, resolveDataZoneCitations, type KnowledgeSnapshot } from "@/lib/wecom/datazone-knowledge";
 import { prisma } from "@/lib/prisma";
 import { configuredSuiteId } from "@/lib/wecom/configuration";
 import { getVerifiedExternalContact } from "@/lib/wecom/provider-client";
 import { decryptWecomCredential } from "@/lib/wecom/secret-store";
 import {
-  assertDataZoneAvailable, dataZoneConfiguration, callDataZoneProgram, DATAZONE_ABILITIES,
+  assertDataZoneAvailable, resolveDataZoneConfiguration, callDataZoneProgram, DATAZONE_ABILITIES,
   DataZoneError, decryptDataZoneSecretKey, parseAnalysis, parsePreparedMessages,
   safeDataZoneError, opaqueHash, type DataZoneAnalysis
 } from "@/lib/wecom/datazone-client";
@@ -15,12 +15,16 @@ const WINDOW_MS = 10 * 60_000;
 const LEASE_MS = 60_000;
 const progress = () => ({ status: "ANALYZING" as const, autoChatReadStatus: "PROCESSING", manualPasteRequired: false, autoSend: false });
 
-function publicAnalysis(id: string, messageId: string, analysis: DataZoneAnalysis, reused: boolean) {
+function publicAnalysis(id: string, messageId: string, analysis: DataZoneAnalysis, reused: boolean, sources: KnowledgeSnapshot["rows"], enterpriseId: string) {
+  const modes = ["short", "standard", "detailed"] as const;
+  const customerReply = Object.fromEntries(analysis.reply_options.map((option, index) => [modes[index], option.text]));
+  const optionCitations = Object.fromEntries(analysis.reply_options.map((option, index) => [modes[index], resolveDataZoneCitations(sources, option.source_refs, enterpriseId)]));
   return {
+    customerReply, optionCitations,
     status: "READY" as const, smartReplyId: id, messageId, reused,
     analysis: { intentLabel: analysis.intent_label, judgment: analysis.judgment,
-      recommendedReply: analysis.recommended_reply, nextAction: analysis.next_action, risk: analysis.risk },
-    knowledgeCitationStatus: "NOT_PROVIDED_BY_REVIEWED_CONTRACT",
+      recommendedReply: analysis.reply_options[1].text, knowledgeCitations: optionCitations.standard, nextAction: analysis.next_action, risk: analysis.risk },
+    knowledgeCitationStatus: analysis.reply_options.every(option => option.source_refs.length) ? "VERIFIED_SOURCE_EXCERPTS" : "PARTIAL_OR_UNVERIFIED",
     autoChatReadStatus: "GENERATED", manualPasteRequired: false, autoSend: false
   };
 }
@@ -50,17 +54,17 @@ export async function currentConversationReply(actor: Actor, input: { customerId
     const binding = bindings[0];
     const customer = await prisma.customer.findFirst({
       where: { id: input.customerId, enterpriseId: actor.enterpriseId, wecomExternalUserId: input.externalUserId, businessPack: { enabled: true } },
-      select: { id: true }
+      select: { id: true, stage: true, coreNeed: true, obstacle: true, nextAction: true }
     });
     if (!customer) throw new SalesFlowError("CONTEXT_CHANGED", 409, "当前企业微信客户与 MarketClaw 客户不一致");
     // Reuse official follow_user verification; browser IDs alone grant nothing.
     await getVerifiedExternalContact(binding.corpId, binding.wecomUserId, input.externalUserId);
     await assertDataZoneAvailable(binding.corpId);
-    const configuration = dataZoneConfiguration(binding.corpId);
+    const configuration = await resolveDataZoneConfiguration(binding.corpId);
     const knowledge = await ensureDataZoneKnowledge(actor.enterpriseId, binding.corpId);
     const publish = async (id: string, messageId: string, analysis: DataZoneAnalysis, reused: boolean) => {
       await assertKnowledgeCurrent(actor.enterpriseId, knowledge.revision);
-      return publicAnalysis(id, messageId, analysis, reused);
+      return publicAnalysis(id, messageId, analysis, reused, knowledge.sources, actor.enterpriseId);
     };
     // Keep message identity stable across knowledge edits so an existing task cannot be duplicated.
     const conversationScope = opaqueHash(JSON.stringify([actor.enterpriseId, actor.userId, binding.suiteId, binding.corpId, binding.wecomUserId, input.externalUserId]));
@@ -83,6 +87,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
       const result = parseAnalysis(await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.result, { action: "get_analysis", knowledge_revision: taskRevision, jobid: latest.jobId, ...zoneScope }));
       if (result.status === "pending") return progress();
       await assertKnowledgeCurrent(actor.enterpriseId, taskRevision);
+      for (const option of result.analysis.reply_options) resolveDataZoneCitations(knowledge.sources, option.source_refs, actor.enterpriseId);
       await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "ready", analysisJson: JSON.stringify({ ...result.analysis, knowledge_revision: taskRevision }) } });
       return await publish(latest.id, latest.messageId, result.analysis, false);
     }
@@ -129,7 +134,8 @@ export async function currentConversationReply(actor: Actor, input: { customerId
         action: "start_analysis", ...zoneScope, operation_id: result.id,
         model_ability_id: configuration.modelAbilityId, model_id: configuration.modelId,
         knowledge_base_id: knowledge.kbId, knowledge_revision: knowledge.revision,
-        messages: prepared.map(item => ({ msgid: item.msgid, secret_key: decryptDataZoneSecretKey(item, binding.corpId) }))
+        customer_profile: { stage: Array.from(customer.stage || "").slice(0, 128).join(""), need: Array.from(customer.coreNeed || "").slice(0, 128).join(""), obstacle: Array.from(customer.obstacle || "").slice(0, 128).join(""), next_action: Array.from(customer.nextAction || "").slice(0, 128).join("") },
+        messages: prepared.map(item => ({ msgid: item.msgid, secret_key: decryptDataZoneSecretKey(item, binding.corpId, configuration) }))
       });
       if (started.status !== "ANALYSIS_STARTED" || typeof started.jobid !== "string") throw new DataZoneError("DATAZONE_START_FAILED");
       await prisma.wecomSmartReplyResult.updateMany({ where: { id: result.id, ...scope, status: "pending" }, data: { jobId: started.jobid } });

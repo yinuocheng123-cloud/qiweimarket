@@ -108,6 +108,8 @@ function matchesScalar(actual, expected) {
 
 function createDatabase() {
   const definitions = {
+    accountAuditEvent: row => row.id,
+    wecomDataZoneRuntime: row => authKey(row.corpId, row.suiteId),
     wecomAuthorizationAttempt: row => row.authCodeHash,
     wecomAuthorizationNotification: row => row.eventKey,
     wecomAuthorization: row => authKey(row.corpId, row.suiteId),

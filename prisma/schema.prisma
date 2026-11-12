@@ -340,6 +340,7 @@ model WecomAuthorization {
   suiteCredential         WecomSuiteCredential   @relation(fields: [suiteId], references: [suiteId], onDelete: Restrict)
   enterprise              Enterprise             @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
   employeeBindings        WecomEmployeeBinding[]
+  dataZoneRuntime         WecomDataZoneRuntime?
 
   @@id([suiteId, corpId])
   @@unique([suiteId, corpId, enterpriseId])
@@ -1019,3 +1020,21 @@ model BusinessPackRelease {
   @@index([projectId, publishedAt])
 }
 
+
+// Provider metadata plus tenant-only encrypted keys. No chat content or public knowledge.
+model WecomDataZoneRuntime {
+  suiteId String
+  corpId String
+  enterpriseId String
+  agentId String
+  status String @default("awaiting_provider")
+  initialKeyAllowed Boolean @default(false)
+  providerConfigHash String?
+  configCiphertext String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  authorization WecomAuthorization @relation(fields: [suiteId, corpId, enterpriseId], references: [suiteId, corpId, enterpriseId], onDelete: Restrict, onUpdate: Restrict, map: "WecomDataZoneRuntime_auth_fkey")
+  @@id([suiteId, corpId])
+  @@unique([suiteId, corpId, enterpriseId])
+  @@index([enterpriseId])
+}

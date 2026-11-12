@@ -236,6 +236,8 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.36-enterprise-self-service-test') return require('./enterprise-self-service-scope.json');
+  if (version === 'v1.4.35-callback-audit-test') return require('./callback-datazone-audit-scope.json');
   if (version === 'v1.4.34-yuanpei-customer-foundation-test') return require('./yuanpei-customer-foundation-scope.json');
   if (version === 'v1.4.32-conversation-write-p0-test') return {
     version,
@@ -854,6 +856,7 @@ function verifyCommittedCandidate(run, version) {
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
     'instrumentation.ts', 'scripts/start.js',
+    ...(version === 'v1.4.36-enterprise-self-service-test' ? ['integrations/wecom-datazone'] : []),
     ...(['v1.4.25', 'v1.4.26', 'v1.4.27', 'v1.4.26-wecom-callback-test', 'v1.4.27-wecom-formal-test'].includes(version) ? ['scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };

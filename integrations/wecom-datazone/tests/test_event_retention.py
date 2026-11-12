@@ -31,7 +31,7 @@ class EventRetentionTests(unittest.TestCase):
                 return {"msgid": customer, "sender": {"type": 2, "id": customer}, "receiver_list": [{"type": 1, "id": "member"}],
                         "msgtype": 1, "send_time": 1, "service_encrypt_info": {"encrypted_secret_key": "synthetic", "public_key_ver": 1}}
             sdk = types.SimpleNamespace(sync_msg=lambda request: json.dumps({"errcode": 0, "has_more": 0, "msg_list": [message("a"), message("b")]}))
-            with patch.object(handler, "sdk", return_value=sdk):
+            with patch.object(handler, "sdk", return_value=sdk), patch.object(handler, "ready_knowledge", return_value="kb-approved"), patch.object(handler, "load_knowledge", return_value={"manifest": {}}):
                 for customer, count in (("missing", 0), ("a", 1), ("b", 1), ("a", 1)):
                     self.assertEqual(handler.prepare_current_conversation(decoder, {"member_userid": "member", "external_userid": customer})["message_count"], count)
             with self.assertRaises(p.ContractError):
@@ -75,9 +75,9 @@ class EventRetentionTests(unittest.TestCase):
             calls = []
             sdk = types.SimpleNamespace(create_ww_model_task=lambda raw: calls.append(raw) or json.dumps({"errcode": 0, "jobid": "job-1", "fail_list": []}))
             value = {"member_userid": "member", "external_userid": "customer", "operation_id": "operation-1",
-                     "model_ability_id": "model-ability", "knowledge_base_id": "kb-approved",
+                     "model_ability_id": "model-ability", "knowledge_base_id": "kb-approved", "knowledge_revision": "a" * 64,
                      "messages": [{"msgid": "m1", "secret_key": "synthetic-key"}]}
-            with patch.object(handler, "sdk", return_value=sdk):
+            with patch.object(handler, "sdk", return_value=sdk), patch.object(handler, "ready_knowledge", return_value="kb-approved"), patch.object(handler, "load_knowledge", return_value={"manifest": {}}):
                 self.assertEqual(handler.start_analysis(decoder, value)["jobid"], "job-1")
                 self.assertEqual(handler.start_analysis(decoder, value)["jobid"], "job-1")
                 with self.assertRaises(p.ContractError):

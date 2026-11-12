@@ -188,6 +188,7 @@ main().catch(error => { console.error(error); process.exitCode = 1; }).finally(a
   const generated = await db.unifiedUser.findMany({ where: { email: { contains: prefix } }, select: { id: true } });
   generated.forEach(row => identityIds.add(row.id));
   await db.wecomEmployeeBinding.deleteMany({ where: { suiteId: prefix } });
+  await db.wecomDataZoneRuntime.deleteMany({ where: { suiteId: prefix } });
   await db.wecomAuthorization.deleteMany({ where: { suiteId: prefix } });
   await db.wecomAuthorizationNotification.deleteMany({ where: { suiteId: prefix } });
   await db.wecomAuthorizationAttempt.deleteMany({ where: { suiteId: prefix } });

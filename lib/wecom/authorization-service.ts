@@ -1,3 +1,4 @@
+import { selfServiceInstallTarget } from "@/lib/wecom/self-service-install";
 import { createHash, randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { configuredSuiteId } from "@/lib/wecom/configuration";
@@ -309,6 +310,9 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
       if (bindingStateHash && (!bindingIntent || bindingIntent.suiteId !== attempt.suiteId || bindingIntent.claimedAuthCodeHash !== authCodeHash)) {
         throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
       }
+      const selfTarget = await selfServiceInstallTarget(tx, authCodeHash);
+      const targetEnterpriseId = bindingIntent?.enterpriseId || selfTarget;
+      if (bindingIntent && selfTarget) throw new Error("WECOM_TENANT_BINDING_STATE_INVALID");
       const boundInstallation = formalBinding || testBinding;
       if (boundInstallation) {
         const lockKey = createHash("sha256").update(`${boundInstallation.suiteId}\0${boundInstallation.corpId}`).digest("hex");
@@ -360,7 +364,7 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
           return { failure } as const;
         }
         if (completed?.authorizationStatus === "active" && !completed.cancelledAt
-          && completed.lastAuthCodeHash === authCodeHash && (!bindingIntent || completed.enterpriseId === bindingIntent.enterpriseId)) return completed;
+          && completed.lastAuthCodeHash === authCodeHash && (!targetEnterpriseId || completed.enterpriseId === targetEnterpriseId)) return completed;
         throw new Error("WECOM_AUTHORIZATION_SUPERSEDED");
       }
       if (attempt.status !== "exchanged" || !attempt.corpId || !attempt.corpName || !attempt.permanentCodeCiphertext) {
@@ -493,6 +497,13 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
           return { failure: "WECOM_CORPID_BOUND_TO_OTHER_ENTERPRISE" } as const;
         }
       }
+      if (selfTarget) {
+        // Serialize two CorpIDs attempting to bind the same local enterprise.
+        await tx.$queryRaw`SELECT "id" FROM "Enterprise" WHERE "id" = ${selfTarget} FOR UPDATE`;
+        const other = await tx.wecomAuthorization.findFirst({ where: { suiteId: attempt.suiteId, enterpriseId: selfTarget, corpId: { not: attempt.corpId } } });
+        if (other || (authorization && authorization.enterpriseId !== selfTarget)) throw new Error("WECOM_CORPID_BOUND_TO_OTHER_ENTERPRISE");
+        await selfServiceInstallTarget(tx, authCodeHash);
+      }
       if (authorization) {
         authorization = await tx.wecomAuthorization.update({
           where: { suiteId_corpId: { suiteId: attempt.suiteId, corpId: attempt.corpId } },
@@ -506,8 +517,8 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
           }
         });
       } else {
-        const enterprise = bindingIntent
-          ? { id: bindingIntent.enterpriseId }
+        const enterprise = targetEnterpriseId
+          ? { id: targetEnterpriseId }
           : await tx.enterprise.create({ data: { name: attempt.corpName } });
         authorization = await tx.wecomAuthorization.create({
           data: {
@@ -521,7 +532,8 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
             authorizedAt: now
           }
         });
-        if (!bindingIntent && attempt.authUserId) {
+        await tx.wecomDataZoneRuntime.create({ data: { suiteId: attempt.suiteId, corpId: attempt.corpId, enterpriseId: enterprise.id, agentId: attempt.agentId!, initialKeyAllowed: true } });
+        if (!targetEnterpriseId && attempt.authUserId) {
           const user = await tx.user.create({
             data: {
               enterpriseId: enterprise.id,
@@ -537,8 +549,8 @@ async function provisionAuthorization(authCodeHash: string, bindingStateHash?: s
           });
         }
       }
-      const pack = bindingIntent ? null : await tx.businessPack.findFirst({ where: { enterpriseId: authorization.enterpriseId } });
-      if (!bindingIntent && !pack) {
+      const pack = targetEnterpriseId ? null : await tx.businessPack.findFirst({ where: { enterpriseId: authorization.enterpriseId } });
+      if (!targetEnterpriseId && !pack) {
         await tx.businessPack.create({
           data: { id: `bp-wecom-${randomUUID()}`, enterpriseId: authorization.enterpriseId, name: "默认业务包", enabled: true }
         });

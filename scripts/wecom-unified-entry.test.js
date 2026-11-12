@@ -22,10 +22,10 @@ test('one exact public entry defaults to reply while all historical target mappi
   }
 });
 
-let tenant = 'tenant-a', enabled = true, authorizationActive = true;
+let tenant = 'tenant-a', enabled = true, authorizationActive = true, role = 'sales', roleOnLock = null;
 let sessions = [], identityLookups = 0;
 const authorization = () => ({ enterpriseId: 'tenant-a', authorizationStatus: authorizationActive ? 'active' : 'cancelled', cancelledAt: null });
-const binding = () => ({ enterpriseId: tenant, userId: 'member-a', user: { enterpriseId: tenant, enabled, role: 'sales' } });
+const binding = () => ({ enterpriseId: tenant, userId: 'member-a', user: { enterpriseId: tenant, enabled, role } });
 const db = {
   wecomAuthorization: { findUnique: async ({ where }) => {
     assert.deepEqual(where, { suiteId_corpId: { suiteId: 'suite-a', corpId: 'corp-a' } }); return authorization();
@@ -33,7 +33,7 @@ const db = {
   wecomEmployeeBinding: { findUnique: async ({ where }) => {
     assert.deepEqual(where, { suiteId_corpId_wecomUserId: { suiteId: 'suite-a', corpId: 'corp-a', wecomUserId: 'wecom-member-a' } }); return binding();
   } },
-  $queryRaw: async () => [],
+  $queryRaw: async () => { if (roleOnLock) role = roleOnLock; return []; },
   $transaction: async fn => fn(db)
 };
 const callback = load(path.join(root, 'app/api/wecom/oauth/callback/route.ts'), {
@@ -79,4 +79,11 @@ test('mismatched tenant, disabled member, cancelled grant and invalid state neve
   authorizationActive = true;
   assert.match((await callbackRequest('reply', false)).headers.get('location'), /INVALID_OAUTH/);
   assert.equal(sessions.length, 0);
+});
+
+test('setup OAuth accepts only the same active admin and rechecks a role revoked under the authorization lock', async () => {
+ sessions=[]; role='sales';
+ assert.match((await callbackRequest('setup')).headers.get('location'),/ADMIN_REQUIRED/);assert.equal(sessions.length,0);
+ role='admin';const response=await callbackRequest('setup');assert.equal(response.headers.get('location'),'https://market.zhengmu.cn/admin/wecom-toolbar?wecomOauth=1');assert.equal(sessions.length,1);
+ roleOnLock='sales';role='admin';assert.match((await callbackRequest('setup')).headers.get('location'),/ADMIN_REQUIRED/);assert.equal(sessions.length,1);roleOnLock=null;role='sales';
 });

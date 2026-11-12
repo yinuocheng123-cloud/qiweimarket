@@ -1,0 +1,12 @@
+{
+  "status": "PASS_LOCAL",
+  "transport": "REAL_LOCAL_HTTP",
+  "provider": "NOT_CALLED_NO_CREDENTIALS",
+  "checks": [
+    "anonymous, ordinary employee and cross-origin requests denied",
+    "forged enterprise and CorpID inputs ignored; observation belongs only to signed-in admin",
+    "own enterprise page is usable without platform impersonation and hides platform-only transition"
+  ],
+  "credentialsLogged": false,
+  "productionWrites": 0
+}

@@ -601,3 +601,29 @@ test('unified entry candidate preserves the accepted application and exact revie
   assert.throws(() => verifyCommittedCandidate(runner('', 'marketclaw_master.md'), p.version), /commit tracked changes/);
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
+
+
+test('callback audit freezes its minimal application and exact reviewed scope', () => {
+  const p = profileForVersion('v1.4.35-callback-audit-test');
+  assert.equal(p.baseline, '717ca010aa02269d3c1d48fcc4e9c3d060800a22');
+  assert.equal(p.application, '7f711c8435756127d6fa16a130639c98ec9c8640');
+  assertScope(p.files, p.version, p.baseline);
+  assert.throws(() => assertScope(p.files.slice(1), p.version, p.baseline), /exact reviewed/);
+  for (const f of ['prisma/schema.prisma', 'package.json', 'package-lock.json', 'app/api/wecom/command/route.ts'])
+    assert.throws(() => assertScope([...p.files, f], p.version, p.baseline), /exact reviewed/);
+  assert.throws(() => assertScope(p.files, p.version, p.application), /incorrect reviewed baseline/);
+  const run = (_cmd, args) => {
+    if (args[0] === 'merge-base') {assert.ok([p.application,p.baseline].includes(args[2]));return '';}
+    if (args.includes('--')) return 'lib/wecom/callback-service-adapter.ts';
+    return args[2] === p.baseline ? p.files.join('\n') : '';
+  };
+  assert.throws(() => verifyCommittedCandidate(run, p.version), /fixed application changed/);
+});
+
+test('enterprise self-service freezes both application and DataZone source with one additive migration',()=>{
+ const p=profileForVersion('v1.4.36-enterprise-self-service-test');assert.equal(p.application,'fdcb2469f9217312756825b96a41f8671d7ad500');assert.equal(p.baseline,'717ca010aa02269d3c1d48fcc4e9c3d060800a22');assertScope(p.files,p.version,p.baseline);
+ for(const extra of ['app/unreviewed.ts','prisma/migrations/20990101000000_unreviewed/migration.sql','.env.production'])assert.throws(()=>assertScope([...p.files,extra],p.version,p.baseline),/exact reviewed/);
+ const run=changed=>(_command,args)=>{if(args[0]==='merge-base')return '';if(args.includes('--')){assert.ok(args.includes('integrations/wecom-datazone'));return changed;}return args[2]===p.baseline?p.files.join('\n'):'';};
+ for(const changed of ['lib/wecom/datazone-runtime.ts','integrations/wecom-datazone/src/core.py'])assert.throws(()=>verifyCommittedCandidate(run(changed),p.version),/fixed application changed/);
+ assert.equal(verifyCommittedCandidate(run(''),p.version).applicationCommit,p.application);
+});

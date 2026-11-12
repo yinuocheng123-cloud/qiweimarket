@@ -1,3 +1,5 @@
+import { readSetupSnapshot } from "@/lib/wecom/setup-status";
+import { WecomSetupChecks } from "@/components/admin/wecom-setup-checks";
 import { PageHeading } from "@/components/admin/admin-shell";
 import { WecomConnectionOverview } from "@/components/admin/wecom-toolbar-configuration";
 import { requireAdminIdentity } from "@/lib/auth-mode";
@@ -16,6 +18,7 @@ export default async function WecomConnectionPage() {
     orderBy: { updatedAt: "desc" },
     select: { corpId: true, agentId: true, authorizationStatus: true, authorizedAt: true, updatedAt: true, _count: { select: { employeeBindings: true } } }
   });
+  const setup = await readSetupSnapshot(identity.enterpriseId);
   const active = authorization?.authorizationStatus === "active";
   const connection = localAcceptance && !authorization
     ? "local_not_connected" as const
@@ -28,9 +31,11 @@ export default async function WecomConnectionPage() {
       connection,
       corpId: authorization?.corpId ?? null,
       memberCount: authorization ? authorization._count.employeeBindings : null,
-      permissionStatus: active && authorization?.agentId ? "应用权限已取得" : active ? "授权有效，应用权限待确认" : "尚未取得",
+      permissionStatus: active ? "应用授权有效，会话权限单独核验" : "尚未取得",
       lastSyncAt: authorization?.updatedAt.toISOString() ?? authorization?.authorizedAt.toISOString() ?? null,
-      canConnect: identity.identitySource === "platform_impersonation"
+      canConnect: true,
+      canManageFormalTransition: identity.identitySource === "platform_impersonation"
     }} />
+    <WecomSetupChecks initial={setup} />
   </>;
 }

@@ -10,13 +10,17 @@ on:
         description: Use the authorized one-time qiweimarket release runner
         type: boolean
         default: false
+      candidate_artifacts_only:
+        description: Package the frozen enterprise candidate only; does not run or replace release acceptance
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   release-gate:
-    if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/enterprise-self-service-v1' && inputs.candidate_artifacts_only) && !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     services:
       postgres:
@@ -34,7 +38,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
+      GATE_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/enterprise-self-service-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/enterprise-self-service-v1')) && 'v1.4.36-enterprise-self-service-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/callback-datazone-audit' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/callback-datazone-audit')) && 'v1.4.35-callback-audit-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -68,6 +72,8 @@ jobs:
       - run: npm run test:rc-multi-tenant-isolation
       - run: npm run test:wecom-third-party
       - run: npm run test:wecom-authorization-notifications
+      - name: DataZone callback receiver isolation regression
+        run: node --test scripts/datazone-callback-receiver.test.js
       - run: npm run test:wecom-authorization-notifications:database
       - run: npm run test:pilot-multi-user
       - run: npm run lint
@@ -261,3 +267,69 @@ jobs:
           name: customer-operations-v1-results
           path: acceptance-artifacts/customer-operations/
           if-no-files-found: ignore
+
+  enterprise-candidate-artifacts:
+    name: Enterprise candidate artifacts only (not release acceptance)
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/enterprise-self-service-v1' && inputs.candidate_artifacts_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify committed candidate scope and frozen runtime
+        run: |
+          node --test scripts/wecom-p0-release-scope.test.js
+          node -e 'const {execFileSync}=require("node:child_process");console.log(JSON.stringify(require("./scripts/wecom-p0-release-scope").verifyCommittedCandidate((c,a)=>execFileSync(c,a,{encoding:"utf8"}),"v1.4.36-enterprise-self-service-test")))'
+      - name: Build DataZone with full Python tests and native SDK import
+        shell: pwsh
+        run: ./integrations/wecom-datazone/build-artifact.ps1
+      - name: Check DataZone rootfs against manifest
+        shell: python
+        run: |
+          import hashlib,json,pathlib,tarfile
+          root=pathlib.Path('integrations/wecom-datazone')
+          file=root/'artifacts/marketclaw-datazone-program-enterprise-self-service-v1-review.tar'
+          manifest=json.loads(pathlib.Path(str(file)+'.manifest.json').read_text(encoding='utf-8-sig'))
+          assert hashlib.file_digest(file.open('rb'),'sha256').hexdigest()==manifest['artifactSha256']
+          with tarfile.open(file) as archive:
+              for path,digest in manifest['sourceFiles'].items():
+                  if path.startswith(('src/','config/')) or path=='start.sh':
+                      installed=path.removeprefix('src/')
+                      data=archive.extractfile('usr/local/marketclaw-datazone/'+installed).read()
+                      assert hashlib.sha256(data).hexdigest()==digest,path
+              sdk=archive.extractfile('usr/local/marketclaw-datazone/wwspecapisdk.so').read()
+              assert hashlib.sha256(sdk).hexdigest()==manifest['sourceFiles']['vendor/wwspecapisdk.py312.so']
+          print('ROOTFS_SOURCE_AND_SDK_HASHES_VERIFIED')
+      - uses: actions/upload-artifact@v7
+        with:
+          name: datazone-review-${{ github.event.pull_request.head.sha || github.sha }}
+          path: integrations/wecom-datazone/artifacts/marketclaw-datazone-program-enterprise-self-service-v1-review.tar*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - uses: docker/setup-buildx-action@v4
+      - name: Build frozen application candidate archive (no registry push)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidate-artifacts
+          docker buildx build --platform linux/amd64 --tag "marketclaw-v1:$GITHUB_SHA" \
+            --build-arg "MARKETCLAW_BUILD_COMMIT=$GITHUB_SHA" \
+            --build-arg MARKETCLAW_RELEASE_TAG=v1.4.36-enterprise-self-service-test \
+            --build-arg "SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label org.opencontainers.image.version=v1.4.36-enterprise-self-service-test \
+            --output type=docker,dest=candidate-artifacts/application-image.tar \
+            --metadata-file candidate-artifacts/application-build.json .
+          sha256sum candidate-artifacts/application-image.tar > candidate-artifacts/application-image.tar.sha256
+          git rev-parse HEAD > candidate-artifacts/source-commit.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: application-review-${{ github.event.pull_request.head.sha || github.sha }}
+          path: candidate-artifacts/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

@@ -110,6 +110,8 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   const activeAnalysisSession = useRef("");
   const userOwnsReply = useRef(false);
   const replyRequestVersion = useRef(0);
+  const replyInFlight = useRef<number | null>(null);
+  const displayedReplyId = useRef("");
   const [manualInputActive, setManualInputActive] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [historyRevision, setHistoryRevision] = useState(0);
@@ -139,6 +141,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     activeAnalysisSession.current = "";
     userOwnsReply.current = false; setManualInputActive(false);
     replyRequestVersion.current += 1;
+    replyInFlight.current = null; displayedReplyId.current = "";
     activeContext.current = next; setContext(next);
     setAnalysis(null); setMaterials([]); setReply(""); setManualMessage(""); setCurrentReply(null); setReplyStatus("loading"); setReplyError(""); setHistory({ pending: [], confirmed: [] });
     setCustomerRecommendation(null);
@@ -192,13 +195,14 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
     void operation.finally(() => { if (probing.current === operation) probing.current = null; });
     return operation;
   }, [refreshHistory, updateContext, valid, initialCustomer]);
-  const loadCurrentReply = useCallback(async (regenerate = false) => {
+  const loadCurrentReply = useCallback(async (regenerate = false, background = false) => {
     const snapshot = activeContext.current;
     const revision = currentRevision.current;
-    if (snapshot.status !== "MATCHED" || !snapshot.customerId || !snapshot.externalUserId || userOwnsReply.current) return;
+    if (snapshot.status !== "MATCHED" || !snapshot.customerId || !snapshot.externalUserId || userOwnsReply.current || replyInFlight.current !== null) return;
     const requestVersion = ++replyRequestVersion.current;
+    replyInFlight.current = requestVersion;
     const requestIsCurrent = () => valid(revision) && !userOwnsReply.current && replyRequestVersion.current === requestVersion;
-    setReplyStatus("loading"); setReplyError("");
+    if (!background) setReplyStatus("loading"); setReplyError("");
     try {
       const native = await readCurrentWecomContext();
       if (!requestIsCurrent()) return;
@@ -211,12 +215,14 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         });
         if (!requestIsCurrent()) return;
         if (result.status === "READY") {
-          const standard = result.analysis.recommendedReply;
+          if (!result.customerReply || ["short", "standard", "detailed"].some(key => typeof result.customerReply[key] !== "string") || new Set(Object.values(result.customerReply)).size !== 3) throw new Error("DATAZONE_RESULT_FAILED");
           const analysisSessionId = result.analysisSessionId || result.messageId;
-          const normalized = { ...result, analysisSessionId, primaryQuestion: result.primaryQuestion || result.analysis.summary || "", customerReply: result.customerReply ?? { short: standard, standard, detailed: standard } };
+          if (background && displayedReplyId.current === analysisSessionId) return;
+          displayedReplyId.current = analysisSessionId;
+          const normalized = { ...result, analysisSessionId, primaryQuestion: result.primaryQuestion || result.analysis.summary || "", customerReply: result.customerReply };
           setCurrentReply(normalized); setReply(normalized.customerReply.standard); setReplyStatus("ready"); return;
         }
-        if (result.status === "WAITING_FOR_CUSTOMER_MESSAGE") { setReplyStatus("waiting"); return; }
+        if (result.status === "WAITING_FOR_CUSTOMER_MESSAGE") { if (!background || !displayedReplyId.current) setReplyStatus("waiting"); return; }
         await wait(1200);
         if (!requestIsCurrent()) return;
       }
@@ -226,6 +232,8 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
       const code = caught instanceof Error ? caught.message : "DATAZONE_UNAVAILABLE";
       setReplyError(code);
       setReplyStatus(code === "BLOCKED_DATAZONE_PERMISSION" || code === "WECOM_CHAT_CONTEXT_REQUIRED" ? "blocked" : code === "DATAZONE_NO_NOTIFICATION" || code === "DATAZONE_NOT_CONFIGURED" ? "disconnected" : "error");
+    } finally {
+      if (replyInFlight.current === requestVersion) replyInFlight.current = null;
     }
   }, [valid]);
   const loadManualReply = useCallback(async () => {
@@ -321,6 +329,16 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
   }, [probe, updateContext, initialCustomer, initialManual, refreshHistory, valid]);
   useEffect(() => {
     if (tab === "reply" && context.status === "MATCHED" && context.externalUserId) void loadCurrentReply();
+  }, [tab, context.status, context.customerId, context.externalUserId, loadCurrentReply]);
+  useEffect(() => {
+    if (tab !== "reply" || context.status !== "MATCHED" || !context.externalUserId) return;
+    let cancelled = false, timer: ReturnType<typeof setTimeout>;
+    const refresh = async () => {
+      if (document.visibilityState === "visible" && !userOwnsReply.current) await loadCurrentReply(false, true);
+      if (!cancelled) timer = setTimeout(refresh, 12000);
+    };
+    timer = setTimeout(refresh, 12000);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [tab, context.status, context.customerId, context.externalUserId, loadCurrentReply]);
   useEffect(() => {
     if (context.status !== "MATCHED" || !context.customerId || context.externalUserId) return;

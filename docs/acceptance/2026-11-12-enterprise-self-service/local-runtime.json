@@ -1,0 +1,19 @@
+{
+  "status": "PASS_LOCAL",
+  "provider": "PASS_MOCK",
+  "database": "marketclaw_selfservice_20261112_test",
+  "checks": [
+    "effective permission does not imply nonempty member scope",
+    "concurrent first install registers one key and one callback",
+    "ciphertext is tenant scoped and database FK rejects cross-tenant bindings",
+    "real database nonce deduplication and revoked-admin binding rejection",
+    "existing installation is never silently rotated",
+    "provider version mismatch fails closed",
+    "cancelled authorization cannot decrypt runtime configuration",
+    "ambiguous writes persist and are not blindly retried",
+    "rollback refuses to drop a populated credential table",
+    "empty-table rollback rehearsed inside a transaction and all test records restored"
+  ],
+  "tokenValuesLogged": false,
+  "productionWrites": 0
+}

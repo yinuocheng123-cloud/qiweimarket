@@ -35,20 +35,20 @@ test('effective revision scopes start/result to tenant, customer and original ta
     DataZoneError: BoundaryError, DATAZONE_ABILITIES: { knowledge: 'knowledge', prepare: 'prepare', start: 'start', result: 'result' },
     opaqueHash: hash, safeDataZoneError: error => error.code || 'DATAZONE_UNAVAILABLE',
     assertDataZoneAvailable: async () => { if (!permission) throw new BoundaryError('BLOCKED_DATAZONE_PERMISSION'); },
-    dataZoneConfiguration: () => ({ modelAbilityId: 'isolated-model' }),
+    resolveDataZoneConfiguration: () => ({ modelAbilityId: 'isolated-model' }),
     decryptDataZoneSecretKey: () => 'isolated-key', parsePreparedMessages: value => value,
     parseAnalysis: value => ({ status: 'ready', analysis: value.analysis }),
     callDataZoneProgram: async (corp, ability, input) => {
       calls.push({ corp, ability, input });
       if (ability === 'knowledge') {
         if (oldProgram) throw new BoundaryError('DATAZONE_PROGRAM_FAILED');
-        return { status: input.empty ? 'KNOWLEDGE_EMPTY' : 'KNOWLEDGE_READY', knowledge_revision: input.knowledge_revision, kb_id: 'kb-' + corp };
+        return { status: !input.sources.length ? 'KNOWLEDGE_EMPTY' : 'KNOWLEDGE_READY', knowledge_revision: input.knowledge_revision, kb_id: 'kb-' + corp };
       }
       if (ability === 'prepare') return [{ msgid: messageId, send_time: messageTime }];
       if (ability === 'start') return { status: 'ANALYSIS_STARTED', jobid: 'job-' + jobs.length };
       if (ability === 'result') {
         if (mutateResult) sources.find(row => row.enterpriseId === corp).updatedAt = new Date('2026-10-14T00:00:02Z');
-        return { analysis: { recommended_reply: 'isolated recommendation' } };
+        return { analysis: { reply_options: ['稳妥回应','价值沟通','推进下一步'].map(level => ({level, text: level + '：相关资料待核实，请先确认您当前关注的具体问题。',source_refs:[]})) } };
       }
       throw new Error('Unexpected ability');
     }

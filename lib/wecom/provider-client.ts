@@ -125,12 +125,14 @@ function authorizationDetails(reply: WecomReply): PermanentCodeExchange {
   const corp = reply.auth_corp_info && typeof reply.auth_corp_info === "object" ? reply.auth_corp_info as Record<string, unknown> : {};
   const authInfo = reply.auth_info && typeof reply.auth_info === "object" ? reply.auth_info as Record<string, unknown> : {};
   const agents = Array.isArray(authInfo.agent) ? authInfo.agent : [];
+  if (agents.length !== 1) throw new WecomProviderError("AUTHORIZATION_AGENT_AMBIGUOUS");
   const agent = agents[0] && typeof agents[0] === "object" ? agents[0] as Record<string, unknown> : {};
   const authUser = reply.auth_user_info && typeof reply.auth_user_info === "object" ? reply.auth_user_info as Record<string, unknown> : {};
   const corpId = stringValue(corp.corpid);
   const permanentCode = stringValue(reply.permanent_code);
   if (!corpId || !permanentCode) throw new WecomProviderError("AUTHORIZATION_RESPONSE_INCOMPLETE");
   const agentValue = agent.agentid;
+  if (!["string", "number"].includes(typeof agentValue) || !/^[1-9]\d*$/.test(String(agentValue))) throw new WecomProviderError("AGENT_ID_MISSING");
   return {
     corpId,
     corpName: stringValue(corp.corp_name) || "企微授权企业",

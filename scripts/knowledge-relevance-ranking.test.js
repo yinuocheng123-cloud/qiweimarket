@@ -54,3 +54,31 @@ test('tenant and enabled filters isolate different product answers through the e
     assert.match(b[0].excerpt,/模拟丙/);assert.doesNotMatch(b[0].excerpt,/合成甲|下线/);
   }finally{if(old===undefined)delete process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED;else process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED=old;}
 });
+
+
+test('explicit causal and method topics retain the real matching paragraph',()=>{
+  const row=source('process','工艺说明','工艺概览\n一阶选材、二阶稳定、三阶精配。','markdown');
+  for(const query of ['你们原木板材为什么稳定？','你们原木板材为何稳定？','原木板材如何稳定？','二阶稳定']){
+    const hits=rankKnowledgeSources([row],query);
+    assert.equal(hits.length,1,query);assert.equal(hits[0].location,'第2段');
+    assert.equal(hits[0].excerpt,'一阶选材、二阶稳定、三阶精配。');
+    assert.equal(hits[0].contentHash,row.contentHash);
+  }
+});
+
+test('a shared word inside a longer causal topic cannot promote unrelated content',()=>{
+  const rows=[source('warehouse','内部流程','流程说明\n现有仓库安排按已确认订单执行。')];
+  for(const query of ['月球仓库在哪里？','为什么月球仓库爆炸？','如何改造月球仓库？']){
+    assert.deepEqual(rankKnowledgeSources(rows,query),[],query);
+  }
+  assert.deepEqual(rankKnowledgeSources([source('heading','稳定','稳定')],'木材为什么稳定？'),[]);
+  assert.deepEqual(rankKnowledgeSources([source('usage','操作手册','适用问法：木材为什么稳定')],'木材为什么稳定？'),[]);
+});
+
+test('causal queries preserve compound question citations and do not create unsupported answers',()=>{
+  const rows=[source('process','工艺说明','工艺概览\n一阶选材、二阶稳定、三阶精配。'),
+    source('delivery','交付说明','交付规则\n交付周期按确认订单约定。')];
+  const hits=rankKnowledgeSources(rows,'木材为什么稳定？交付周期如何约定？');
+  assert.deepEqual(hits.map(h=>h.sourceId),['process','delivery']);
+  assert.deepEqual(rankKnowledgeSources(rows,'航空发动机如何维修？'),[]);
+});

@@ -1,6 +1,7 @@
+import { createSelfServiceTenantInstallState } from "@/lib/wecom/self-service-install";
 import { NextRequest, NextResponse } from "next/server";
 import { isIP } from "node:net";
-import { AuthenticationRequiredError, requirePlatformImpersonationIdentity } from "@/lib/auth-mode";
+import { AuthenticationRequiredError, AuthorizationRequiredError, requireAdminIdentity } from "@/lib/auth-mode";
 import { getPreAuthCode, setTestAuthorizationSession, setFormalAuthorizationSession } from "@/lib/wecom/provider-client";
 import { prisma } from "@/lib/prisma";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
   let testSessionConfigured = false;
   let bindingIntentCreated = false;
   try {
-    const identity = await requirePlatformImpersonationIdentity();
+    const identity = await requireAdminIdentity();
     stage = "configuration";
     const { suiteId, appOrigin } = thirdPartyConfiguration();
     const authType = request.nextUrl.searchParams.get("auth_type");
@@ -25,6 +26,13 @@ export async function GET(request: NextRequest) {
     if (transition !== null && transition !== "formal") throw new Error("WECOM_AUTH_TYPE_INVALID");
     const formalInstall = transition === "formal";
     if (formalInstall && testInstall) throw new Error("WECOM_AUTH_TYPE_INVALID");
+    const enterpriseAdmin = identity.identitySource === "enterprise";
+    if (enterpriseAdmin && (testInstall || formalInstall)) throw new AuthorizationRequiredError();
+    if (enterpriseAdmin) {
+      const existing = await prisma.wecomAuthorization.findFirst({ where: { suiteId, enterpriseId: identity.enterpriseId } });
+      // Installed corporations go directly to checks; never prompt a duplicate install.
+      if (existing) return NextResponse.redirect(new URL("/admin/wecom-toolbar", appOrigin), 302);
+    }
     let state: string;
     if (testInstall || formalInstall) {
       stage = "configured_origin";
@@ -49,7 +57,7 @@ export async function GET(request: NextRequest) {
         ? createWecomFormalInstallState({ suiteId, corpId: authorizations[0].corpId })
         : createWecomTestInstallState({ suiteId, corpId: authorizations[0].corpId });
     } else {
-      state = createWecomBrowserState("tenant_install");
+      state = enterpriseAdmin ? await createSelfServiceTenantInstallState(identity) : createWecomBrowserState("tenant_install");
     }
     stage = "pre_auth_code";
     const preAuthCode = await getPreAuthCode();
@@ -63,7 +71,7 @@ export async function GET(request: NextRequest) {
       await setFormalAuthorizationSession(preAuthCode);
     }
     stage = "binding_intent";
-    await createWecomTenantBindingIntent({ state, ...identity });
+    if (!enterpriseAdmin) await createWecomTenantBindingIntent({ state, ...identity });
     bindingIntentCreated = true;
     stage = "redirect";
     const target = new URL("https://open.work.weixin.qq.com/3rdapp/install");
@@ -81,8 +89,8 @@ export async function GET(request: NextRequest) {
     });
     return response;
   } catch (error) {
-    if (error instanceof AuthenticationRequiredError) {
-      return NextResponse.json({ error: "请由平台管理员进入目标企业后发起连接" }, { status: 401 });
+    if (error instanceof AuthenticationRequiredError || error instanceof AuthorizationRequiredError) {
+      return NextResponse.json({ error: "请由本企业管理员登录后发起连接" }, { status: 401 });
     }
     const candidate = error && typeof error === "object" && "code" in error
       ? String(error.code) : error instanceof Error ? error.message : "";

@@ -1,0 +1,138 @@
+{
+  "at": "2026-11-12T01:57:19.001Z",
+  "readOnly": true,
+  "release": {
+    "version": "v1.4.33",
+    "commit": "54d0bf8cd7f065847394150aba3ab5ab0df16a4a",
+    "build": "54d0bf8cd7f0",
+    "image": "sha256:703dee542d9b4b13a26b28115cb7df8c6ffb6a00992d23bd1addf0c84a5261cb"
+  },
+  "identity": {
+    "tenantMatched": true,
+    "suiteMatched": true,
+    "corpRef": "wpBti9Dw…N42w",
+    "agentId": "1000014",
+    "officialCorpMatched": true,
+    "officialAgentMatched": true
+  },
+  "calls": [
+    {
+      "endpoint": "POST /cgi-bin/service/get_suite_token",
+      "http": 200
+    },
+    {
+      "endpoint": "POST /cgi-bin/service/get_auth_info",
+      "http": 200,
+      "errcode": null
+    },
+    {
+      "endpoint": "POST /cgi-bin/service/get_corp_token",
+      "http": 200
+    },
+    {
+      "endpoint": "GET /cgi-bin/agent/get_permissions",
+      "http": 200,
+      "errcode": 0
+    },
+    {
+      "endpoint": "POST /cgi-bin/chatdata/get_corp_auth_info",
+      "http": 200,
+      "errcode": 0
+    }
+  ],
+  "runtime": {
+    "parameter": "WECOM_DATAZONE_CORPS_JSON",
+    "configured": false,
+    "targetCorpConfigured": false,
+    "programIdPresent": false,
+    "modelAbilityIdPresent": false,
+    "modelIdPresent": false,
+    "privateKeyVersionCount": 0
+  },
+  "permissions": [
+    "datazone:chatdata:base",
+    "datazone:chatdata:recommend_dialog",
+    "datazone:data:chat",
+    "datazone:component:chat"
+  ],
+  "editions": [
+    {
+      "field": "0.edition",
+      "value": 2
+    },
+    {
+      "field": "0.auth_scope.userid_list",
+      "count": 0
+    },
+    {
+      "field": "0.auth_scope.department_id_list",
+      "count": 0
+    },
+    {
+      "field": "0.auth_scope.tag_id_list",
+      "count": 0
+    },
+    {
+      "field": "0.status",
+      "value": 1
+    },
+    {
+      "field": "0.begin_time",
+      "type": "number"
+    },
+    {
+      "field": "0.end_time",
+      "value": 1797004799
+    },
+    {
+      "field": "0.msg_duration_days",
+      "type": "number"
+    },
+    {
+      "field": "0.auth_user_count",
+      "value": 0
+    },
+    {
+      "field": "1.edition",
+      "value": 3
+    },
+    {
+      "field": "1.auth_scope.userid_list",
+      "count": 0
+    },
+    {
+      "field": "1.auth_scope.department_id_list",
+      "count": 0
+    },
+    {
+      "field": "1.auth_scope.tag_id_list",
+      "count": 0
+    },
+    {
+      "field": "1.status",
+      "value": 1
+    },
+    {
+      "field": "1.begin_time",
+      "type": "number"
+    },
+    {
+      "field": "1.end_time",
+      "value": 1797004799
+    },
+    {
+      "field": "1.msg_duration_days",
+      "type": "number"
+    },
+    {
+      "field": "1.auth_user_count",
+      "value": 0
+    }
+  ],
+  "changedPermissions": false,
+  "productionWrites": 0,
+  "realChatRead": "NOT_EXECUTED",
+  "programId": "UNKNOWN",
+  "modelId": "UNKNOWN",
+  "applicationVersion": "UNKNOWN"
+}
