@@ -1,4 +1,4 @@
-import { ensureDataZoneKnowledge, assertKnowledgeCurrent } from "@/lib/wecom/datazone-knowledge";
+import { ensureDataZoneKnowledge, assertKnowledgeCurrent, resolveDataZoneCitations, type KnowledgeSnapshot } from "@/lib/wecom/datazone-knowledge";
 import { prisma } from "@/lib/prisma";
 import { configuredSuiteId } from "@/lib/wecom/configuration";
 import { getVerifiedExternalContact } from "@/lib/wecom/provider-client";
@@ -15,12 +15,29 @@ const WINDOW_MS = 10 * 60_000;
 const LEASE_MS = 60_000;
 const progress = () => ({ status: "ANALYZING" as const, autoChatReadStatus: "PROCESSING", manualPasteRequired: false, autoSend: false });
 
-function publicAnalysis(id: string, messageId: string, analysis: DataZoneAnalysis, reused: boolean) {
+export function publicAnalysis(id: string, messageId: string, analysis: DataZoneAnalysis, reused: boolean, sources: KnowledgeSnapshot["rows"], enterpriseId: string) {
+  const modes = ["short", "standard", "detailed"] as const;
+  const checked = analysis.reply_options.map(option => {
+    if (option.status !== "ready") return { ...option, citations: [] };
+    try {
+      const citations = resolveDataZoneCitations(sources, option.source_refs, enterpriseId);
+      const evidence = citations.map(item => item.excerpt).join("\n");
+      // High-risk assertions must be verbatim supported. General semantic fidelity
+      // additionally remains a model instruction and explicit human-review boundary.
+      const claims = option.text.split(/[。！？!?\n]/).map(text => text.trim()).filter(Boolean);
+      if (claims.some(claim => /[0-9０-９]|报价|折扣|库存|交期|保证|承诺|认证|检测结果|产品参数/.test(claim) && !evidence.includes(claim))) throw new DataZoneError("DATAZONE_KNOWLEDGE_SOURCE_INVALID");
+      return { ...option, citations };
+    } catch { return { ...option, text: "", source_refs: [], status: "failed" as const, citations: [] }; }
+  });
+  const customerReply = Object.fromEntries(checked.map((option, index) => [modes[index], option.text]));
+  const optionCitations = Object.fromEntries(checked.map((option, index) => [modes[index], option.citations]));
+  const optionStatus = Object.fromEntries(checked.map((option, index) => [modes[index], option.status]));
   return {
+    customerReply, optionCitations, optionStatus,
     status: "READY" as const, smartReplyId: id, messageId, reused,
     analysis: { intentLabel: analysis.intent_label, judgment: analysis.judgment,
-      recommendedReply: analysis.recommended_reply, nextAction: analysis.next_action, risk: analysis.risk },
-    knowledgeCitationStatus: "NOT_PROVIDED_BY_REVIEWED_CONTRACT",
+      recommendedReply: customerReply.standard, knowledgeCitations: optionCitations.standard, nextAction: analysis.next_action, risk: analysis.risk },
+    knowledgeCitationStatus: checked.every(option => option.status === "ready") ? "VERIFIED_SOURCE_EXCERPTS" : "PARTIAL_OR_UNVERIFIED",
     autoChatReadStatus: "GENERATED", manualPasteRequired: false, autoSend: false
   };
 }
@@ -60,7 +77,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
     const knowledge = await ensureDataZoneKnowledge(actor.enterpriseId, binding.corpId);
     const publish = async (id: string, messageId: string, analysis: DataZoneAnalysis, reused: boolean) => {
       await assertKnowledgeCurrent(actor.enterpriseId, knowledge.revision);
-      return publicAnalysis(id, messageId, analysis, reused);
+      return publicAnalysis(id, messageId, analysis, reused, knowledge.sources, actor.enterpriseId);
     };
     // Keep message identity stable across knowledge edits so an existing task cannot be duplicated.
     const conversationScope = opaqueHash(JSON.stringify([actor.enterpriseId, actor.userId, binding.suiteId, binding.corpId, binding.wecomUserId, input.externalUserId]));

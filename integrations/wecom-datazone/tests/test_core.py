@@ -89,32 +89,38 @@ class DataZoneCoreTests(unittest.TestCase):
         message["receiver_list"].append({"type": 3, "id": "bot"})
         self.assertEqual(prepare_current_messages({"errcode": 0, "has_more": 0, "msg_list": [message]}, "a", "b")["message_count"], 0)
 
+    def analysis(self, length=40):
+        return dict(intent_label="意图", judgment="判断", next_action="行动", risk="风险",
+                    reply_options=[dict(level=level, text=str(i) + "答" * (length - 1),
+                                        source_refs=[dict(source_id="source", content_hash="a" * 64, excerpt="授权知识中的完整原文片段内容")])
+                                   for i, level in enumerate(("稳妥回应", "价值沟通", "推进下一步"))])
+
     def test_reply_lengths_and_partial_model_failure(self):
-        for length in (29, 30, 150, 151):
-            analysis = dict(intent_label="意图", judgment="判断", recommended_reply="答" * length, next_action="行动", risk="风险")
-            response = {"errcode": 0, "status": 1, "response_data": analysis}
-            if 30 <= length <= 150:
-                self.assertEqual(validate_analysis_result(response)["status"], "ANALYSIS_READY")
-            else:
-                with self.assertRaises(ContractError):
-                    validate_analysis_result(response)
+        for length in (19, 20, 300, 301):
+            result = validate_analysis_result(dict(errcode=0, status=1, response_data=self.analysis(length)))
+            self.assertEqual(result["analysis"]["reply_options"][0]["status"], "ready" if 20 <= length <= 300 else "failed")
+        analysis = self.analysis()
+        analysis["reply_options"][1]["status"] = "failed"
+        result = validate_analysis_result(dict(errcode=0, status=1, response_data=analysis))["analysis"]["reply_options"]
+        self.assertEqual([r["status"] for r in result], ["ready", "failed", "ready"])
+        self.assertEqual(result[1]["text"], "")
         with self.assertRaises(ContractError):
-            validate_analysis_result({"errcode": 0, "status": 1, "fail_list": [{"errcode": 1}]})
+            validate_analysis_result(dict(errcode=0, status=1, fail_list=[dict(errcode=1)]))
 
     def test_analysis_contract_rejects_raw_or_extra_fields(self):
-        valid = {
-            "intent_label": "需求确认",
-            "judgment": "客户希望明确方案范围。",
-            "recommended_reply": "理解您的关注，我们先把需求范围和判断标准逐项确认清楚，再一起约定最合适的下一步安排。",
-            "next_action": "约定方案核对时间。",
-            "risk": "需求边界仍需确认。",
-        }
-        result = validate_analysis_result({"errcode": 0, "status": 1, "response_data": json.dumps(valid)})
-        self.assertEqual(result["status"], "ANALYSIS_READY")
-        invalid = dict(valid)
-        invalid["raw_chat"] = "forbidden"
+        valid = self.analysis()
+        self.assertEqual(validate_analysis_result(dict(errcode=0, status=1, response_data=json.dumps(valid)))["status"], "ANALYSIS_READY")
+        valid["raw_chat"] = "forbidden"
         with self.assertRaises(ContractError):
-            validate_analysis_result({"errcode": 0, "status": 1, "response_data": json.dumps(invalid)})
+            validate_analysis_result(dict(errcode=0, status=1, response_data=valid))
+
+    def test_missing_sources_and_duplicate_replies_do_not_fabricate_success(self):
+        value = self.analysis()
+        value["reply_options"][0]["source_refs"] = []
+        value["reply_options"][2]["text"] = value["reply_options"][1]["text"]
+        result = validate_analysis_result(dict(errcode=0, status=1, response_data=value))["analysis"]["reply_options"]
+        self.assertEqual([r["status"] for r in result], ["insufficient_evidence", "failed", "failed"])
+        self.assertTrue(all(not r["text"] and not r["source_refs"] for r in result))
 
     def test_only_conversation_event_is_accepted(self):
         event = parse_conversation_event(json.dumps({

@@ -601,3 +601,68 @@ test('unified entry candidate preserves the accepted application and exact revie
   assert.throws(() => verifyCommittedCandidate(runner('', 'marketclaw_master.md'), p.version), /commit tracked changes/);
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
+
+
+test('PR111 binds exactly twenty-one paths to the reviewed three-tier candidate', () => {
+  const p = profileForVersion('v1.4.35-three-tier-reply-test');
+  assert.equal(p.baseline, '717ca010aa02269d3c1d48fcc4e9c3d060800a22');
+  assert.equal(p.application, '0a0a9c266cec2d965b4846bd0bd7c7b1befd56ba');
+  assert.equal(p.files.length, 21);
+  assertScope(p.files, p.version, p.baseline);
+  for (const file of p.files) assert.throws(() => assertScope(p.files.filter(f => f !== file), p.version, p.baseline), /exact reviewed/);
+  for (const file of ['app/api/wecom/command/route.ts', 'app/api/wecom/events/route.ts', 'prisma/schema.prisma', 'package-lock.json', 'deployment/shared-host/compose.yml', '.env.production', 'scripts/unapproved.js'])
+    assert.throws(() => assertScope([...p.files, file], p.version, p.baseline), /exact reviewed/);
+  assert.throws(() => assertScope([...p.files, p.files[0]], p.version, p.baseline), /exact reviewed/);
+  assert.throws(() => assertScope(p.files, p.version, '0'.repeat(40)), /incorrect reviewed/);
+  assert.throws(() => profileForVersion('v1.4.35-three-tier-reply'), /unsupported/);
+});
+
+test('PR111 freezes runtime, model program, dependencies and deployment inputs', () => {
+  const p = profileForVersion('v1.4.35-three-tier-reply-test');
+  const runner = (dirty = '', drift = '', missingAncestor = '') => (_cmd, args) => {
+    if (args.join(' ') === 'diff --name-only HEAD') return dirty;
+    if (args[0] === 'merge-base') {
+      assert.ok([p.baseline, p.application].includes(args[2]));
+      if (args[2] === missingAncestor) throw new Error('missing reviewed ancestor');
+      return '';
+    }
+    if (args.includes('--')) {
+      assert.equal(args[2], p.application);
+      for (const path of ['app', 'components', 'lib', 'prisma', 'package-lock.json', 'Dockerfile', 'integrations', 'deployment', 'scripts/prepare-release-model.cjs']) assert.ok(args.includes(path));
+      return drift;
+    }
+    assert.equal(args[2], p.baseline);
+    return p.files.join('\n');
+  };
+  assert.equal(verifyCommittedCandidate(runner(), p.version).files, 21);
+  assert.throws(() => verifyCommittedCandidate(runner('lib/sales/current-conversation-reply.ts'), p.version), /commit tracked/);
+  for (const path of ['lib/sales/current-conversation-reply.ts', 'integrations/wecom-datazone/src/core.py', 'integrations/wecom-datazone/config/model-prompt.md', 'package-lock.json', 'prisma/schema.prisma', 'deployment/shared-host/compose.yml'])
+    assert.throws(() => verifyCommittedCandidate(runner('', path), p.version), /fixed application changed/);
+  for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
+});
+
+test('PR111 selectors bind only the same-repository branch and preserve all existing workflow steps', () => {
+  const fs = require('node:fs');
+  const { execFileSync } = require('node:child_process');
+  const candidate = 'v1.4.35-three-tier-reply-test';
+  const prefix = "((github.event_name == 'pull_request' && github.head_ref == 'codex/three-tier-current-reply' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/three-tier-current-reply')) && '" + candidate + "' || ";
+  for (const file of ['.github/workflows/v1-ci.yml', '.github/workflows/v1-release-gate.yml']) {
+    const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    const old = execFileSync('git', ['show', '0a0a9c266cec2d965b4846bd0bd7c7b1befd56ba:' + file], { encoding: 'utf8' }).replace(/\r\n/g, '\n');
+    assert.equal(source.split(prefix).join(''), old, 'only the explicit selector prefix may change');
+    const lines = source.split('\n').filter(line => line.includes(candidate));
+    assert.equal(lines.length, file.includes('v1-ci') ? 2 : 1);
+    for (const line of lines) {
+      const start = line.indexOf('$' + '{{') + 3;
+      const expression = line.slice(start, line.lastIndexOf('}}')).trim();
+      const select = Function('github', 'return (' + expression + ')');
+      const context = { event_name: 'pull_request', head_ref: 'codex/three-tier-current-reply', ref: 'refs/pull/111/merge', repository: 'owner/repo', event: { pull_request: { head: { repo: { full_name: 'owner/repo' } } } } };
+      assert.equal(select(context), candidate);
+      assert.notEqual(select({ ...context, event: { pull_request: { head: { repo: { full_name: 'foreign/fork' } } } } }), candidate);
+      assert.notEqual(select({ ...context, head_ref: 'codex/three-tier-current-reply-extra' }), candidate);
+      assert.equal(select({ ...context, event_name: 'workflow_dispatch', ref: 'refs/heads/codex/three-tier-current-reply' }), candidate);
+      assert.notEqual(select({ ...context, event_name: 'workflow_dispatch', ref: 'refs/heads/main' }), candidate);
+      assert.notEqual(select({ ...context, event_name: 'push', ref: 'refs/heads/codex/three-tier-current-reply' }), candidate);
+    }
+  }
+});

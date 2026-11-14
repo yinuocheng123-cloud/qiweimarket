@@ -11,7 +11,6 @@ EXTERNAL_CONTACT = 2
 ANALYSIS_LIMITS = {
     "intent_label": 40,
     "judgment": 160,
-    "recommended_reply": 150,
     "next_action": 160,
     "risk": 160,
 }
@@ -171,15 +170,58 @@ def validate_analysis_result(model_response):
         analysis = json.loads(response_data) if isinstance(response_data, str) else response_data
     except ValueError:
         raise ContractError("INVALID_MODEL_OUTPUT")
-    if not isinstance(analysis, dict) or set(analysis.keys()) != set(ANALYSIS_LIMITS.keys()):
+    if not isinstance(analysis, dict) or set(analysis.keys()) != set(ANALYSIS_LIMITS.keys()) | {"reply_options"}:
         raise ContractError("INVALID_MODEL_OUTPUT")
     safe = {}
     for key, maximum in ANALYSIS_LIMITS.items():
         safe[key] = require_text(analysis.get(key), "INVALID_MODEL_OUTPUT", maximum * 4)
         if len(safe[key]) > maximum:
             raise ContractError("INVALID_MODEL_OUTPUT")
-        if key == "recommended_reply" and len(safe[key]) < 30:
-            raise ContractError("INVALID_MODEL_OUTPUT")
+    options = analysis.get("reply_options")
+    if not isinstance(options, list) or len(options) != 3:
+        raise ContractError("INVALID_MODEL_OUTPUT")
+    normalized = []
+    for option, level in zip(options, ("稳妥回应", "价值沟通", "推进下一步")):
+        failed = {"level": level, "text": "", "source_refs": [], "status": "failed"}
+        try:
+            if not isinstance(option, dict) or set(option) - {"level", "text", "source_refs", "status"} or option.get("level") != level:
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            status = option.get("status", "ready")
+            if status in ("failed", "insufficient_evidence"):
+                normalized.append(dict(failed, status=status))
+                continue
+            if status != "ready":
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            text = require_text(option.get("text"), "INVALID_MODEL_OUTPUT", 1200)
+            if not 20 <= len(text) <= 300:
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            refs = option.get("source_refs")
+            if not isinstance(refs, list) or len(refs) > 5:
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            if not refs:
+                normalized.append(dict(failed, status="insufficient_evidence"))
+                continue
+            clean_refs = []
+            for ref in refs:
+                if not isinstance(ref, dict) or set(ref) != {"source_id", "content_hash", "excerpt"}:
+                    raise ContractError("INVALID_MODEL_OUTPUT")
+                source_id = require_text(ref.get("source_id"), "INVALID_MODEL_OUTPUT", 128)
+                content_hash = require_text(ref.get("content_hash"), "INVALID_MODEL_OUTPUT", 64)
+                excerpt = require_text(ref.get("excerpt"), "INVALID_MODEL_OUTPUT", 960)
+                if len(content_hash) != 64 or any(c not in "0123456789abcdef" for c in content_hash) or not 12 <= len(excerpt) <= 240:
+                    raise ContractError("INVALID_MODEL_OUTPUT")
+                # MarketClaw verifies exact tenant/hash/excerpt before publication.
+                clean_refs.append({"source_id": source_id, "content_hash": content_hash, "excerpt": excerpt})
+            normalized.append({"level": level, "text": text, "source_refs": clean_refs, "status": "ready"})
+        except ContractError:
+            normalized.append(failed)
+    for i, option in enumerate(normalized):
+        if option["text"] and any(i != j and option["text"] == other["text"] for j, other in enumerate(normalized)):
+            option["status"] = "failed"
+    for option in normalized:
+        if option["status"] != "ready":
+            option["text"], option["source_refs"] = "", []
+    safe["reply_options"] = normalized
     return {"status": "ANALYSIS_READY", "analysis": safe}
 
 

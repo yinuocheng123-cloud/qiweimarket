@@ -22,7 +22,7 @@ export type PreparedMessage = {
 export type DataZoneAnalysis = {
   intent_label: string;
   judgment: string;
-  recommended_reply: string;
+  reply_options: Array<{ level: "稳妥回应" | "价值沟通" | "推进下一步"; text: string; status: "ready" | "failed" | "insufficient_evidence"; source_refs: Array<{ source_id: string; content_hash: string; excerpt: string }> }>;
   next_action: string;
   risk: string;
 };
@@ -145,14 +145,38 @@ export function parseAnalysis(value: Record<string, unknown>): { status: "pendin
   if (value.status === "ANALYSIS_PENDING") return { status: "pending" };
   if (value.status !== "ANALYSIS_READY" || !value.analysis || typeof value.analysis !== "object") throw new DataZoneError("DATAZONE_RESULT_FAILED");
   const analysis = value.analysis as Record<string, unknown>;
-  const limits: Record<keyof DataZoneAnalysis, number> = { intent_label: 40, judgment: 160, recommended_reply: 150, next_action: 160, risk: 160 };
+  const limits = { intent_label: 40, judgment: 160, next_action: 160, risk: 160 };
   const safe = {} as DataZoneAnalysis;
-  for (const key of Object.keys(limits) as Array<keyof DataZoneAnalysis>) {
+  for (const key of Object.keys(limits) as Array<keyof typeof limits>) {
     const item = analysis[key];
     if (typeof item !== "string" || !item.trim() || Array.from(item.trim()).length > limits[key]) throw new DataZoneError("DATAZONE_RESULT_FAILED");
-    if (key === "recommended_reply" && Array.from(item.trim()).length < 30) throw new DataZoneError("DATAZONE_RESULT_FAILED");
     safe[key] = item.trim();
   }
+  const levels = ["稳妥回应", "价值沟通", "推进下一步"] as const;
+  if (!Array.isArray(analysis.reply_options) || analysis.reply_options.length !== 3) throw new DataZoneError("DATAZONE_RESULT_FAILED");
+  safe.reply_options = analysis.reply_options.map((option, index) => {
+    const failed = (status: "failed" | "insufficient_evidence" = "failed") => ({ level: levels[index], text: "", source_refs: [], status });
+    if (!option || option.level !== levels[index]) return failed();
+    if (option.status === "failed") return failed();
+    if (option.status === "insufficient_evidence") return failed("insufficient_evidence");
+    if (option.status !== undefined && option.status !== "ready") return failed();
+    if (typeof option.text !== "string" || Array.from(option.text.trim()).length < 20 || Array.from(option.text.trim()).length > 300 || !Array.isArray(option.source_refs) || option.source_refs.length > 5) return failed();
+    if (!option.source_refs.length) return failed("insufficient_evidence");
+    const refs: DataZoneAnalysis["reply_options"][number]["source_refs"] = [];
+    for (const ref of option.source_refs) {
+      if (!ref || typeof ref.source_id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(ref.source_id) || typeof ref.content_hash !== "string" || !/^[a-f0-9]{64}$/.test(ref.content_hash) || typeof ref.excerpt !== "string" || Array.from(ref.excerpt.trim()).length < 12 || Array.from(ref.excerpt.trim()).length > 240) return failed();
+      refs.push({ source_id: ref.source_id, content_hash: ref.content_hash, excerpt: ref.excerpt.trim() });
+    }
+    return { level: levels[index], text: option.text.trim(), source_refs: refs, status: "ready" as const };
+  });
+  // Reject copied/punctuation-only variants, without substituting another tier.
+  const normalize = (text: string) => text.replace(/\s|[，。！？、；：,.!?;:]/g, "");
+  const duplicates = new Set<number>();
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+    const a = normalize(safe.reply_options[i].text), b = normalize(safe.reply_options[j].text);
+    if (a && b && (a === b || (Math.min(a.length, b.length) / Math.max(a.length, b.length) > 0.8 && (a.includes(b) || b.includes(a))))) { duplicates.add(i); duplicates.add(j); }
+  }
+  for (const i of duplicates) safe.reply_options[i] = { level: levels[i], text: "", source_refs: [], status: "failed" };
   return { status: "ready", analysis: safe };
 }
 

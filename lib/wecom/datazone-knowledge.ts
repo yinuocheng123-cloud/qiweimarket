@@ -4,14 +4,14 @@ import { knowledgeMvpEnabled } from "@/lib/knowledge/knowledge-mvp";
 import { getCorpAccessToken } from "@/lib/wecom/provider-client";
 import { callDataZoneProgram, DATAZONE_ABILITIES, DataZoneError } from "@/lib/wecom/datazone-client";
 
-type Row = { id: string; enterpriseId: string; name: string; normalizedText: string; contentHash: string; updatedAt: Date };
+type Row = { id: string; enterpriseId: string; name: string; type: string; normalizedText: string; contentHash: string; updatedAt: Date };
 export type KnowledgeSnapshot = { revision: string; rows: Row[] };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export async function effectiveKnowledge(enterpriseId: string): Promise<KnowledgeSnapshot> {
   const rows = knowledgeMvpEnabled() ? await prisma.knowledgeSource.findMany({
     where: { enterpriseId, lifecycle: "imported" }, orderBy: { id: "asc" }, take: 1001,
-    select: { id: true, enterpriseId: true, name: true, normalizedText: true, contentHash: true, updatedAt: true }
+    select: { id: true, enterpriseId: true, name: true, type: true, normalizedText: true, contentHash: true, updatedAt: true }
   }) : [];
   if (rows.length > 1000 || rows.some(row => row.enterpriseId !== enterpriseId || hash(row.normalizedText) !== row.contentHash || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(row.normalizedText + row.name))) {
     throw new DataZoneError("DATAZONE_KNOWLEDGE_SOURCE_INVALID");
@@ -73,5 +73,17 @@ export async function ensureDataZoneKnowledge(enterpriseId: string, corpId: stri
   if (result.status === "KNOWLEDGE_EMPTY") throw new DataZoneError("DATAZONE_KNOWLEDGE_EMPTY");
   if (result.status === "KNOWLEDGE_PENDING") throw new DataZoneError("DATAZONE_KNOWLEDGE_PENDING");
   if (result.status !== "KNOWLEDGE_READY" || typeof result.kb_id !== "string" || !result.kb_id) throw new DataZoneError("DATAZONE_KNOWLEDGE_NOT_READY");
-  return { revision: snapshot.revision, kbId: result.kb_id };
+  return { revision: snapshot.revision, kbId: result.kb_id, sources: snapshot.rows };
+}
+
+// Verify citations against the exact approved tenant snapshot; model-supplied names/URLs are never trusted.
+export function resolveDataZoneCitations(sources: KnowledgeSnapshot["rows"], refs: Array<{ source_id: string; content_hash: string; excerpt: string }>, enterpriseId: string) {
+  return refs.map(ref => {
+    const row = sources.find(source => source.id === ref.source_id && source.enterpriseId === enterpriseId);
+    if (!row || row.contentHash !== ref.content_hash || hash(row.normalizedText) !== row.contentHash || !row.normalizedText.includes(ref.excerpt)) throw new DataZoneError("DATAZONE_KNOWLEDGE_SOURCE_INVALID");
+    const offset = row.normalizedText.indexOf(ref.excerpt);
+    const line = row.normalizedText.slice(0, offset).split("\n").length;
+    return { sourceId: row.id, name: row.name, type: row.type, contentHash: row.contentHash,
+      location: "第" + line + "段 · " + row.updatedAt.toISOString().slice(0, 10), excerpt: ref.excerpt, score: 1 };
+  });
 }

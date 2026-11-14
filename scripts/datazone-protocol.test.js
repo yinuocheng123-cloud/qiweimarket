@@ -60,11 +60,11 @@ test('client rejects incomplete batches before claiming no message and rejects e
   assert.throws(()=>client.parsePreparedMessages({status:'NO_CURRENT_CONVERSATION_MESSAGES',has_more:true}), /DATAZONE_MESSAGE_BATCH_INCOMPLETE/);
   for (const sender_type of [1,3]) assert.throws(()=>client.parsePreparedMessages({status:'KEYS_REQUIRED',messages:[{msgid:'m',send_time:1,msgtype:1,sender_type,encrypted_secret_key:'synthetic',public_key_ver:1}]}));
 });
-test('client reply length agrees with Python Unicode code points', () => {
-  for (const length of [29,30,150,151]) {
-    const value={status:'ANALYSIS_READY',analysis:{intent_label:'a',judgment:'b',recommended_reply:'😀'.repeat(length),next_action:'c',risk:'d'}};
-    if(length>=30 && length<=150) assert.equal(client.parseAnalysis(value).status,'ready');
-    else assert.throws(()=>client.parseAnalysis(value));
+test('client reply length agrees with Python Unicode code points per tier', () => {
+  for (const length of [19,20,300,301]) {
+    const value={status:'ANALYSIS_READY',analysis:{intent_label:'a',judgment:'b',reply_options:['稳妥回应','价值沟通','推进下一步'].map((level,i)=>({level,text:String(i)+'😀'.repeat(length-1),source_refs:[{source_id:'source',content_hash:'a'.repeat(64),excerpt:'授权知识中的完整原文片段内容'}]})),next_action:'c',risk:'d'}};
+    const result=client.parseAnalysis(value).analysis;
+    assert.equal(result.reply_options[0].status,length>=20 && length<=300?'ready':'failed');
   }
 });
 
@@ -119,7 +119,7 @@ test('real service code releases enterprise notifications for another customer a
   await assert.rejects(()=>service.currentConversationReply(actor,{customerId:'b',externalUserId:'b'}));
   assert.equal(notificationStatus,'pending');
   assert.equal(resultStatus,'failed');
-  cached={id:'cached',messageId:'m',status:'ready',analysisJson:JSON.stringify({recommended_reply:'synthetic',knowledge_revision:'a'.repeat(64)})};
+  cached={id:'cached',messageId:'m',status:'ready',analysisJson:JSON.stringify({reply_options:['稳妥回应','价值沟通','推进下一步'].map(level=>({level,text:'',source_refs:[],status:'failed'})),knowledge_revision:'a'.repeat(64)})};
   prepared=[];
   assert.equal((await service.currentConversationReply(actor,{customerId:'a',externalUserId:'a'})).status,'READY');
   knowledgeChanged=true;

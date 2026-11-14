@@ -211,9 +211,11 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, initialCustome
         });
         if (!requestIsCurrent()) return;
         if (result.status === "READY") {
-          const standard = result.analysis.recommendedReply;
+          if (!result.customerReply || ["short", "standard", "detailed"].some(key => typeof result.customerReply[key] !== "string")) throw new Error("DATAZONE_RESULT_FAILED");
+          const readyTexts = ["short", "standard", "detailed"].filter(key => !result.optionStatus || result.optionStatus[key] === "ready").map(key => result.customerReply[key].trim());
+          if (readyTexts.some(text => !text) || new Set(readyTexts).size !== readyTexts.length) throw new Error("DATAZONE_RESULT_FAILED");
           const analysisSessionId = result.analysisSessionId || result.messageId;
-          const normalized = { ...result, analysisSessionId, primaryQuestion: result.primaryQuestion || result.analysis.summary || "", customerReply: result.customerReply ?? { short: standard, standard, detailed: standard } };
+          const normalized = { ...result, analysisSessionId, primaryQuestion: result.primaryQuestion || result.analysis.summary || "", customerReply: result.customerReply };
           setCurrentReply(normalized); setReply(normalized.customerReply.standard); setReplyStatus("ready"); return;
         }
         if (result.status === "WAITING_FOR_CUSTOMER_MESSAGE") { setReplyStatus("waiting"); return; }

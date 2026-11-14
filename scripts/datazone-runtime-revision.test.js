@@ -10,7 +10,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
   class BoundaryError extends Error { constructor(code) { super(code); this.code = code; } }
   const hash = text => crypto.createHash('sha256').update(text).digest('hex');
   const sources = ['A', 'B'].map(enterpriseId => ({ enterpriseId, id: 'source-' + enterpriseId,
-    name: 'approved knowledge', normalizedText: 'Isolated approved content',
+    name: 'approved knowledge', type: 'text', normalizedText: 'Isolated approved content',
     contentHash: hash('Isolated approved content'), updatedAt: new Date('2026-10-14T00:00:00Z'), lifecycle: 'imported' }));
   let permission = true, oldProgram = false, notifications = true, mutateResult = false, messageId = 'same-message', messageTime = 1;
   const jobs = [], calls = [];
@@ -48,7 +48,11 @@ test('effective revision scopes start/result to tenant, customer and original ta
       if (ability === 'start') return { status: 'ANALYSIS_STARTED', jobid: 'job-' + jobs.length };
       if (ability === 'result') {
         if (mutateResult) sources.find(row => row.enterpriseId === corp).updatedAt = new Date('2026-10-14T00:00:02Z');
-        return { analysis: { recommended_reply: 'isolated recommendation' } };
+        const source = sources.find(row => row.enterpriseId === corp);
+        return { analysis: { reply_options: ['稳妥回应', '价值沟通', '推进下一步'].map((level, i) => ({
+          level, status: 'ready', text: ['I understand the current concern and will first clarify the intended use.', 'The approved material explains the available approach for this use.', 'Could we agree on a small sample review as the next step?'][i],
+          source_refs: [{ source_id: source.id, content_hash: source.contentHash, excerpt: source.normalizedText }]
+        })) } };
       }
       throw new Error('Unexpected ability');
     }
@@ -69,7 +73,8 @@ test('effective revision scopes start/result to tenant, customer and original ta
   const revisionB = (await knowledge.effectiveKnowledge('B')).revision;
   assert.match(revisionA, /^[a-f0-9]{64}$/); assert.notEqual(revisionA, revisionB);
   assert.equal((await invoke('A')).status, 'ANALYZING');
-  assert.equal((await invoke('A')).status, 'READY');
+  const ready = await invoke('A'); assert.equal(ready.status, 'READY');
+  assert.deepEqual(Object.values(ready.optionStatus), ['ready', 'ready', 'ready']);
   const start = calls.find(call => call.ability === 'start');
   const result = calls.find(call => call.ability === 'result');
   assert.equal(start.input.knowledge_revision, revisionA); assert.equal(start.input.knowledge_base_id, 'kb-A');
