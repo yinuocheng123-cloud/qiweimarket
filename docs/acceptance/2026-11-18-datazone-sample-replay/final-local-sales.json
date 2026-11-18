@@ -1,0 +1,96 @@
+{
+  "phase": "final-local",
+  "fixture": "user-provided Tencent debug JSON",
+  "results": {
+    "reported": {
+      "checks": {
+        "threeTiers": true,
+        "matteAndSample": true,
+        "unsupportedRemoved": true,
+        "actionCorrect": true,
+        "twoFields": true,
+        "actionVisible": true
+      },
+      "displayed": [
+        {
+          "level": "稳妥回应",
+          "text": "A型护墙板有哑光可选，也可以选半哑光。我们有对应的小样，可以先看实物。",
+          "editable": true
+        },
+        {
+          "level": "价值沟通",
+          "text": "可以先看看哑光小样，再根据实物判断表面效果是否符合您的预期。",
+          "editable": true
+        },
+        {
+          "level": "推进下一步",
+          "text": "我先核实哑光小样的获取方式，确认后再告诉您怎么拿到小样。",
+          "editable": true
+        }
+      ],
+      "nextAction": "先核实哑光小样的获取方式",
+      "visibleNextAction": "先核实哑光小样的获取方式",
+      "pass": true
+    },
+    "normal": {
+      "checks": {
+        "threeTiers": true,
+        "matteAndSample": true,
+        "unsupportedRemoved": true,
+        "actionCorrect": true,
+        "twoFields": true,
+        "actionVisible": true
+      },
+      "displayed": [
+        {
+          "level": "稳妥回应",
+          "text": "A型护墙板有哑光可选，也可以选半哑光。我们有对应的小样，可以先看实物。",
+          "editable": true
+        },
+        {
+          "level": "价值沟通",
+          "text": "可以先看看哑光小样，再根据实物判断表面效果是否符合您的预期。",
+          "editable": true
+        },
+        {
+          "level": "推进下一步",
+          "text": "我先核实哑光小样的获取方式，确认后再告诉您怎么拿到小样。",
+          "editable": true
+        }
+      ],
+      "nextAction": "先核实哑光小样的获取方式",
+      "visibleNextAction": "先核实哑光小样的获取方式",
+      "pass": true
+    },
+    "pickup_negative": {
+      "checks": {
+        "threeTiers": true,
+        "matteAndSample": true,
+        "unsupportedRemoved": true,
+        "actionCorrect": true,
+        "twoFields": true,
+        "actionVisible": true
+      },
+      "displayed": [
+        {
+          "level": "稳妥回应",
+          "text": "A型护墙板有哑光可选，也可以选半哑光。我们有对应的小样，可以先看实物。",
+          "editable": true
+        },
+        {
+          "level": "价值沟通",
+          "text": "可以先看看哑光小样，再根据实物判断表面效果是否符合您的预期。",
+          "editable": true
+        },
+        {
+          "level": "推进下一步",
+          "text": "我先核实哑光小样的获取方式，确认后再告诉您怎么拿到小样。",
+          "editable": true
+        }
+      ],
+      "nextAction": "先核实哑光小样的获取方式",
+      "visibleNextAction": "先核实哑光小样的获取方式",
+      "pass": true
+    }
+  }
+}

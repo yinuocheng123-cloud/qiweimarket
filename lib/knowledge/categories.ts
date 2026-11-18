@@ -3,6 +3,7 @@ export const KNOWLEDGE_CATEGORIES = [
   { value: "craft", label: "工艺知识" },
   { value: "sales_material", label: "销售资料" },
   { value: "customer_case", label: "客户案例" },
+  { value: "champion_playbook", label: "销冠实战话术" },
   { value: "faq", label: "FAQ / 异议处理" },
   { value: "enterprise_rule", label: "企业规则" },
   { value: "other", label: "其他" }

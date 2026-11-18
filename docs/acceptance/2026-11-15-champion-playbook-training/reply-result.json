@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "checks": [
+    "private-title-and-matching-term-rejected-before-persisting",
+    "synthetic-cases-never-ground-production-replies",
+    "normal-entry-case-and-unassigned-background",
+    "normal-entry-missing-information-confirmation",
+    "legacy-mode-cannot-claim-unused-case-citation"
+  ],
+  "model": "deterministic local double; no live-model claim"
+}

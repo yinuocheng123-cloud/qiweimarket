@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "2c65de8f322f8d0a5132da5cdd1212691145294a",
+  "scope": "LOCAL_ONLY",
+  "pythonSourceTests": "21/21 PASS",
+  "pythonImageTests": "21/21 PASS",
+  "affectedNodeTests": "24/24 PASS",
+  "originalTypeScriptContractChecks": "7/7 PASS",
+  "typecheck": "tsc --noEmit --incremental false exit 0",
+  "candidateHealth": "PASS",
+  "imageToTypeScriptComponent": "PASS",
+  "schemaAndInstalledHashes": "PASS",
+  "rollbackImageOldParser": "PASS",
+  "cloudCI": "NOT_RUN_NEW_SCOPE",
+  "productionChanged": false,
+  "realTencentAcceptance": "PENDING",
+  "resourceCleanup": "Both named task test containers removed; candidate/rollback images and artifact retained",
+  "failuresResolved": [
+    "Existing event fixture lacked knowledge_revision after historical sync integration; fixture completed, all original assertions retained.",
+    "One local evidence wrapper index/indexOf typo corrected; product/runtime unaffected."
+  ],
+  "pending": [
+    "Tencent model approval, publication and exact actual input/output",
+    "Original RSA registered version match",
+    "Exact official ProgramID/app/enterprise/agent binding",
+    "Tencent version rollback capability",
+    "Authorized single chat and mobile three-tier/reference acceptance"
+  ]
+}

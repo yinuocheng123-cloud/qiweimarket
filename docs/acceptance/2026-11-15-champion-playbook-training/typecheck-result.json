@@ -1,0 +1,6 @@
+{
+  "command": "tsc --noEmit --incremental false",
+  "exitCode": 0,
+  "scope": "full project",
+  "productionBuild": false
+}

@@ -1,4 +1,6 @@
 import json
+import hashlib
+import re
 import time
 
 
@@ -11,7 +13,6 @@ EXTERNAL_CONTACT = 2
 ANALYSIS_LIMITS = {
     "intent_label": 40,
     "judgment": 160,
-    "recommended_reply": 150,
     "next_action": 160,
     "risk": 160,
 }
@@ -171,15 +172,57 @@ def validate_analysis_result(model_response):
         analysis = json.loads(response_data) if isinstance(response_data, str) else response_data
     except ValueError:
         raise ContractError("INVALID_MODEL_OUTPUT")
-    if not isinstance(analysis, dict) or set(analysis.keys()) != set(ANALYSIS_LIMITS.keys()):
+    if not isinstance(analysis, dict) or set(analysis.keys()) != set(ANALYSIS_LIMITS.keys()) | {"reply_options"}:
         raise ContractError("INVALID_MODEL_OUTPUT")
     safe = {}
     for key, maximum in ANALYSIS_LIMITS.items():
         safe[key] = require_text(analysis.get(key), "INVALID_MODEL_OUTPUT", maximum * 4)
         if len(safe[key]) > maximum:
             raise ContractError("INVALID_MODEL_OUTPUT")
-        if key == "recommended_reply" and len(safe[key]) < 30:
-            raise ContractError("INVALID_MODEL_OUTPUT")
+    options = analysis.get("reply_options")
+    if not isinstance(options, list) or len(options) != 3:
+        raise ContractError("INVALID_MODEL_OUTPUT")
+    normalized = []
+    for option, level in zip(options, ("稳妥回应", "价值沟通", "推进下一步")):
+        failed = {"level": level, "text": "", "source_refs": [], "status": "failed"}
+        try:
+            if not isinstance(option, dict) or set(option) - {"level", "text", "source_refs", "status"} or option.get("level") != level:
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            status = option.get("status", "ready")
+            if status in ("failed", "insufficient_evidence"):
+                normalized.append(dict(failed, status=status))
+                continue
+            if status != "ready":
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            text = require_text(option.get("text"), "INVALID_MODEL_OUTPUT", 1200)
+            if not 20 <= len(text) <= 300:
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            refs = option.get("source_refs")
+            if not isinstance(refs, list) or len(refs) > 5:
+                raise ContractError("INVALID_MODEL_OUTPUT")
+            if not refs:
+                normalized.append(dict(failed, status="insufficient_evidence"))
+                continue
+            clean_refs = []
+            for ref in refs:
+                if not isinstance(ref, dict) or set(ref) != {"source_id", "content_hash"}:
+                    raise ContractError("INVALID_MODEL_OUTPUT")
+                source_id = require_text(ref.get("source_id"), "INVALID_MODEL_OUTPUT", 128)
+                content_hash = require_text(ref.get("content_hash"), "INVALID_MODEL_OUTPUT", 64)
+                if len(content_hash) != 64 or any(c not in "0123456789abcdef" for c in content_hash):
+                    raise ContractError("INVALID_MODEL_OUTPUT")
+                # Source identity/version are checked separately; never proof of factual support.
+                clean_refs.append({"source_id": source_id, "content_hash": content_hash})
+            normalized.append({"level": level, "text": text, "source_refs": clean_refs, "status": "ready"})
+        except ContractError:
+            normalized.append(failed)
+    for i, option in enumerate(normalized):
+        if option["text"] and any(i != j and option["text"] == other["text"] for j, other in enumerate(normalized)):
+            option["status"] = "failed"
+    for option in normalized:
+        if option["status"] != "ready":
+            option["text"], option["source_refs"] = "", []
+    safe["reply_options"] = normalized
     return {"status": "ANALYSIS_READY", "analysis": safe}
 
 
@@ -198,3 +241,180 @@ def parse_conversation_event(raw):
     if not isinstance(timestamp, int) or isinstance(timestamp, bool) or timestamp <= 0:
         raise ContractError("INVALID_EVENT")
     return {"event_type": "conversation_new_message", "timestamp": timestamp, "token": token}
+
+
+LEGACY_ANALYSIS_LIMITS = {
+    "intent_label": 40,
+    "judgment": 160,
+    "recommended_reply": 150,
+    "next_action": 160,
+    "risk": 160,
+}
+
+def validate_legacy_analysis_result(model_response):
+    if not isinstance(model_response, dict) or model_response.get("errcode") != 0 or model_response.get("fail_list") or model_response.get("filtered_doc_list") or model_response.get("filtered_content_list"):
+        raise ContractError("MODEL_RESULT_FAILED")
+    status = model_response.get("status")
+    if status == 0:
+        return {"status": "ANALYSIS_PENDING"}
+    if status != 1:
+        raise ContractError("MODEL_RESULT_FAILED")
+    response_data = model_response.get("response_data")
+    try:
+        analysis = json.loads(response_data) if isinstance(response_data, str) else response_data
+    except ValueError:
+        raise ContractError("INVALID_MODEL_OUTPUT")
+    if not isinstance(analysis, dict) or set(analysis.keys()) != set(LEGACY_ANALYSIS_LIMITS.keys()):
+        raise ContractError("INVALID_MODEL_OUTPUT")
+    safe = {}
+    for key, maximum in LEGACY_ANALYSIS_LIMITS.items():
+        safe[key] = require_text(analysis.get(key), "INVALID_MODEL_OUTPUT", maximum * 4)
+        if len(safe[key]) > maximum:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        if key == "recommended_reply" and len(safe[key]) < 30:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+    return {"status": "ANALYSIS_READY", "analysis": safe}
+
+
+LEGACY_CONTRACT = "legacy-v1"
+PILOT_CONTRACT = "three-strategy-v4"
+
+
+def analysis_contract(value):
+    contract = value.get("contract_version", LEGACY_CONTRACT)
+    if contract not in (LEGACY_CONTRACT, PILOT_CONTRACT):
+        raise ContractError("PROTOCOL_MISMATCH")
+    return contract
+
+
+def validate_versioned_analysis_result(response, contract, documents=None):
+    if contract == LEGACY_CONTRACT:
+        return validate_legacy_analysis_result(response)
+    if contract != PILOT_CONTRACT:
+        raise ContractError("PROTOCOL_MISMATCH")
+    sample_model = None
+    if isinstance(response, dict) and response.get("errcode") == 0 and response.get("status") == 1:
+        data = response.get("response_data")
+        try:
+            data = json.loads(data) if isinstance(data, str) else data
+        except ValueError:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        if isinstance(data, dict) and ("recommended_reply" in data or "reply_options" not in data):
+            raise ContractError("PROTOCOL_MISMATCH")
+        if not isinstance(data, dict) or "matte_sample_model" not in data:
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        # The pilot model receives the job's grant-checked customer messages.
+        # Keep its bounded intent signal private and independent of sales copy.
+        data = dict(data)
+        sample_model = data.pop("matte_sample_model")
+        if sample_model is not None and (
+            not isinstance(sample_model, str) or not re.fullmatch(r"[A-Z][A-Z0-9-]{0,15}", sample_model)
+        ):
+            raise ContractError("INVALID_MODEL_OUTPUT")
+        response = dict(response, response_data=data)
+    result = validate_analysis_result(response)
+    return guard_private_sources(result, documents, sample_model)
+
+def source_documents(value):
+    """Private request context from the verified application, never public output."""
+    rows = value.get("source_documents")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 1000:
+        raise ContractError("KNOWLEDGE_SOURCE_REQUIRED")
+    result, seen, size = [], set(), 0
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"source_id", "content_hash", "text"}:
+            raise ContractError("KNOWLEDGE_SOURCE_INVALID")
+        ident, digest, text = row["source_id"], row["content_hash"], row["text"]
+        if not isinstance(ident, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", ident) or ident in seen:
+            raise ContractError("KNOWLEDGE_SOURCE_INVALID")
+        if not isinstance(text, str) or not text.strip() or not isinstance(digest, str) or hashlib.sha256(text.encode()).hexdigest() != digest:
+            raise ContractError("KNOWLEDGE_SOURCE_INVALID")
+        size += len(text.encode())
+        if size > 700000:
+            raise ContractError("KNOWLEDGE_INPUT_TOO_LARGE")
+        seen.add(ident)
+        result.append(dict(row))
+    return result
+
+
+def guard_private_sources(result, documents, sample_model):
+    """Source/raw-copy/risky-literal checks stay inside Zone; not semantic proof."""
+    if result["status"] != "ANALYSIS_READY":
+        return result
+    documents = source_documents({"source_documents": documents})
+    by_id = {row["source_id"]: row for row in documents}
+    # Conservative contiguous-copy guard. It does not prove absence of all forms
+    # of leakage or semantic fidelity; human review and real acceptance remain.
+    snippets = {row["text"][i:i+12] for row in documents for i in range(max(0, len(row["text"])-11))}
+    def copied(text):
+        return any(row["text"] in text for row in documents) or any(text[i:i+12] in snippets for i in range(max(0, len(text)-11)))
+    analysis = result["analysis"]
+    if any(copied(analysis[key]) for key in ANALYSIS_LIMITS):
+        raise ContractError("MODEL_OUTPUT_NOT_ALLOWED")
+    has_matte_sample = False
+    for option in analysis["reply_options"]:
+        if option["status"] != "ready":
+            continue
+        refs = option["source_refs"]
+        matched = [by_id.get(ref["source_id"]) for ref in refs]
+        valid = all(row and row["content_hash"] == ref["content_hash"] for row, ref in zip(matched, refs))
+        evidence = "\n".join(row["text"] for row in matched if row)
+        claims = [claim.strip() for claim in re.split(r"[。！？!?\n]", option["text"]) if claim.strip()]
+        unsupported = any(re.search(r"[0-9０-９]|报价|折扣|库存|交期|保证|承诺|认证|检测结果|产品参数", claim) and claim not in evidence for claim in claims)
+        if not valid or unsupported or copied(option["text"]):
+            option.update(text="", source_refs=[], status="failed")
+        elif sample_model is not None:
+            has_matte_sample |= ground_panel_sample(option, sample_model, matched, copied)
+    if sample_model is not None:
+        analysis.update(
+            next_action="先核实哑光小样的获取方式" if has_matte_sample else "先核实哑光选项及能否提供对应小样",
+            risk="确认获取方式前，避免承诺寄送、自提、费用或时效。",
+        )
+        if any(copied(analysis[key]) for key in ANALYSIS_LIMITS):
+            raise ContractError("MODEL_OUTPUT_NOT_ALLOWED")
+    return result
+
+
+# The conversation supplies a model code only. Each draft must establish that
+# it is a panel and verify its surface/sample facts from the task's sources.
+def ground_panel_sample(option, panel, matched, copied):
+    selected = []
+    surfaces = set()
+    sample = False
+    for row in matched:
+        document = re.sub(r"\s+", "", row["text"])
+        fact = re.fullmatch(
+            rf"(?:测试款)?{re.escape(panel)}型护墙板可选(哑光和半哑光|哑光|半哑光)。"
+            r"(企业可提供对应表面效果的小样。)?",
+            document,
+        )
+        if not fact:
+            continue
+        selected.append({"source_id": row["source_id"], "content_hash": row["content_hash"]})
+        surfaces.update(fact[1].split("和"))
+        sample |= "哑光" in fact[1].split("和") and bool(fact[2])
+    if "哑光" not in surfaces:
+        option.update(text="", source_refs=[], status="insufficient_evidence")
+        return False
+
+    surface_reply = f"{panel}型护墙板有哑光可选"
+    if "半哑光" in surfaces:
+        surface_reply += "，也可以选半哑光"
+    if sample:
+        drafts = {
+            "稳妥回应": surface_reply + "。我们有对应的小样，可以先看实物。",
+            "价值沟通": "可以先看看哑光小样，再根据实物判断表面效果是否符合您的预期。",
+            "推进下一步": "我先核实哑光小样的获取方式，确认后再告诉您怎么拿到小样。",
+        }
+    else:
+        drafts = {
+            "稳妥回应": surface_reply + "。我先确认是否有对应的小样可以看。",
+            "价值沟通": surface_reply + "。如果能拿到小样，您可以先看实物效果再决定。",
+            "推进下一步": surface_reply + "。我先核实能否提供小样，再确认获取方式。",
+        }
+    draft = drafts[option["level"]]
+    if copied(draft):
+        option.update(text="", source_refs=[], status="failed")
+        return False
+    option.update(text=draft, source_refs=selected)
+    return sample

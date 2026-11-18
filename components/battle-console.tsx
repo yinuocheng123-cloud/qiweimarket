@@ -913,6 +913,8 @@ export function BattleConsole({ initialState, initialModule = "advisor", channel
           <a aria-current={pathname === "/wecom-sidebar/arsenal" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/arsenal")}>武器库</a>
           <a aria-current={pathname === "/wecom-sidebar/action-log" ? "page" : undefined} href={hrefWithCustomer("/wecom-sidebar/action-log")}>跟进记录</a>
           <a aria-current={pathname === "/conversations" ? "page" : undefined} href="/conversations">会话经营</a>
+          <a href="/knowledge/champion">销冠实战话术</a>
+          <a href="/knowledge/champion/training">销冠训练</a>
         </div>
         <p className="workbench-safety-note">客户原话由你粘贴，回复由你确认并发送。</p>
       </nav>

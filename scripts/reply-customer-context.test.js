@@ -11,7 +11,13 @@ const prisma = {
   businessPack: { findMany: async () => [{ id: customer.businessPackId, enabled: true }], findFirst: async () => ({ id: customer.businessPackId }) },
   customer: { findFirst: async ({where}) => { assert.equal(where.enterpriseId, customer.enterpriseId); return where.id === customer.id ? customer : null; } },
   arsenalItem: { findMany: async () => [] }, replyPhrase: { findMany: async () => [] },
-  knowledgeSource: { findMany: async ({where}) => { assert.deepEqual(where, { enterpriseId: customer.enterpriseId, lifecycle: 'imported' }); return rows; } }
+  knowledgeSource: { findMany: async ({where}) => { assert.deepEqual(where, {
+    enterpriseId: customer.enterpriseId, lifecycle: 'imported', category: { not: 'champion_playbook' }, type: { not: 'champion_playbook' }
+  }); return rows; } },
+  $queryRaw: async sql => {
+    assert.match(sql.join(''), /to_regclass/);
+    return [{ ready: false }];
+  }
 };
 const provider = { providerName: 'offline-interceptor', modelId: 'no-model', capabilities: () => ({structuredOutput:true}), invokeStructured: async request => { calls++; captured=request; return {status:'unavailable',usage:{},safeErrorCode:'OFFLINE_ONLY'}; } };
 const overrides = { '@/lib/prisma': {prisma}, '@/lib/ai/configured-production-llm-provider': {configuredProductionLLMProvider:()=>provider} };

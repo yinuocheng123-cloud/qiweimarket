@@ -13,7 +13,7 @@ test('complete FAQ supplies its exact answer instead of missing-definition draft
   let rows = [{ id: 'synthetic-faq', name: '合成契约测试', type: 'text', contentHash: 'test', normalizedText: '024. 精配料是什么？\n这是合成测试答案，仅验证原文传递，不作为企业知识。' }];
   const pack = 'yuanpei-manual-acceptance-pack';
   const customer = { id: 'synthetic-customer', enterpriseId: 'synthetic-tenant', businessPackId: pack, name: '测试', contact: '测试', stage: 'new', coreNeed: '', obstacle: '', stakeholderRead: '', lastCommunication: '', risk: '', opportunity: '', nextAction: '' };
-  const store = { businessPack: { findMany: async () => [{ id: pack, enabled: true }] }, customer: { findFirst: async () => customer }, arsenalItem: { findMany: async () => [] }, replyPhrase: { findMany: async () => [] }, knowledgeSource: { findMany: async () => rows } };
+  const store = { $queryRaw: async () => [{ ready: false }], businessPack: { findMany: async () => [{ id: pack, enabled: true }] }, customer: { findFirst: async () => customer }, arsenalItem: { findMany: async () => [] }, replyPhrase: { findMany: async () => [] }, knowledgeSource: { findMany: async () => rows } };
   const provider = { providerName: 'request-interceptor', modelId: 'no-model-call', capabilities: () => ({ structuredOutput: true }), invokeStructured: async input => { request = input; return { status: 'unavailable', usage: { latencyMs: 0 }, safeErrorCode: 'TEST_NO_MODEL_CALL' }; } };
   try {
     const battle = loadTypescriptModule(path.resolve(__dirname, '../lib/battle-store.ts'), { '@/lib/prisma': { prisma: store }, '@/lib/ai/configured-production-llm-provider': { configuredProductionLLMProvider: () => provider } });

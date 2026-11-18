@@ -1,0 +1,62 @@
+{
+  "phase": "baseline",
+  "fixture": "user-provided Tencent debug JSON",
+  "results": {
+    "reported": {
+      "checks": {
+        "threeTiers": true,
+        "matteAndSample": true,
+        "unsupportedRemoved": false,
+        "actionCorrect": false,
+        "twoFields": true
+      },
+      "displayed": [
+        {
+          "level": "稳妥回应",
+          "text": "A型护墙板有哑光选项，同时也有半哑光可选。我们可以提供对应表面效果的小样，方便您先看看。",
+          "editable": true
+        },
+        {
+          "level": "价值沟通",
+          "text": "哑光表面更耐轻微划痕、视觉柔和，适合居家或低反光空间。小样能帮您直观判断质感是否契合场景。",
+          "editable": true
+        },
+        {
+          "level": "推进下一步",
+          "text": "您方便的话，我们先按哑光和半哑光各寄一份小样给您看看，具体寄送方式我来核实后告知。",
+          "editable": true
+        }
+      ],
+      "nextAction": "核实小样寄送方式、费用与时效，再向客户确认寄送安排。",
+      "pass": false
+    },
+    "normal": {
+      "checks": {
+        "threeTiers": true,
+        "matteAndSample": true,
+        "unsupportedRemoved": true,
+        "actionCorrect": true,
+        "twoFields": true
+      },
+      "displayed": [
+        {
+          "level": "稳妥回应",
+          "text": "A型护墙板有哑光选项，同时也有半哑光可选。我们可以提供对应表面效果的小样，方便您先看看。",
+          "editable": true
+        },
+        {
+          "level": "价值沟通",
+          "text": "可以先看看哑光小样，对比实际表面效果，再判断这款是不是您想要的。",
+          "editable": true
+        },
+        {
+          "level": "推进下一步",
+          "text": "如果您想先看哑光小样，我先核实怎么获取，确认后再告诉您。",
+          "editable": true
+        }
+      ],
+      "nextAction": "先核实哑光小样的获取方式",
+      "pass": true
+    }
+  }
+}

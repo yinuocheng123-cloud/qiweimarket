@@ -12,12 +12,12 @@ RUN python3 -m pip install --no-cache-dir --requirement /tmp/requirements.lock \
     && rm -f /tmp/requirements.lock
 
 COPY vendor/wwspecapisdk.py312.so /usr/local/marketclaw-datazone/wwspecapisdk.so
-COPY src/core.py src/program.py start.sh /usr/local/marketclaw-datazone/
+COPY src/core.py src/program.py src/knowledge_copy.py start.sh /usr/local/marketclaw-datazone/
 COPY config /usr/local/marketclaw-datazone/config
 COPY tests /tmp/marketclaw-datazone-tests
 
 RUN chmod 0555 /usr/local/marketclaw-datazone/start.sh \
-    && chmod 0444 /usr/local/marketclaw-datazone/core.py /usr/local/marketclaw-datazone/program.py /usr/local/marketclaw-datazone/wwspecapisdk.so \
+    && chmod 0444 /usr/local/marketclaw-datazone/knowledge_copy.py /usr/local/marketclaw-datazone/core.py /usr/local/marketclaw-datazone/program.py /usr/local/marketclaw-datazone/wwspecapisdk.so \
     && python3 -m compileall -q /usr/local/marketclaw-datazone \
     && PYTHONPATH=/usr/local/marketclaw-datazone python3 -c "import wwspecapisdk; import program" \
     && PYTHONPATH=/usr/local/marketclaw-datazone python3 -m unittest discover -s /tmp/marketclaw-datazone-tests \

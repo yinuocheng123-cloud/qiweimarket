@@ -75,9 +75,9 @@ class EventRetentionTests(unittest.TestCase):
             calls = []
             sdk = types.SimpleNamespace(create_ww_model_task=lambda raw: calls.append(raw) or json.dumps({"errcode": 0, "jobid": "job-1", "fail_list": []}))
             value = {"member_userid": "member", "external_userid": "customer", "operation_id": "operation-1",
-                     "model_ability_id": "model-ability", "knowledge_base_id": "kb-approved",
+                     "model_ability_id": "model-ability", "knowledge_base_id": "kb-approved", "knowledge_revision": "a" * 64,
                      "messages": [{"msgid": "m1", "secret_key": "synthetic-key"}]}
-            with patch.object(handler, "sdk", return_value=sdk):
+            with patch.object(handler, "sdk", return_value=sdk), patch.object(handler, "ready_knowledge", return_value="kb-approved"):
                 self.assertEqual(handler.start_analysis(decoder, value)["jobid"], "job-1")
                 self.assertEqual(handler.start_analysis(decoder, value)["jobid"], "job-1")
                 with self.assertRaises(p.ContractError):

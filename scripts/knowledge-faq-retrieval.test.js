@@ -61,7 +61,7 @@ test('existing tenant, imported lifecycle and disabled retrieval boundaries rema
   try {
     process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = 'true';
     const store = { knowledgeSource: { findMany: async args => {
-      assert.deepEqual(args.where, { enterpriseId: 'test-tenant', lifecycle: 'imported' });
+      assert.deepEqual(args.where, { enterpriseId: 'test-tenant', lifecycle: 'imported', category: { not: 'champion_playbook' }, type: { not: 'champion_playbook' } });
       assert.equal(args.take, 100);
       return [row('001. 木料是什么？\n对应的解释。')];
     } } };

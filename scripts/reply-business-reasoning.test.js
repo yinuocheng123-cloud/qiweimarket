@@ -11,9 +11,12 @@ test('recorded conditional delivery replies are usable with order context; origi
  for(const mode of ['short','standard','detailed']) assert.ok(fast.safeReply(p.replyDrafts[mode],mode,p,context),mode);
  assert.equal(JSON.stringify(p),before);
 });
-test('recorded certification replies no longer fail merely for future coordination',()=>{
+test('certification replies permit future coordination and reject unsupported absence',()=>{
  const p=prepare(2);
- for(const mode of ['short','standard','detailed']) assert.ok(fast.safeReply(p.replyDrafts[mode],mode,p,context),mode);
+ for(const mode of ['short','detailed']) assert.ok(fast.safeReply(p.replyDrafts[mode],mode,p,context),mode);
+ assert.equal(fast.replyQualityFailure(p.replyDrafts.standard,'standard',p),'UNSUPPORTED_ABSENCE');
+ assert.equal(fast.safeReply(p.replyDrafts.standard,'standard',p,context),null);
+ assert.ok(fast.safeReply('认证情况还需要核实，我帮您联系负责的同事，确认后再回复您。','standard',p,context));
 });
 test('contextual inference still rejects guaranteed or asserted delivery and unsupported price',()=>{
  const p=prepare(1);

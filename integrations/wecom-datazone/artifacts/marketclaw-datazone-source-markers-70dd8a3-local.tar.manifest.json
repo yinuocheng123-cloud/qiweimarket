@@ -1,0 +1,45 @@
+{
+  "version": "pr111-source-markers-local-20261118",
+  "status": "LOCAL_REVIEW_ONLY_NOT_UPLOADED",
+  "baselineCommit": "70dd8a36feac91ab00ed3c9d29f3410c123be104",
+  "sourceDigest": "5dedb3fd77345c0637e6fd50059bd45065748d099dc6f25e13486f1526e0fb55",
+  "sourceFiles": {
+    "Dockerfile": "8c71d09e363dbfbe9b1e89b2655317347a28a8738de4cc3954cc1ad51267672c",
+    "requirements.lock": "1befe10bc728bcfe800a5aa18e3027d399d9061bbebfa1378070de6c4e9bed1e",
+    "start.sh": "ed5f4e220941208df00512eefdbd53c8aa4028044cb30ea710204318ef970292",
+    "src/core.py": "514697de82e77ff8e1c4b74464467fbdbed7dca631bae9cc9ee1dfcec7439a5f",
+    "src/program.py": "c7bb349e3b3ce15d19b6253bdb0b5c34501679d841c36d5698596ac266b6016e",
+    "src/knowledge_copy.py": "0abeabe965ff68e2d69bea9431da7b16e08b8f979e5b4fd02101a6fb5535c7b4",
+    "config/program-config.json": "005c9ba5a336c94fae5099266908970d85d5cbe45c159c47bebaa469ace522d8",
+    "config/model-prompt.md": "f34117143b0805d9929b318aab255e19814924881cc840f6af21fb0d0096d96e",
+    "vendor/wwspecapisdk.py312.so": "634272a9ca8d00c37da772d20387080eaa31b739a4e471db9d0242ed3400d610",
+    "tests/test_core.py": "3f6143b5de5d2706bd26d5ed12fd4265313ee801118a8a3c9c1432bef05d8bab",
+    "tests/test_knowledge_copy.py": "f5cc5d482084cf1d03966a052feff78ff6d3c020179fcfa8ea0b30ef94bce5e2",
+    "tests/test_contract_version.py": "dd38798d039912aad6f9f407630b0b47b8427424946823221deb38d16e2a8ac2",
+    "tests/test_event_retention.py": "1e5a0eb6385a2811d1374275b544c387fd4ac54986d36830e77c58cc6036f680",
+    "build-artifact.ps1": "05349715b4286318e8738f75eb4f5c2af5e7a93aa46148be4a03c22d7cbfdef1"
+  },
+  "image": "marketclaw-datazone-program:review-5dedb3fd7734",
+  "imageId": "sha256:455cba6fb950781dcd132206bbc8dbb7b914937f5a0c785f7c3d6930aa7c490e",
+  "artifact": "marketclaw-datazone-source-markers-70dd8a3-local.tar",
+  "artifactSha256": "66c42f9978b140c51bc827376c29a27f8cab774181314b98d34d8256b444291b",
+  "dependencies": [
+    "certifi==2026.7.22",
+    "charset-normalizer==3.5.2",
+    "idna==3.20",
+    "pip==25.0.1",
+    "pycryptodome==3.23.0",
+    "requests==2.32.5",
+    "urllib3==2.8.0"
+  ],
+  "sdkVersion": "1.2.3",
+  "officialContracts": [
+    "99843:program_notify",
+    "99849:spec_notify_app",
+    "101365:sync_msg",
+    "100289:general_model"
+  ],
+  "format": "docker-export-rootfs",
+  "restoreMethod": "docker import",
+  "realWecomAcceptance": "EXTERNAL_PENDING"
+}
