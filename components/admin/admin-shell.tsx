@@ -24,15 +24,11 @@ export function useAdmin() {
   if (!context) throw new Error("Admin context unavailable");
   return context;
 }
-export const adminLinks = [
-  ["/admin", "驾驶舱"], ["/admin/materials", "企业经营配置"],
-  ["/admin/knowledge", "企业知识库"], ["/admin/members", "企业成员"],
-  ["/admin/ai", "AI 服务与用量"], ["/admin/wecom-toolbar", "企业微信连接"], ["/admin/followup-records", "跟进记录"]
-] as const;
 const adminNavigationGroups = [
-  { label: "工作台", links: [adminLinks[0], adminLinks[6]] },
-  { label: "企业经营", links: [adminLinks[1], adminLinks[2]] },
-  { label: "配置管理", links: [adminLinks[3], adminLinks[4], adminLinks[5]] }
+  { label: "工作台", links: [["/admin", "驾驶舱"], ["/admin/followup-records", "跟进记录"]] },
+  { label: "客户经营", links: [["/admin/materials", "企业经营配置"], ["/admin#customer-list", "客户管理"], ["/admin#team-overview", "团队经营"]] },
+  { label: "知识与销售能力", links: [["/admin/knowledge", "企业知识库"], ["/admin/knowledge/champion", "销冠实战话术"], ["/admin/knowledge/champion/training", "销冠训练"]] },
+  { label: "配置管理", links: [["/admin/members", "企业成员"], ["/admin/ai", "AI 服务与用量"], ["/admin/wecom-toolbar", "企业微信连接"]] }
 ] as const;
 export function packStatus(pack: AdminData["businessPack"]) {
   if (!pack) return "未配置";
@@ -81,7 +77,7 @@ export function AdminShell({ children, testEnvironment = false }: { children: Re
       <button className="admin-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="admin-menu" onClick={() => setMenuOpen(value => !value)}>{menuOpen ? "收起导航" : "管理导航"}</button>
       <nav id="admin-menu" className="admin-navigation" aria-label="管理后台导航">{adminNavigationGroups.map(group => <section className="admin-navigation-group" aria-labelledby={`admin-nav-${group.label}`} key={group.label}>
         <span id={`admin-nav-${group.label}`} className="admin-navigation-label">{group.label}</span>
-        <div>{group.links.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href || (href === "/admin" && batchAssignment) || (["/admin/knowledge", "/admin/materials"].includes(href) && pathname.startsWith(`${href}/`)) ? "page" : undefined}>{label}</Link>)}</div>
+        <div>{group.links.map(([href, label]) => <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={pathname === href || (href === "/admin#customer-list" && batchAssignment) || (href === "/admin/materials" && pathname.startsWith("/admin/materials/")) || (href === "/admin/knowledge" && pathname.startsWith("/admin/knowledge/") && !pathname.startsWith("/admin/knowledge/champion")) ? "page" : undefined}>{label}</Link>)}</div>
       </section>)}</nav>
       {impersonating
         ? <button className="admin-return admin-return-button" type="button" disabled={exiting} onClick={() => void exitImpersonation()}>{exiting ? "正在退出…" : "退出代管返回平台"}</button>

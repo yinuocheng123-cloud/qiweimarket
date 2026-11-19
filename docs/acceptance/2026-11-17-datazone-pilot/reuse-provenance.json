@@ -1,0 +1,12 @@
+{
+  "readOnlySource": "C:\\Users\\Administrator\\Documents\\New project 14\\marketclaw-v140-candidate-freeze\\integrations\\wecom-datazone",
+  "baselineLabel": "6a3b3100b708cccf232b713974194b362578229d",
+  "note": "Label alone not byte identity; files verified individually. Extract only knowledge dispatch/storage, legacy validator, knowledge test and registration schema; PR111 three-tier validator/prompt/UI retained.",
+  "files": {
+    "src/program.py": "0ce50a1a0d6c3aa20dbb22815d3907c28bb10e183ef1702c7957a17668ccb019",
+    "src/knowledge_copy.py": "0abeabe965ff68e2d69bea9431da7b16e08b8f979e5b4fd02101a6fb5535c7b4",
+    "src/core.py": "897ee31026114202c7c755c35615896008356068d62779cd3b76020aeb66e316",
+    "tests/test_knowledge_copy.py": "a01bd2e9434791b324f6ca212b4e4b881b33f7bd9bc5f43e3565788d89d8d3c0",
+    "config/program-config.json": "a1086f6fc8cd2ee39aa471339a57dc0f08c5a972de355fd735599a4f736c3fc8"
+  }
+}

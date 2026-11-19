@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
+const { isDeepStrictEqual } = require("node:util");
 
 const root = path.resolve(__dirname, "..");
 const scopeArgs = process.argv.slice(2);
@@ -15,9 +16,15 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
   'test:wecom-sales-p0:browser': 'node scripts/wecom-sales-p0-browser.js',
   'test:wecom-sales-p0:context': 'node scripts/wecom-sales-context-database.js && node scripts/wecom-sales-p0-browser.js --context-only'
 }) : {};
-const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
+const stagingVersion = 'v1.4.36-marketclaw-staging-test';
+const followupVersion = 'v1.4.37-followup-champion-staging-test';
+const selectedVersion = scopeArgs[1] || (process.env.NODE_TEST_CONTEXT ? followupVersion : null);
+const selectedScope = selectedVersion ? require('./wecom-p0-release-scope').profileForVersion(selectedVersion) : null;
+const isStaging = selectedScope?.version === stagingVersion;
+const isFollowup = selectedScope?.version === followupVersion;
 const isConversationWriteP0 = selectedScope?.version === 'v1.4.32-conversation-write-p0-test';
 const isYuanpeiFoundation = selectedScope?.version === 'v1.4.34-yuanpei-customer-foundation-test';
+const isThreeTierReply = selectedScope?.version === 'v1.4.35-three-tier-reply-test';
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
 const formalTestVersion = 'v1.4.27-wecom-formal-test';
@@ -64,6 +71,47 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (isFollowup) {
+    assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
+    assert.equal(selectedScope.application, '5ccf5f7ae7e72ea395625367bd1548ef6e18616d');
+    const expected = clone(previousPackage);
+    expected.dependencies.next = '16.4.6';
+    assert.deepEqual(pkg, expected, 'only the reviewed Next.js patch may change in the package manifest');
+    const reviewedLock = JSON.parse(execFileSync('git', ['show', selectedScope.application + ':package-lock.json'], { cwd: root, encoding: 'utf8' }));
+    assert.deepEqual(lock, reviewedLock, 'candidate requires the exact security-reviewed lock');
+    const reviewedLocations = [
+      '', 'node_modules/@next/env', 'node_modules/@next/swc-darwin-arm64', 'node_modules/@next/swc-darwin-x64',
+      'node_modules/@next/swc-linux-arm64-gnu', 'node_modules/@next/swc-linux-arm64-musl',
+      'node_modules/@next/swc-linux-x64-gnu', 'node_modules/@next/swc-linux-x64-musl',
+      'node_modules/@next/swc-win32-arm64-msvc', 'node_modules/@next/swc-win32-x64-msvc', 'node_modules/next',
+    ];
+    const locations = [...new Set([...Object.keys(previousLock.packages), ...Object.keys(lock.packages)])];
+    assert.deepEqual(locations.filter(location => !isDeepStrictEqual(previousLock.packages[location], lock.packages[location])).sort(), reviewedLocations);
+    for (const location of reviewedLocations.slice(1)) {
+      const { version, resolved, integrity } = lock.packages[location];
+      const name = location.slice('node_modules/'.length);
+      assert.equal(version, '16.4.6');
+      assert.equal(resolved, 'https://registry.npmjs.org/' + name + '/-/' + name.split('/').at(-1) + '-16.4.6.tgz');
+      assert.match(integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+    }
+    return;
+  }
+  if (isStaging) {
+    assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
+    assert.equal(selectedScope.application, 'ed2586ab995103b877932b2b129e900f4f16cb51');
+    assert.deepEqual(pkg, previousPackage, 'staging must preserve the released package manifest');
+    assert.deepEqual(lock, previousLock, 'staging must preserve the released dependency lock');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    return;
+  }
+  if (isThreeTierReply) {
+    assert.equal(selectedScope.baseline, '717ca010aa02269d3c1d48fcc4e9c3d060800a22');
+    assert.equal(selectedScope.application, '0a0a9c266cec2d965b4846bd0bd7c7b1befd56ba');
+    assert.deepEqual(pkg, previousPackage, 'three-tier reply must preserve all baseline dependencies and test commands');
+    assert.deepEqual(lock, previousLock, 'three-tier reply must preserve the exact baseline dependency lock');
+    assert.equal(pkg.dependencies.next, '16.4.3');
+    return;
+  }
   if (isYuanpeiFoundation) {
     assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
     assert.deepEqual(pkg, previousPackage, 'Yuanpei foundation must preserve the released package manifest');
@@ -339,11 +387,11 @@ function verify(pkg, lock) {
 async function main() {
   verify(currentPackage, currentLock);
   const mutations = [
-    ...(isConversationWriteP0 || isYuanpeiFoundation ? [
+    ...(isConversationWriteP0 || isYuanpeiFoundation || isThreeTierReply || isStaging || isFollowup ? [
       pkg => { pkg.scripts['test:conversation-write:http'] = 'echo PASS'; },
       pkg => { delete pkg.scripts['test:conversation-write:http']; }
     ] : []),
-    ...(['v1.4.32-unified-entry-test','v1.4.32-integration-test'].includes(selectedScope?.version) ? [
+    ...(['v1.4.32-unified-entry-test','v1.4.32-integration-test'].includes(selectedScope?.version) || isThreeTierReply || isStaging || isFollowup ? [
       pkg => { pkg.scripts.test = 'echo PASS'; },
       pkg => { delete pkg.scripts.test; }
     ] : []),
@@ -382,7 +430,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
+  assert.equal(nextVersion, isFollowup ? '16.4.6' : isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation || isThreeTierReply || isStaging ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();

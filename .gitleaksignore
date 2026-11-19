@@ -6,3 +6,12 @@ c963b6094aab9c557d61d9b04a320086bdb86240:integrations/wecom-datazone/artifacts/m
 0e674d07abfb42e5cd98d3fee951ddaef55a4b7f:scripts/wecom-p0-release-scope.js:generic-api-key:121
 # Synthetic example.invalid user; production forbidden and loopback DB required.
 8889a5e13099aa12285c24059c77854feb62f41d:scripts/weapon-scenario-browser.js:generic-api-key:18
+
+# Exact historical false positives. See the staging release version record.
+# Four matches are verified SHA-256 checksums of the same vendor SDK artifact.
+1f316d1c28119732534dacbdbbf4b2f3120b7821:integrations/wecom-datazone/artifacts/marketclaw-datazone-panel-sample-b67fef4-local.tar.manifest.json:generic-api-key:15
+135232bc5e746850138eef71c7118726f8cf97d1:integrations/wecom-datazone/artifacts/marketclaw-datazone-source-markers-70dd8a3-local.tar.manifest.json:generic-api-key:15
+4ccf6bfdda080e6c3b52d1fac607e291ce7b72cd:docs/acceptance/2026-11-17-datazone-pilot/candidate-manifest.json:generic-api-key:15
+4ccf6bfdda080e6c3b52d1fac607e291ce7b72cd:integrations/wecom-datazone/artifacts/marketclaw-datazone-pr111-pilot-2c65de8-local.tar.manifest.json:generic-api-key:15
+# The remaining match is a fixed benchmark status code.
+b73e5ee196a431dfb442b96501e7cb91b981e423:V3_PROVIDER_RUNTIME_ROOT_CAUSE_AND_ARCHITECTURE_HARDENING_REPORT.json:generic-api-key:51

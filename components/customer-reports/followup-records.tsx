@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAdmin } from "@/components/admin/admin-shell";
+import { FollowupChampionCard } from "@/components/customer-operations/followup-champion-card";
 import type { FollowupReportData } from "@/lib/followup-report";
 import { beijingTime, EXPORT_LIMIT } from "@/lib/customer-report-display";
 import { ExportButton, ReportPagination, useReportData, useReportQuery } from "./report-controls";
@@ -52,6 +53,7 @@ export function FollowupRecords() {
           <h3>沟通原文</h3><p className={styles.original}>{record.originalCommunication}</p>
           <dl><div><dt>沟通摘要</dt><dd>{record.summary || "未填写"}</dd></div><div><dt>实际结果</dt><dd>{record.result || "未填写"}</dd></div><div><dt>实际动作</dt><dd>{record.actionTaken || "未填写"}</dd></div><div><dt>下一步动作</dt><dd>{record.nextAction || "未填写"}</dd></div><div><dt>当时计划时间</dt><dd>{beijingTime(record.followUpAt) || "未安排"}</dd></div></dl>
           {record.pendingFacts && <p>待确认事项：{record.pendingFacts}</p>}{record.usedWeapons.length > 0 && <p>使用资料：{record.usedWeapons.map(item => item.title).join("、")}</p>}{record.finalReply && <p>保存的回复（未证实已发送）：{record.finalReply}</p>}<p className={styles.note}>记录编号：{record.id}</p>
+          <FollowupChampionCard customerId={record.customer.id} recordId={record.id} />
         </div>
       </details>)}</div>
     </>}

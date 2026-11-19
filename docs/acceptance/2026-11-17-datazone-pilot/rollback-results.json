@@ -1,0 +1,7 @@
+{
+  "legacyImageToOldApplicationParser": "PASS",
+  "legacyTextUnchanged": true,
+  "trialFormatRejectedByLegacyImage": "INVALID_MODEL_OUTPUT",
+  "health": "PASS",
+  "scope": "Actual historical rootfs image + old application parser, synthetic model/job/envelope; no Tencent rollback execution"
+}

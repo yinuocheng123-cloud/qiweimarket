@@ -1,0 +1,25 @@
+{
+  "status": "PASS",
+  "checks": [
+    "five-labelled-synthetic-candidates",
+    "draft-excluded",
+    "tenant-and-role-enforced",
+    "edit-and-stale-revision",
+    "no-single-review-bypass",
+    "one-review-cannot-publish",
+    "three-dual-reviewed-published-cases",
+    "only-published-matching-same-tenant-case-retrieved",
+    "direct-knowledge-edit-and-import-blocked",
+    "three-independent-answers-then-reference-and-four-checks",
+    "training-promotion-linked-idempotent-needs-review",
+    "retrospective-keeps-review-audit",
+    "normal-reply-route-matched-case-and-missing-facts-model-double",
+    "withdraw-blocks-retrieval-and-stale-training",
+    "editing-invalidates-both-reviews"
+  ],
+  "syntheticCandidates": 5,
+  "trainingCases": 3,
+  "model": "deterministic local double; no live-model claim",
+  "database": "isolated localhost PostgreSQL",
+  "production": "untouched"
+}

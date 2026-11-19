@@ -1,4 +1,5 @@
 import { configuredProductionLLMProvider } from "@/lib/ai/configured-production-llm-provider";
+import { CHAMPION_REPLY_RULES } from "@/lib/knowledge/champion-contract";
 import type { ProductionLLMProvider, ProductionLLMUsage } from "@/lib/ai/production-llm-provider";
 import { assertCustomerFacingContent, formatHumanSendDraft, internalMetadataLeaks } from "@/lib/internal-metadata-guard";
 import type { ReplyMode } from "@/lib/types";
@@ -19,6 +20,7 @@ export type FastSalesPreparedContract = {
   facts: string[];
   primaryQuestion: string;
   customerHistory?: string;
+  customerBackground?: string;
   intent: string;
   nextAction: string;
   customerJudgment: {
@@ -93,6 +95,7 @@ export const FAST_SALES_JSON_SCHEMA: Record<string, unknown> = {
 };
 
 const FAST_SALES_SYSTEM_CONTRACT = [
+  ...CHAMPION_REPLY_RULES,
   "只返回 schema 要求的 JSON，不要输出 Markdown 或额外说明。",
   "customer_reply 是唯一允许直接给客户看的内容；customer_judgment、next_action、internal_summary 和 citations 绝不能拼入 customer_reply。",
   "customer_reply 每档首句先点明并回应 primary_question 的具体事项；需要补充信息才能答复时，也要说清正在核实什么，不用‘这两个问题’‘相关信息’等泛称代替客户明确提出的条件。含义明确时直接回答，含义有歧义时简短核实，不替客户纠正原话或确定其意思。禁止输出分析过程或知识来源。",
@@ -129,6 +132,7 @@ export function prepareFastSalesContract(input: {
   facts: string[];
   communication: string;
   customerHistory?: string;
+  customerBackground?: string;
   intent: string;
   nextAction: string;
   replies: Record<ReplyMode, string>;
@@ -144,6 +148,7 @@ export function prepareFastSalesContract(input: {
     facts: facts.length ? facts : [String(input.communication || "").trim()].filter(Boolean),
     primaryQuestion: String(input.communication || "").trim(),
     customerHistory: String(input.customerHistory || "").trim().slice(0, 12000),
+    customerBackground: String(input.customerBackground || "").trim().slice(0, 2000),
     intent: String(input.intent || "general").trim() || "general",
     unconfirmedDelivery: input.unconfirmedDelivery === true,
     nextAction: String(input.nextAction || "").trim(),
@@ -404,6 +409,7 @@ export async function runFastSalesRuntime(input: {
       input: {
         customer_message: input.prepared.primaryQuestion,
         customer_history: input.prepared.customerHistory || "",
+        customer_background: input.prepared.customerBackground || "",
         primary_question: input.prepared.primaryQuestion,
         delivery_meaning_unconfirmed: input.prepared.unconfirmedDelivery,
         extracted_facts: input.prepared.facts,

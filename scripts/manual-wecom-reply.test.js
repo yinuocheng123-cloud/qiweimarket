@@ -155,13 +155,13 @@ test('explicit input submits for WeCom customer; edit and copy reuse current res
 test('late automatic result cannot overwrite manually entered text or become manual request text', async () => {
   const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
   h.panel().onManualMessageChange('my draft'); await h.settle();
-  auto.resolve({ status:'READY', analysisSessionId:'automatic', analysis:{ recommendedReply:'zone reply', summary:'restricted summary' } }); await h.settle();
+  auto.resolve({ status:'READY', analysisSessionId:'automatic', customerReply:{short:'独立稳妥回应',standard:'独立价值沟通',detailed:'独立推进下一步'}, analysis:{ recommendedReply:'zone reply', summary:'restricted summary' } }); await h.settle();
   assert.equal(h.panel().manualMessage, 'my draft'); assert.equal(h.panel().result, null);
   assert.equal(h.requests.some(r => r.url === '/api/sales/analyze'), false);
 });
 test('automatic success remains automatic without manual action', async () => {
   const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
-  auto.resolve({ status:'READY', analysisSessionId:'automatic', analysis:{ recommendedReply:'zone reply', summary:'zone summary' } }); await h.settle();
+  auto.resolve({ status:'READY', analysisSessionId:'automatic', customerReply:{short:'safe reply',standard:'zone reply',detailed:'next step reply'},analysis:{ recommendedReply:'zone reply', summary:'zone summary' } }); await h.settle();
   assert.equal(h.panel().reply, 'zone reply'); assert.equal(h.panel().mode, 'wecom'); assert.equal(h.panel().manualMessage, '');
   assert.equal(h.requests.some(r => r.url === '/api/sales/analyze'), false);
 });
@@ -195,4 +195,21 @@ test('late automatic failure does not replace successful manual result or edited
   auto.resolve({code:'DATAZONE_KNOWLEDGE_NOT_READY'}); await h.settle();
   assert.equal(h.panel().status, 'ready'); assert.equal(h.panel().reply, 'edited manual reply');
 });
+test('customer A late automatic tiers cannot overwrite customer B; no automatic send', async () => {
+  const h=await harness(); const old=h.autoPending(); h.panel().onRegenerate(); await h.settle();
+  const current=h.autoPending(); // B has its own transport response, not A's deferred promise.
+  await h.switchCustomer('external-b');
+  assert.equal(h.panel().result,null); assert.equal(h.panel().reply,'');
+  old.resolve({status:'READY',messageId:'a-message',customerReply:{short:'A safe',standard:'A value',detailed:'A next'},analysis:{}}); await h.settle();
+  assert.equal(h.panel().result,null); assert.equal(h.panel().reply,'');
+  assert.equal(h.requests.some(r=>/send/.test(r.url)),false); assert.deepEqual(h.copies,[]);
+});
+test('single failed tier stays empty; successful tiers remain separate and explicit copy is required',async()=>{
+  const h=await harness();const result=h.autoPending();h.panel().onRegenerate();await h.settle();
+  result.resolve({status:'READY',messageId:'partial',customerReply:{short:'safe answer',standard:'',detailed:'next action'},optionStatus:{short:'ready',standard:'failed',detailed:'ready'},analysis:{}});await h.settle();
+  assert.equal(h.panel().result.customerReply.standard,'');assert.equal(h.panel().reply,'');assert.deepEqual(h.copies,[]);
+  h.panel().onReplyChange(h.panel().result.customerReply.short);await h.settle();
+  await h.panel().onConfirmSend();await h.settle();assert.deepEqual(h.copies,['safe answer']);assert.equal(h.requests.some(r=>/send/.test(r.url)),false);
+});
+
 }

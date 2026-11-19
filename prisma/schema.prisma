@@ -45,6 +45,7 @@ model Enterprise {
   conversations                 Conversation[]
   customerMemories              CustomerMemory[]
   knowledgeCandidates           KnowledgeCandidate[]
+  championTrainingAttempts      ChampionTrainingAttempt[]
   createdAt                     DateTime                       @default(now())
 
   @@index([enterpriseStatus, enterpriseType], map: "Enterprise_enterprise_status_enterprise_type_idx")
@@ -191,6 +192,7 @@ model User {
   ownedCustomers              Customer[]             @relation("CustomerOwner")
   ownedConversations          Conversation[]         @relation("ConversationOwner")
   reviewedKnowledgeCandidates KnowledgeCandidate[]   @relation("KnowledgeCandidateReviewer")
+  championTrainingAttempts    ChampionTrainingAttempt[]
 
   @@unique([id, enterpriseId])
   @@index([enterpriseId, role])
@@ -524,13 +526,35 @@ model KnowledgeCandidate {
   reviewedAt     DateTime?
   reviewedBy     String?
   mergedIntoId   String?
+  playbookJson   Json?
+  trainingAttempts ChampionTrainingAttempt[]
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @default(now()) @updatedAt
   enterprise     Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
   reviewer       User?      @relation("KnowledgeCandidateReviewer", fields: [reviewedBy, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([enterpriseId, duplicateKey])
+  @@unique([id, enterpriseId])
   @@index([enterpriseId, status, createdAt])
+}
+
+model ChampionTrainingAttempt {
+  id           String @id @default(cuid())
+  enterpriseId String
+  userId       String
+  caseId       String
+  caseRevision Int
+  snapshotJson Json
+  answer       String?
+  feedbackJson Json?
+  submittedAt  DateTime?
+  promotedCandidateId String? @unique
+  createdAt    DateTime @default(now())
+  enterprise   Enterprise @relation(fields: [enterpriseId], references: [id], onDelete: Restrict)
+  user         User @relation(fields: [userId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+  case         KnowledgeCandidate @relation(fields: [caseId, enterpriseId], references: [id, enterpriseId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([enterpriseId, userId, createdAt])
 }
 
 model WecomDataZoneNotification {

@@ -1,0 +1,160 @@
+{
+  "at": "2026-11-17T14:11:58.729Z",
+  "sourceCommit": "744e5d98e15aa8b373a2a8a2de443c9146d45837",
+  "image": null,
+  "sevenTypeScriptChecks": [
+    {
+      "name": "production_legacy",
+      "status": "PASS",
+      "value": "ready"
+    },
+    {
+      "name": "production_reply_options_only",
+      "status": "PASS",
+      "value": "EXPECTED_DATAZONE_RESULT_FAILED"
+    },
+    {
+      "name": "production_both_fields",
+      "status": "PASS",
+      "value": "NEW_FIELDS_DROPPED"
+    },
+    {
+      "name": "candidate_three_tiers_and_exact_refs",
+      "status": "PASS",
+      "value": "THREE_DISTINCT_WITH_REFS"
+    },
+    {
+      "name": "candidate_without_refs",
+      "status": "PASS",
+      "value": "FAIL_CLOSED"
+    },
+    {
+      "name": "candidate_wrong_tenant_refs",
+      "status": "PASS",
+      "value": "REJECTED"
+    },
+    {
+      "name": "candidate_fabricated_excerpt",
+      "status": "PASS",
+      "value": "REJECTED"
+    }
+  ],
+  "program": {
+    "synthetic": true,
+    "externalCalls": 0,
+    "checks": [
+      "sync_knowledge_upload_pending_ready",
+      "KNOWLEDGE_SCOPE_FORBIDDEN",
+      "PROTOCOL_MISMATCH",
+      "KNOWLEDGE_NOT_READY",
+      "KNOWLEDGE_NOT_READY",
+      "KNOWLEDGE_NOT_READY",
+      "legacy_start_get_idempotent",
+      "PROTOCOL_MISMATCH",
+      "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED",
+      "pilot_start_get_idempotent",
+      "PROTOCOL_MISMATCH",
+      "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED",
+      "PROTOCOL_MISMATCH",
+      "PROTOCOL_MISMATCH",
+      "EVENT_TOKEN_NOT_FOUND_OR_EXPIRED"
+    ],
+    "wires": {
+      "legacy": {
+        "status": "ANALYSIS_READY",
+        "analysis": {
+          "intent_label": "需求确认",
+          "judgment": "客户正在比较方案，需要核实具体使用场景。",
+          "recommended_reply": "理解您对方案的关注，我们先核实具体使用场景与现有资料，再由销售确认适用条件和后续沟通安排。",
+          "next_action": "请销售核实当前场景再回复。",
+          "risk": "未知事项需要核实。"
+        }
+      },
+      "pilot": {
+        "status": "ANALYSIS_READY",
+        "analysis": {
+          "intent_label": "需求确认",
+          "judgment": "客户正在比较方案，需要核实具体使用场景。",
+          "next_action": "请销售核实当前场景再回复。",
+          "risk": "未知事项需要核实。",
+          "reply_options": [
+            {
+              "level": "稳妥回应",
+              "text": "理解您现在关注的是方案是否适合实际使用，请先补充使用场景，我们再逐项核实。",
+              "source_refs": [
+                {
+                  "source_id": "synthetic_doc_0",
+                  "content_hash": "b326007b2a713a1db030227d45360b84a75e23d1bfd1c7b9548a37b865d2514d",
+                  "excerpt": "合成资料甲：应用场景需要先核对实际使用位置，本例仅用于协议验证。"
+                }
+              ],
+              "status": "ready"
+            },
+            {
+              "level": "价值沟通",
+              "text": "可以先围绕现有资料讨论方案差异，将有依据的内容列出来，未明确的信息交由销售确认。",
+              "source_refs": [
+                {
+                  "source_id": "synthetic_doc_1",
+                  "content_hash": "558831c20f7c8933693fde0400a1646dead257059052f7dc443daf0f88ecc91e",
+                  "excerpt": "合成资料乙：方案比较应依据已核实的内容，未知部分需要人工确认。"
+                }
+              ],
+              "status": "ready"
+            },
+            {
+              "level": "推进下一步",
+              "text": "建议接下来一起确认需求清单和关注点，补齐必要资料后再讨论下一步具体安排。",
+              "source_refs": [
+                {
+                  "source_id": "synthetic_doc_2",
+                  "content_hash": "e852938c9b7f53dab06117c9246333aebbbfffa00bca503774528700194585c5",
+                  "excerpt": "合成资料丙：可以先整理客户需求清单，再共同确定后续沟通安排。"
+                }
+              ],
+              "status": "ready"
+            }
+          ]
+        }
+      }
+    },
+    "doubles": [
+      "verified SDK envelope",
+      "provider upload/import/model",
+      "response encryption"
+    ],
+    "real": [
+      "DOCX serializer input",
+      "sync_knowledge dispatcher and persistent revision",
+      "scope/grant/task guards",
+      "version routing",
+      "output validator"
+    ]
+  },
+  "component": [
+    {
+      "mode": "short",
+      "visibleSource": "synthetic_doc_0",
+      "replyMatchesPython": true,
+      "otherSourceNamesAbsent": true
+    },
+    {
+      "mode": "standard",
+      "visibleSource": "synthetic_doc_1",
+      "replyMatchesPython": true,
+      "otherSourceNamesAbsent": true
+    },
+    {
+      "mode": "detailed",
+      "visibleSource": "synthetic_doc_2",
+      "replyMatchesPython": true,
+      "otherSourceNamesAbsent": true
+    }
+  ],
+  "legacy": {
+    "newProgramOldParser": "PASS",
+    "pilotRejectsLegacy": "PASS_DATAZONE_PROTOCOL_MISMATCH",
+    "rollbackHistoricalProgramOldParser": "PASS"
+  },
+  "limits": "Synthetic SDK/model/upload; actual dispatcher/storage/sync/validators/serializer/parser/component. Not Tencent ingestion, model quality, phone, or browser acceptance."
+}

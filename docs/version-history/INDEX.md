@@ -1,3 +1,13 @@
+- [跟进话术安全补丁候选](2026-11-19-followup-champion-release.md) 更新 Next.js 安全补丁，使用独立精确发布范围。
+- [跟进记录沉淀话术](2026-11-19-followup-to-champion.md) 从正式跟进记录形成话术草稿，保留双审核边界。
+- [MARKETCLAW_STAGING_RELEASE_20261119](2026-11-19-marketclaw-staging-release.md) 固定已验收业务代码与三组精确路径，保留正式回滚目标。
+- [功能资产盘点与销冠本地接回](2026-11-18-marketclaw-champion-asset-integration.md)  从 3214 复用销冠案例及训练，迁移待单独批准。
+- [授权单聊触发哑光小样校验](2026-11-18-datazone-scoped-sample-trigger.md)  销售摘要独立展示，按本轮消息和知识重放三例。
+- [护墙板小样事实校验](2026-11-18-datazone-panel-sample.md)  企微原样基线复现，专区按同型号事实收敛话术，显示具体待核事项。
+- [DATAZONE_SOURCE_MARKERS_V2_20261118](2026-11-18-datazone-source-markers.md): local two-field source markers, private Zone guards, no original-text pilot output/display; image and real acceptance tracked separately.
+- [DATAZONE_PILOT_LOCAL_INTEGRATION_20261117](2026-11-17-datazone-pilot-integration.md): PR111 plus existing whole-snapshot knowledge sync, explicit legacy/trial contract, local synthetic and image validation; no production authorization.
+- [THREE_TIER_REPLY_SCOPE_BINDING](2026-11-14-three-tier-scope-binding.md): owner-approved PR111 exact scope and branch selectors; frozen runtime and all original gates retained; Draft only.
+- [THREE_TIER_CURRENT_CONVERSATION_REPLY](2026-11-14-three-tier-current-reply.md): isolated three-strategy contract, per-tier source verification and failure isolation; Draft only, real model/Tencent/phone acceptance pending.
 - [YUANPEI_CUSTOMER_FOUNDATION_V1](2026-11-11-yuanpei-customer-foundation-v1.md): verified WeCom customer entry, manual creation boundary, retained bulk handover and reporting.
 - [CUSTOMER_BATCH_HANDOVER_V1](2026-11-11-customer-batch-handover-v1.md): administrator preview, filtered and selected bulk assignment, atomic handover history, isolated HTTP/Edge acceptance.
 - [CONVERSATION_WRITE_AUTHORIZATION_P0](2026-11-10-conversation-write-authorization.md): takeover reproduced through real HTTP; 75 authorization/atomicity scenarios and affected regressions pass; separate security fix, Draft PR only, no deployment.

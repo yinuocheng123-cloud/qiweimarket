@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "checks": [
+    "browser-create-assign-two-reviewers-publish",
+    "browser-independent-answer-reference-four-comments",
+    "responsive-320-768-1024-1440",
+    "browser-training-promotion-to-editable-candidate",
+    "real-http-auth-cross-tenant-and-cross-origin-rejection"
+  ],
+  "testData": "synthetic",
+  "liveModelCalls": 0,
+  "deployment": false
+}

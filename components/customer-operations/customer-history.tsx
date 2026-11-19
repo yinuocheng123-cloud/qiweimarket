@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import styles from "./customer-operations.module.css";
+import { FollowupChampionCard } from "./followup-champion-card";
 import { ExportButton } from "@/components/customer-reports/report-controls";
 import { beijingTime } from "@/lib/customer-report-display";
 type RecordRow = { id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; summary: string; result: string; pendingFacts: string; finalReply: string; followUpAt: string | null; usedWeapons: { id: string; title: string }[] };
@@ -38,6 +39,7 @@ export function CustomerHistory({ customerId, revision = 0 }: { customerId: stri
         {record.finalReply && <p>保存的回复（不表示已发送）：{record.finalReply}</p>}
         {record.usedWeapons.length > 0 && <p>关联资料：{record.usedWeapons.map(weapon => weapon.title).join("、")}</p>}
         <small>记录编号：{record.id}</small>
+        <FollowupChampionCard customerId={customerId} recordId={record.id} />
       </article>)}
       {!data.records.length && <p>暂无匹配的正式记录。</p>}
       <div className={styles.actions}><button type="button" className="secondary-action" disabled={page <= 1} onClick={() => setPage(page - 1)}>上一页</button><button type="button" className="secondary-action" disabled={page * data.pageSize >= data.total} onClick={() => setPage(page + 1)}>下一页</button></div>

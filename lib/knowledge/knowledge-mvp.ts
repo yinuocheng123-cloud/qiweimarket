@@ -111,6 +111,7 @@ export async function createKnowledgeSource(
   metadata: { category?: unknown; createdByName?: string | null } = {}
 ) {
   const category = normalizeKnowledgeCategory(metadata.category);
+  if (category === "champion_playbook") throw new KnowledgeInputError("销冠实战话术须从案例候选完成双审核后发布");
   const createdByName = String(metadata.createdByName || "").trim().slice(0, 80) || null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
@@ -352,7 +353,7 @@ export function rankKnowledgeSources(rows: KnowledgeSourceForRetrieval[], query:
 export async function retrieveKnowledgeSources(store: KnowledgeStore, enterpriseId: string, query: string) {
   if (!knowledgeMvpEnabled()) return [];
   const rows = await store.knowledgeSource.findMany({
-    where: { enterpriseId, lifecycle: "imported" },
+    where: { enterpriseId, lifecycle: "imported", category: { not: "champion_playbook" }, type: { not: "champion_playbook" } },
     orderBy: { createdAt: "desc" },
     take: 100,
     select: { id: true, name: true, type: true, contentHash: true, normalizedText: true }

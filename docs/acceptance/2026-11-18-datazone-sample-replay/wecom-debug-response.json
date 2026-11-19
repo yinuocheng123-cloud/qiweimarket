@@ -1,0 +1,38 @@
+{
+  "intent_label": "询问A型哑光及小样",
+  "judgment": "客户询问A型护墙板是否有哑光选项，并明确希望先查看小样，采购意向暂不明确。",
+  "reply_options": [
+    {
+      "level": "稳妥回应",
+      "text": "A型护墙板有哑光选项，同时也有半哑光可选。我们可以提供对应表面效果的小样，方便您先看看。",
+      "source_refs": [
+        {
+          "source_id": "demo-panel-a",
+          "content_hash": "4d2df37428bbc03dbf19cb446a8e36a4daa047b54d80fe3d6b3d3d3dae503ea2"
+        }
+      ]
+    },
+    {
+      "level": "价值沟通",
+      "text": "哑光表面更耐轻微划痕、视觉柔和，适合居家或低反光空间。小样能帮您直观判断质感是否契合场景。",
+      "source_refs": [
+        {
+          "source_id": "demo-panel-a",
+          "content_hash": "4d2df37428bbc03dbf19cb446a8e36a4daa047b54d80fe3d6b3d3d3dae503ea2"
+        }
+      ]
+    },
+    {
+      "level": "推进下一步",
+      "text": "您方便的话，我们先按哑光和半哑光各寄一份小样给您看看，具体寄送方式我来核实后告知。",
+      "source_refs": [
+        {
+          "source_id": "demo-panel-a",
+          "content_hash": "4d2df37428bbc03dbf19cb446a8e36a4daa047b54d80fe3d6b3d3d3dae503ea2"
+        }
+      ]
+    }
+  ],
+  "next_action": "核实小样寄送方式、费用与时效，再向客户确认寄送安排。",
+  "risk": "知识仅确认可提供小样，寄送方式等未明确，须先内部核实后再承诺寄送细节。"
+}

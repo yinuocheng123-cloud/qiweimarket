@@ -33,7 +33,7 @@ class MemoryStore {
 
 (async () => {
   process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = "true";
-  assert.deepEqual(categories.KNOWLEDGE_CATEGORIES.map(item => item.label), ["产品知识", "工艺知识", "销售资料", "客户案例", "FAQ / 异议处理", "企业规则", "其他"]);
+  assert.deepEqual(categories.KNOWLEDGE_CATEGORIES.map(item => item.label), ["产品知识", "工艺知识", "销售资料", "客户案例", "销冠实战话术", "FAQ / 异议处理", "企业规则", "其他"]);
   assert.equal(categories.normalizeKnowledgeCategory("sales_material"), "sales_material");
   assert.equal(categories.normalizeKnowledgeCategory("forged"), "other");
 
@@ -66,7 +66,8 @@ class MemoryStore {
   assert.match(route, /requireAdminIdentity\(\)/);
   assert.match(route, /enterpriseId:\s*identity\.enterpriseId/);
   assert.match(route, /lifecycle:\s*"deleted"/);
-  assert.match(retrieval, /where:\s*\{\s*enterpriseId,\s*lifecycle:\s*"imported"\s*\}/);
+  assert.match(retrieval, /where:\s*\{\s*enterpriseId,\s*lifecycle:\s*"imported",\s*category: \{ not: "champion_playbook" \}, type: \{ not: "champion_playbook" \}/);
+  await assert.rejects(() => knowledge.createKnowledgeSource(store, "tenant-a", prepared, { category: "champion_playbook" }), /双审核/);
   assert.doesNotMatch(migration, /\bDROP\b|TRUNCATE|DELETE FROM|UPDATE\s+"KnowledgeSource"/i);
 
   console.log(JSON.stringify({

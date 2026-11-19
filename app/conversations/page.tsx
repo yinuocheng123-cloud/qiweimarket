@@ -17,7 +17,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   const selected = conversations.find(item => item.id === query?.conversationId) ?? conversations[0];
   const queue = conversations.filter(item => item.replyStatus === "WAITING_REPLY" || item.replyStatus === "OVERDUE");
   const groups = conversations.filter(item => item.conversationType !== "CUSTOMER_SINGLE");
-  const candidates = identity.role === "admin" ? await prisma.knowledgeCandidate.findMany({ where: { enterpriseId: identity.enterpriseId, status: "PENDING" }, orderBy: { createdAt: "desc" }, take: 50 }) : [];
+  const candidates = identity.role === "admin" ? await prisma.knowledgeCandidate.findMany({ where: { enterpriseId: identity.enterpriseId, candidateType: { not: "CHAMPION_PLAYBOOK" }, status: "PENDING" }, orderBy: { createdAt: "desc" }, take: 50 }) : [];
   const summary = selected?.summaryJson as Summary | null;
 
   return <main className="conversation-center-shell">

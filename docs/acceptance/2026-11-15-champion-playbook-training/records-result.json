@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "checks": [
+    "saved-attempt-reopened-in-browser",
+    "attempt-list-no-answer-leak",
+    "attempt-list-tenant-isolation",
+    "negated-promise-corrected-real-http"
+  ]
+}

@@ -175,7 +175,7 @@ export async function extractConversationActions(identity: ConversationIdentity,
 
 export async function approveKnowledgeCandidate(identity: ConversationIdentity, id: string, editedContent?: string) {
   if (identity.role !== "admin") throw new SalesFlowError("MEMBER_FORBIDDEN", 403, "仅企业管理员可审核知识候选");
-  const candidate = await prisma.knowledgeCandidate.findFirst({ where: { id, enterpriseId: identity.enterpriseId, status: "PENDING" } });
+  const candidate = await prisma.knowledgeCandidate.findFirst({ where: { id, enterpriseId: identity.enterpriseId, status: "PENDING", candidateType: { not: "CHAMPION_PLAYBOOK" } } });
   if (!candidate) throw new SalesFlowError("NOT_FOUND", 404, "知识候选不存在或已处理");
   if (!candidate.privacyChecked) throw new SalesFlowError("PRIVACY_CHECK_REQUIRED", 409, "隐私处理未通过，不能批准入库");
   const content = (editedContent || candidate.content).trim().slice(0, 20_000);

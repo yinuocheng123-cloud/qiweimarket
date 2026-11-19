@@ -236,6 +236,36 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.37-followup-champion-staging-test') return require('./marketclaw-followup-release-scope.json');
+  if (version === 'v1.4.36-marketclaw-staging-test') return require('./marketclaw-staging-release-scope.json');
+  if (version === 'v1.4.35-three-tier-reply-test') return {
+    version,
+    baseline: '717ca010aa02269d3c1d48fcc4e9c3d060800a22',
+    application: '0a0a9c266cec2d965b4846bd0bd7c7b1befd56ba',
+    files: [
+      '.github/workflows/v1-ci.yml',
+      '.github/workflows/v1-release-gate.yml',
+      'components/smart-reply-panel.tsx',
+      'components/wecom-sales-workspace.tsx',
+      'docs/version-history/2026-11-14-three-tier-current-reply.md',
+      'docs/version-history/2026-11-14-three-tier-scope-binding.md',
+      'docs/version-history/INDEX.md',
+      'integrations/wecom-datazone/config/model-prompt.md',
+      'integrations/wecom-datazone/src/core.py',
+      'integrations/wecom-datazone/tests/test_core.py',
+      'lib/sales/current-conversation-reply.ts',
+      'lib/wecom/datazone-client.ts',
+      'lib/wecom/datazone-knowledge.ts',
+      'scripts/current-conversation-p0.test.js',
+      'scripts/datazone-protocol.test.js',
+      'scripts/datazone-runtime-revision.test.js',
+      'scripts/manual-wecom-reply.test.js',
+      'scripts/security-patch-contract.test.js',
+      'scripts/three-tier-current-reply.test.js',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js'
+    ].sort()
+  };
   if (version === 'v1.4.34-yuanpei-customer-foundation-test') return require('./yuanpei-customer-foundation-scope.json');
   if (version === 'v1.4.32-conversation-write-p0-test') return {
     version,
@@ -850,10 +880,18 @@ function verifyCommittedCandidate(run, version) {
   run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
   const names = run('git', ['diff', '--name-only', baseline, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
   assertScope(names, version, baseline);
+  if (selected.reviewBase) {
+    run('git', ['merge-base', '--is-ancestor', selected.reviewBase, selected.application]);
+    const reviewed = run('git', ['diff', '--name-only', selected.reviewBase, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+    assert.deepEqual(reviewed.sort(), selected.reviewFiles, 'candidate requires the exact GitHub review paths');
+    const engineering = run('git', ['diff', '--name-only', selected.application, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+    assert.deepEqual(engineering.sort(), selected.engineeringFiles, 'accepted application accepts only the reviewed release engineering paths');
+  }
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',
     'instrumentation.ts', 'scripts/start.js',
+    ...(version === 'v1.4.35-three-tier-reply-test' ? ['integrations', 'deployment', 'scripts/prepare-release-model.cjs', 'scripts/release-production.ps1'] : []),
     ...(['v1.4.25', 'v1.4.26', 'v1.4.27', 'v1.4.26-wecom-callback-test', 'v1.4.27-wecom-formal-test'].includes(version) ? ['scripts/prepare-release-model.cjs', 'scripts/release-production.ps1', 'deployment/shared-host/scripts/release-formal-slot.sh'] : [])]).trim(), '',
   'fixed application changed: review and build a new candidate');
   return { version, baseline, applicationCommit: selected.application, scope: 'COMMITTED_GIT_ARCHIVE', files: names.length };

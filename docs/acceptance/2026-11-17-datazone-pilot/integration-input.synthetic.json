@@ -1,0 +1,155 @@
+{
+  "synthetic": true,
+  "newFormat": {
+    "intent_label": "需求确认",
+    "judgment": "客户正在比较方案，需要核实具体使用场景。",
+    "next_action": "请销售核实当前场景再回复。",
+    "risk": "未知事项需要核实。",
+    "reply_options": [
+      {
+        "level": "稳妥回应",
+        "text": "理解您现在关注的是方案是否适合实际使用，请先补充使用场景，我们再逐项核实。",
+        "source_refs": [
+          {
+            "source_id": "synthetic_doc_0",
+            "content_hash": "b326007b2a713a1db030227d45360b84a75e23d1bfd1c7b9548a37b865d2514d",
+            "excerpt": "合成资料甲：应用场景需要先核对实际使用位置，本例仅用于协议验证。"
+          }
+        ],
+        "status": "ready"
+      },
+      {
+        "level": "价值沟通",
+        "text": "可以先围绕现有资料讨论方案差异，将有依据的内容列出来，未明确的信息交由销售确认。",
+        "source_refs": [
+          {
+            "source_id": "synthetic_doc_1",
+            "content_hash": "558831c20f7c8933693fde0400a1646dead257059052f7dc443daf0f88ecc91e",
+            "excerpt": "合成资料乙：方案比较应依据已核实的内容，未知部分需要人工确认。"
+          }
+        ],
+        "status": "ready"
+      },
+      {
+        "level": "推进下一步",
+        "text": "建议接下来一起确认需求清单和关注点，补齐必要资料后再讨论下一步具体安排。",
+        "source_refs": [
+          {
+            "source_id": "synthetic_doc_2",
+            "content_hash": "e852938c9b7f53dab06117c9246333aebbbfffa00bca503774528700194585c5",
+            "excerpt": "合成资料丙：可以先整理客户需求清单，再共同确定后续沟通安排。"
+          }
+        ],
+        "status": "ready"
+      }
+    ]
+  },
+  "legacy": {
+    "intent_label": "需求确认",
+    "judgment": "客户正在比较方案，需要核实具体使用场景。",
+    "next_action": "请销售核实当前场景再回复。",
+    "risk": "未知事项需要核实。",
+    "recommended_reply": "理解您对方案的关注，我们先核实具体使用场景与现有资料，再由销售确认适用条件和后续沟通安排。"
+  },
+  "noRefs": {
+    "intent_label": "需求确认",
+    "judgment": "客户正在比较方案，需要核实具体使用场景。",
+    "next_action": "请销售核实当前场景再回复。",
+    "risk": "未知事项需要核实。",
+    "reply_options": [
+      {
+        "level": "稳妥回应",
+        "text": "理解您现在关注的是方案是否适合实际使用，请先补充使用场景，我们再逐项核实。",
+        "source_refs": [],
+        "status": "ready"
+      },
+      {
+        "level": "价值沟通",
+        "text": "可以先围绕现有资料讨论方案差异，将有依据的内容列出来，未明确的信息交由销售确认。",
+        "source_refs": [],
+        "status": "ready"
+      },
+      {
+        "level": "推进下一步",
+        "text": "建议接下来一起确认需求清单和关注点，补齐必要资料后再讨论下一步具体安排。",
+        "source_refs": [],
+        "status": "ready"
+      }
+    ]
+  },
+  "partialFailure": {
+    "intent_label": "需求确认",
+    "judgment": "客户正在比较方案，需要核实具体使用场景。",
+    "next_action": "请销售核实当前场景再回复。",
+    "risk": "未知事项需要核实。",
+    "reply_options": [
+      {
+        "level": "稳妥回应",
+        "text": "理解您现在关注的是方案是否适合实际使用，请先补充使用场景，我们再逐项核实。",
+        "source_refs": [
+          {
+            "source_id": "synthetic_doc_0",
+            "content_hash": "b326007b2a713a1db030227d45360b84a75e23d1bfd1c7b9548a37b865d2514d",
+            "excerpt": "合成资料甲：应用场景需要先核对实际使用位置，本例仅用于协议验证。"
+          }
+        ],
+        "status": "ready"
+      },
+      {
+        "level": "价值沟通",
+        "text": "可以先围绕现有资料讨论方案差异，将有依据的内容列出来，未明确的信息交由销售确认。",
+        "source_refs": [
+          {
+            "source_id": "synthetic_doc_1",
+            "content_hash": "558831c20f7c8933693fde0400a1646dead257059052f7dc443daf0f88ecc91e",
+            "excerpt": "合成资料乙：方案比较应依据已核实的内容，未知部分需要人工确认。"
+          }
+        ],
+        "status": "failed"
+      },
+      {
+        "level": "推进下一步",
+        "text": "建议接下来一起确认需求清单和关注点，补齐必要资料后再讨论下一步具体安排。",
+        "source_refs": [
+          {
+            "source_id": "synthetic_doc_2",
+            "content_hash": "e852938c9b7f53dab06117c9246333aebbbfffa00bca503774528700194585c5",
+            "excerpt": "合成资料丙：可以先整理客户需求清单，再共同确定后续沟通安排。"
+          }
+        ],
+        "status": "ready"
+      }
+    ]
+  },
+  "rows": [
+    {
+      "id": "synthetic_doc_0",
+      "enterpriseId": "synthetic_enterprise",
+      "name": "合成资料甲",
+      "type": "test",
+      "normalizedText": "合成资料甲：应用场景需要先核对实际使用位置，本例仅用于协议验证。",
+      "contentHash": "b326007b2a713a1db030227d45360b84a75e23d1bfd1c7b9548a37b865d2514d",
+      "updatedAt": "2026-11-17T00:00:00.000Z"
+    },
+    {
+      "id": "synthetic_doc_1",
+      "enterpriseId": "synthetic_enterprise",
+      "name": "合成资料乙",
+      "type": "test",
+      "normalizedText": "合成资料乙：方案比较应依据已核实的内容，未知部分需要人工确认。",
+      "contentHash": "558831c20f7c8933693fde0400a1646dead257059052f7dc443daf0f88ecc91e",
+      "updatedAt": "2026-11-17T00:00:00.000Z"
+    },
+    {
+      "id": "synthetic_doc_2",
+      "enterpriseId": "synthetic_enterprise",
+      "name": "合成资料丙",
+      "type": "test",
+      "normalizedText": "合成资料丙：可以先整理客户需求清单，再共同确定后续沟通安排。",
+      "contentHash": "e852938c9b7f53dab06117c9246333aebbbfffa00bca503774528700194585c5",
+      "updatedAt": "2026-11-17T00:00:00.000Z"
+    }
+  ],
+  "revision": "68f4c31b16653ef82cef6d88d8796de6ffd28d26393a1b3ce484f4ea2bde38cb",
+  "knowledge_docx": "UEsDBBQAAAAAAAAAAADMVIwQnAEAAJwBAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbDw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04Ij8+PFR5cGVzIHhtbG5zPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvcGFja2FnZS8yMDA2L2NvbnRlbnQtdHlwZXMiPjxEZWZhdWx0IEV4dGVuc2lvbj0icmVscyIgQ29udGVudFR5cGU9ImFwcGxpY2F0aW9uL3ZuZC5vcGVueG1sZm9ybWF0cy1wYWNrYWdlLnJlbGF0aW9uc2hpcHMreG1sIi8+PERlZmF1bHQgRXh0ZW5zaW9uPSJ4bWwiIENvbnRlbnRUeXBlPSJhcHBsaWNhdGlvbi94bWwiLz48T3ZlcnJpZGUgUGFydE5hbWU9Ii93b3JkL2RvY3VtZW50LnhtbCIgQ29udGVudFR5cGU9ImFwcGxpY2F0aW9uL3ZuZC5vcGVueG1sZm9ybWF0cy1vZmZpY2Vkb2N1bWVudC53b3JkcHJvY2Vzc2luZ21sLmRvY3VtZW50Lm1haW4reG1sIi8+PC9UeXBlcz5QSwMEFAAAAAAAAAAAADZX3twYAQAAGAEAAAsAAABfcmVscy8ucmVsczw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04Ij8+PFJlbGF0aW9uc2hpcHMgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9wYWNrYWdlLzIwMDYvcmVsYXRpb25zaGlwcyI+PFJlbGF0aW9uc2hpcCBJZD0icklkMSIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy9vZmZpY2VEb2N1bWVudCIgVGFyZ2V0PSJ3b3JkL2RvY3VtZW50LnhtbCIvPjwvUmVsYXRpb25zaGlwcz5QSwMEFAAAAAAAAAAAAMWJODNNBAAATQQAABEAAAB3b3JkL2RvY3VtZW50LnhtbDw/eG1sIHZlcnNpb249IjEuMCIgZW5jb2Rpbmc9IlVURi04Ij8+PHc6ZG9jdW1lbnQgeG1sbnM6dz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3dvcmRwcm9jZXNzaW5nbWwvMjAwNi9tYWluIj48dzpib2R5Pjx3OnA+PHc6cj48dzp0IHhtbDpzcGFjZT0icHJlc2VydmUiPuWQiOaIkOi1hOaWmeeUsiBbc291cmNlOnN5bnRoZXRpY19kb2NfMDtzaGEyNTY6YjMyNjAwN2IyYTcxM2ExZGIwMzAyMjdkNDUzNjBiODRhNzVlMjNkMWJmZDFjN2I5NTQ4YTM3Yjg2NWQyNTE0ZF08L3c6dD48L3c6cj48L3c6cD48dzpwPjx3OnI+PHc6dCB4bWw6c3BhY2U9InByZXNlcnZlIj7lkIjmiJDotYTmlpnnlLLvvJrlupTnlKjlnLrmma/pnIDopoHlhYjmoLjlr7nlrp7pmYXkvb/nlKjkvY3nva7vvIzmnKzkvovku4XnlKjkuo7ljY/orq7pqozor4HjgII8L3c6dD48L3c6cj48L3c6cD48dzpwPjx3OnI+PHc6dCB4bWw6c3BhY2U9InByZXNlcnZlIj7lkIjmiJDotYTmlpnkuZkgW3NvdXJjZTpzeW50aGV0aWNfZG9jXzE7c2hhMjU2OjU1ODgzMWMyMGY3Yzg5MzM2OTNmZGUwNDAwYTE2NDZkZWFkMjU3MDU5MDUyZjdkYzQ0M2RhZjBmODhlY2M5MWVdPC93OnQ+PC93OnI+PC93OnA+PHc6cD48dzpyPjx3OnQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+5ZCI5oiQ6LWE5paZ5LmZ77ya5pa55qGI5q+U6L6D5bqU5L6d5o2u5bey5qC45a6e55qE5YaF5a6577yM5pyq55+l6YOo5YiG6ZyA6KaB5Lq65bel56Gu6K6k44CCPC93OnQ+PC93OnI+PC93OnA+PHc6cD48dzpyPjx3OnQgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+5ZCI5oiQ6LWE5paZ5LiZIFtzb3VyY2U6c3ludGhldGljX2RvY18yO3NoYTI1NjplODUyOTM4YzliN2Y1M2RhYjA2MTE3YzkyNDYzMzNhZWJiYmZmZmEwMGJjYTUwMzc3NDUyODcwMDE5NDU4NWM1XTwvdzp0PjwvdzpyPjwvdzpwPjx3OnA+PHc6cj48dzp0IHhtbDpzcGFjZT0icHJlc2VydmUiPuWQiOaIkOi1hOaWmeS4me+8muWPr+S7peWFiOaVtOeQhuWuouaIt+mcgOaxgua4heWNle+8jOWGjeWFseWQjOehruWumuWQjue7reayn+mAmuWuieaOkuOAgjwvdzp0PjwvdzpyPjwvdzpwPjx3OnNlY3RQci8+PC93OmJvZHk+PC93OmRvY3VtZW50PlBLAQIUABQAAAAAAAAAAADMVIwQnAEAAJwBAAATAAAAAAAAAAAAAAAAAAAAAABbQ29udGVudF9UeXBlc10ueG1sUEsBAhQAFAAAAAAAAAAAADZX3twYAQAAGAEAAAsAAAAAAAAAAAAAAAAAzQEAAF9yZWxzLy5yZWxzUEsBAhQAFAAAAAAAAAAAAMWJODNNBAAATQQAABEAAAAAAAAAAAAAAAAADgMAAHdvcmQvZG9jdW1lbnQueG1sUEsFBgAAAAADAAMAuQAAAIoHAAAAAA=="
+}

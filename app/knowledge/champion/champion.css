@@ -1,0 +1,20 @@
+.champion-shell { max-width: 1160px; padding: 24px; margin: auto; line-height: 1.65; overflow-wrap: anywhere; }
+.champion-shell.champion-embedded { padding: 0; margin: 0; }
+.champion-shell h1 { margin-bottom: 4px; }.champion-shell h2 { margin-top: 0; }
+.champion-shell a { color: var(--brand-2); text-underline-offset: 3px; }
+.champion-shell [aria-current="page"] { font-weight: 700; }
+.champion-columns { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; }
+.champion-card { background: var(--panel); border: 1px solid var(--line); padding: 24px; border-radius: 12px; min-width: 0; }
+.champion-shell label { display: grid; gap: 6px; margin: 14px 0; }
+.champion-shell input:not([type="checkbox"]), .champion-shell textarea, .champion-shell select { width: 100%; min-width: 0; padding: 10px; border: 1px solid var(--muted); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.champion-shell textarea { resize: vertical; }
+.champion-shell button { padding: 9px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); white-space: normal; }
+.champion-shell button.primary-action { background: var(--brand-2); color: white; }
+.champion-shell :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.champion-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.champion-check { display: flex !important; align-items: flex-start; gap: 10px !important; }.champion-check input { width: 18px; height: 18px; flex: none; margin: 4px 0 0; }
+.champion-list { list-style: none; padding: 0; }.champion-list li { padding: 14px 0; border-bottom: 1px solid var(--line); }.champion-list small { display: block; color: var(--muted); }
+.champion-shell dl div { padding: 10px 0; }.champion-shell dt { font-weight: 600; }.champion-shell dd { margin: 4px 0 0; white-space: pre-wrap; }
+.champion-shell fieldset { border: 1px solid var(--line); margin: 20px 0; min-width: 0; }.champion-shell summary { cursor: pointer; padding: 12px 0; }
+.champion-shell [role="alert"] { color: var(--danger); background: var(--warn); padding: 12px; }.champion-preserve { white-space: pre-wrap; }
+@media (max-width: 900px) { .champion-shell { padding: 16px; }.champion-columns { grid-template-columns: minmax(0,1fr); }.champion-card { padding: 16px; } }

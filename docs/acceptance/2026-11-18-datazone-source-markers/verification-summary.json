@@ -1,0 +1,21 @@
+{
+  "sourceCommit": "70dd8a36feac91ab00ed3c9d29f3410c123be104",
+  "image": "sha256:455cba6fb950781dcd132206bbc8dbb7b914937f5a0c785f7c3d6930aa7c490e",
+  "artifactSha256": "66c42f9978b140c51bc827376c29a27f8cab774181314b98d34d8256b444291b",
+  "sourceAndSchemaHashesMatch": true,
+  "pythonLocal": "25/25 PASS",
+  "pythonImage": "25/25 PASS",
+  "affectedNode": "29/29 PASS",
+  "sevenContractChecks": "7/7 PASS",
+  "typecheck": "exit 0",
+  "actualImageHealth": "PASS",
+  "imageProgramToParserComponent": "PASS",
+  "newPilotOriginalTextDisplayed": false,
+  "sourceMatchingProvesSemanticSupport": false,
+  "legacyCompatibility": "PASS on candidate; historical image result reused",
+  "retiredPilotV1": "REJECTED; not an eligible Tencent fallback",
+  "dockerStartup": "Initial WSL --version transient failure; direct 3.0.5.0 version check succeeded; one Docker restart recovered, no upgrade/reset",
+  "cloudCI": "NOT_RUN_LOCAL_ONLY",
+  "realTencentAcceptance": "PENDING",
+  "productionChanged": false
+}

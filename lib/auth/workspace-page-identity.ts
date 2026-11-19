@@ -5,7 +5,7 @@ import { logWecomOAuth } from "@/lib/wecom/oauth-observability";
 
 // Page navigation only: API callers continue to reject a non-enterprise identity.
 // Reuses PR60's narrow authentication-error handling, without importing that branch.
-export async function requireWorkspacePageIdentity(returnTo: "/" | `/wecom-sidebar/${string}`, oauthReturn = false) {
+export async function requireWorkspacePageIdentity(returnTo: "/" | "/knowledge/champion" | "/knowledge/champion/training" | `/wecom-sidebar/${string}`, oauthReturn = false) {
   const wecomTarget = wecomOAuthTargetForDestination(returnTo);
   try {
     const identity = await requireApplicationIdentity();

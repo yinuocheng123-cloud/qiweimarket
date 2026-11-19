@@ -51,9 +51,11 @@ export async function GET() {
   if (!knowledgeMvpEnabled()) return unavailable();
   try {
     const identity = await requireAdminIdentity();
+    const enterpriseKnowledge = { enterpriseId: identity.enterpriseId, category: { not: "champion_playbook" }, type: { not: "champion_playbook" } };
+    const visibleKnowledge = { ...enterpriseKnowledge, lifecycle: { not: "deleted" } };
     const [rows, total, active, categoryCounts, updated] = await Promise.all([
       prisma.knowledgeSource.findMany({
-        where: { enterpriseId: identity.enterpriseId, lifecycle: { not: "deleted" } },
+        where: visibleKnowledge,
         orderBy: { updatedAt: "desc" },
         take: 200,
         select: {
@@ -69,19 +71,19 @@ export async function GET() {
           normalizedText: true
         }
       }),
-      prisma.knowledgeSource.count({ where: { enterpriseId: identity.enterpriseId, lifecycle: { not: "deleted" } } }),
-      prisma.knowledgeSource.count({ where: { enterpriseId: identity.enterpriseId, lifecycle: "imported" } }),
+      prisma.knowledgeSource.count({ where: visibleKnowledge }),
+      prisma.knowledgeSource.count({ where: { ...enterpriseKnowledge, lifecycle: "imported" } }),
       prisma.knowledgeSource.groupBy({
         by: ["category"],
-        where: { enterpriseId: identity.enterpriseId, lifecycle: { not: "deleted" } },
+        where: visibleKnowledge,
         _count: { _all: true }
       }),
       prisma.knowledgeSource.aggregate({
-        where: { enterpriseId: identity.enterpriseId, lifecycle: { not: "deleted" } },
+        where: visibleKnowledge,
         _max: { updatedAt: true }
       })
     ]);
-    const counts = Object.fromEntries(KNOWLEDGE_CATEGORIES.map(category => [category.value, 0]));
+    const counts = Object.fromEntries(KNOWLEDGE_CATEGORIES.filter(category => category.value !== "champion_playbook").map(category => [category.value, 0]));
     for (const row of categoryCounts) counts[normalizeKnowledgeCategory(row.category)] = row._count._all;
     const items = rows.map(({ normalizedText, ...row }) => ({
       ...row,
@@ -164,9 +166,10 @@ export async function PATCH(request: Request) {
     if (!id) throw new KnowledgeInputError("资料标识不能为空");
     const owned = await prisma.knowledgeSource.findFirst({
       where: { id, enterpriseId: identity.enterpriseId, lifecycle: { not: "deleted" } },
-      select: { id: true, name: true, normalizedText: true }
+      select: { id: true, name: true, normalizedText: true, category: true, type: true }
     });
     if (!owned) return NextResponse.json({ error: "资料不存在或不可访问" }, { status: 404 });
+    if (owned.category === "champion_playbook" || owned.type === "champion_playbook" || body.category === "champion_playbook") throw new KnowledgeInputError("销冠实战话术须在专属候选页修改并重新双审核");
     const lifecycle = body.lifecycle === "disabled"
       ? "disabled"
       : body.lifecycle === "imported"
@@ -221,9 +224,10 @@ export async function DELETE(request: Request) {
     const id = String(body.id || "");
     const owned = await prisma.knowledgeSource.findFirst({
       where: { id, enterpriseId: identity.enterpriseId, lifecycle: { not: "deleted" } },
-      select: { id: true }
+      select: { id: true, category: true, type: true }
     });
     if (!owned) return NextResponse.json({ error: "资料不存在或不可访问" }, { status: 404 });
+    if (owned.category === "champion_playbook" || owned.type === "champion_playbook") throw new KnowledgeInputError("请在销冠实战话术页下架，保留审核与训练记录");
     await prisma.knowledgeSource.update({ where: { id: owned.id }, data: { lifecycle: "deleted" } });
     await recordPlatformImpersonationOperation(identity, PLATFORM_IMPERSONATION_ACTIONS.knowledgeDelete, { type: "KnowledgeSource", id: owned.id });
     return NextResponse.json({ deleted: true });

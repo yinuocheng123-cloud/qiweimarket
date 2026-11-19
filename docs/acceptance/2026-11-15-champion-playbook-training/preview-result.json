@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "checks": [
+    "existing-local-admin-test-login",
+    "existing-local-sales-test-login",
+    "keyboard-training-navigation"
+  ],
+  "scope": "loopback synthetic preview only"
+}

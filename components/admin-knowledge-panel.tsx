@@ -35,10 +35,11 @@ export function AdminKnowledgePanel() {
   }
   return <section className="admin-card" data-testid="enterprise-knowledge-panel">
     <h2 id="knowledge-upload">新增资料</h2>
+    <p><a href="/knowledge/champion">录入销冠实战话术候选（需双审核）</a></p>
     <p className="admin-muted">支持 Word、Excel、PDF、PPT、TXT / Markdown。文件不超过10MB，提取后的文字不超过256KB；TXT / CSV使用UTF-8编码。先预览、再人工确认入库。旧DOC / PPT请另存为DOCX / PPTX；扫描件和加密文件需先处理。</p>
     <div className="knowledge-upload-form">
       <label>资料名称<input value={name} disabled={busy} onChange={event => { setName(event.target.value); setPreview(null); }} maxLength={160} placeholder="例如：原配精材工艺介绍" aria-label="企业资料名称" /></label>
-      <label>所属分类<select value={category} disabled={busy} onChange={event => { setCategory(normalizeKnowledgeCategory(event.target.value)); setPreview(null); }} aria-label="企业资料所属分类">{KNOWLEDGE_CATEGORIES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+      <label>所属分类<select value={category} disabled={busy} onChange={event => { setCategory(normalizeKnowledgeCategory(event.target.value)); setPreview(null); }} aria-label="企业资料所属分类">{KNOWLEDGE_CATEGORIES.filter(item => item.value !== "champion_playbook").map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
       <label>粘贴文字<textarea value={text} onChange={event => { setPreview(null); setText(event.target.value); if (event.target.value) { setFile(null); if (fileInput.current) fileInput.current.value = ""; } }} maxLength={262144} placeholder="粘贴企业资料内容" aria-label="企业资料内容" disabled={busy || Boolean(file)} /></label>
       <label><span>或上传文件</span><input ref={fileInput} type="file" disabled={busy} accept=".doc,.docx,.xls,.xlsx,.csv,.pdf,.ppt,.pptx,.txt,.md" aria-label="上传企业知识文件" onChange={event => { const selected = event.target.files?.[0] || null; setPreview(null); setMessage(""); setFile(selected); if (selected) setText(""); }} /></label>
       {file ? <button className="secondary" type="button" disabled={busy} onClick={() => { setPreview(null); setFile(null); if (fileInput.current) fileInput.current.value = ""; }}>取消文件选择，改用文字</button> : null}

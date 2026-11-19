@@ -12,6 +12,8 @@ import { extractSalesSemanticFrame } from "@/lib/sales/semantic-signals";
 import type { AdvisorAnalysis, AdvisorDomain, ArsenalItem, BattleState, Customer, KnowledgeCitation, ReplyMode, SalesIntent, SalesSignalAnalysis, SalesSignals } from "@/lib/types";
 import { availableArsenalWhere, rejectSuppliedSendRecord } from "@/lib/integration/arsenal-access";
 import { groundAnalysisWithKnowledge, retrieveKnowledgeSources, type KnowledgeStore } from "@/lib/knowledge/knowledge-mvp";
+import { retrieveChampionCases } from "@/lib/knowledge/champion-service";
+import { knowledgeMvpEnabled } from "@/lib/knowledge/knowledge-mvp";
 import { parseArsenalSolutionContent } from "@/lib/arsenal-solution";
 
 export const DEFAULT_BUSINESS_PACK_ID = "bp-cnas-sample";
@@ -2114,15 +2116,24 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
   const retrievalSignals = combineSalesSignalsForRetrieval(semanticSignals, historySignals);
   const detectedIntents = signalAnalysis.intents;
   const scenario = identifySalesScenario(input.communication, detectedIntents);
-  const [arsenal, phrases, knowledgeCitations] = await Promise.all([
+  const architectureMode = reasoningArchitectureMode();
+  const candidateValidated = process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED === "true";
+  const useFastSales = architectureMode === "v3" && candidateValidated && domain !== "cnas" && fastSalesResponseMode() === "fast";
+  const [arsenal, phrases, sourceCitations, championCitations] = await Promise.all([
     prisma.arsenalItem.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, ...availableArsenalWhere() } }),
     prisma.replyPhrase.findMany({ where: { enterpriseId: input.enterpriseId, businessPackId, enabled: true }, select: { id: true, title: true, content: true } }),
     retrieveKnowledgeSources(prisma as unknown as KnowledgeStore, input.enterpriseId, input.communication).catch(error => {
       if (!input.onKnowledgeUnavailable) throw error;
       input.onKnowledgeUnavailable();
       return [];
-    })
+    }),
+    knowledgeMvpEnabled() && useFastSales && input.providerMode !== "rules_only" ? retrieveChampionCases(prisma, input.enterpriseId, input.communication,
+      [customer.stage, customer.coreNeed, customer.lastCommunication, input.communication].join("\n")).catch(error => {
+        if (!input.onKnowledgeUnavailable) throw error;
+        input.onKnowledgeUnavailable(); return [];
+      }) : Promise.resolve([])
   ]);
+  const knowledgeCitations = [...sourceCitations.slice(0, championCitations.length ? 2 : 3), ...championCitations.slice(0, 1)];
   const currentTurnArsenal = arsenal.filter(item => materialMatchesCurrentTurnDomain(item, packDomain, domain))
     .map(item => ({ ...item, ...parseArsenalSolutionContent(item.contentJson) }));
   markAiUsageKnowledge(knowledgeCitations.length);
@@ -2155,12 +2166,6 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
     return groundedAnalysis;
   }
-  const architectureMode = reasoningArchitectureMode();
-  const candidateValidated = process.env.MARKETCLAW_V3_CANDIDATE_VALIDATED === "true";
-  const useFastSales = architectureMode === "v3"
-    && candidateValidated
-    && domain !== "cnas"
-    && fastSalesResponseMode() === "fast";
   if (useFastSales) {
     const selectedArsenal = arsenal.filter(item => recommendedArsenalIds.includes(item.id));
     // A complete retrieved FAQ supersedes generic rule drafts (e.g. "definition missing").
@@ -2172,6 +2177,7 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       communication: input.communication,
       intent: semanticSignals.commercialIntent ?? localAnalysis.primaryIntent ?? "general",
       customerHistory: customer.lastCommunication,
+      customerBackground: row ? `档案背景（不能替代本轮事实或授权）：阶段=${customer.stage}；需求=${customer.coreNeed}；顾虑=${customer.obstacle}` : "",
       unconfirmedDelivery: semanticSignals.urgencyIntent && !semanticSignals.deliveryIntent && signalAnalysis.meaning.understanding.needDecision === "CLARIFY",
       nextAction: hasFaqAnswer ? "依据已确认问答回答当前问题；涉及具体订单时再核对产品、规格和适用条件。" : localAnalysis.recommendedAction,
       replies: hasFaqAnswer ? { short: faqAnswer, standard: faqAnswer, detailed: faqAnswer } : localAnalysis.replies,

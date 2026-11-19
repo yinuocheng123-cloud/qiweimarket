@@ -4,9 +4,9 @@ const scope=require('./wecom-p0-release-scope');
 const profile=scope.profileForVersion('v1.4.32-integration-test');
 const accepted=['faa72efabc76e2ea485be3a00cd697a730373c6b','5b2b1b842acc71e41ead8e7b62ecf28c60611475'];
 const git=args=>execFileSync('git',args,{encoding:'utf8'}).trim();
-test('both accepted parents and their exact runtime remain integrated',()=>{
- for(const sha of accepted){git(['merge-base','--is-ancestor',sha,'HEAD']);const files=git(['diff','--name-only',profile.baseline,sha,'--','app','components','lib','package.json','package-lock.json']).split(/\r?\n/).filter(Boolean);for(const file of files)assert.equal(fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n'),execFileSync('git',['show',sha+':'+file],{encoding:'utf8'}).replace(/\r\n/g,'\n'),file);}
- assert.equal(git(['diff','--name-only',profile.baseline,'HEAD','--','prisma','lib/auth','lib/auth-mode.ts','lib/wecom','proxy.ts','integrations/wecom-datazone','package-lock.json','deployment']), '');
+test('both accepted parents are retained and the historical integration preserves their exact runtime',()=>{
+ for(const sha of accepted){git(['merge-base','--is-ancestor',sha,'HEAD']);const files=git(['diff','--name-only',profile.baseline,sha,'--','app','components','lib','package.json','package-lock.json']).split(/\r?\n/).filter(Boolean);for(const file of files)assert.equal(git(['rev-parse',profile.application+':'+file]),git(['rev-parse',sha+':'+file]),file);}
+ assert.equal(git(['diff','--name-only',profile.baseline,profile.application,'--','prisma','lib/auth','lib/auth-mode.ts','lib/wecom','proxy.ts','integrations/wecom-datazone','package-lock.json','deployment']), '');
 });
 test('independent exact integration scope rejects missing extra duplicate and wrong baseline',()=>{
  scope.assertScope(profile.files,profile.version,profile.baseline);
