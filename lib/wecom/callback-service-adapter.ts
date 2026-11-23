@@ -73,10 +73,11 @@ function decryptPayload(encryptedPayload: string, encodingAesKey: string) {
   }
 }
 
-function callbackConfiguration() {
+function callbackConfiguration(requireSuiteId = false) {
   const token = process.env.WECOM_CALLBACK_TOKEN || "";
   const encodingAesKey = process.env.WECOM_ENCODING_AES_KEY || "";
-  const receiverId = process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
+  const receiverId = requireSuiteId ? process.env.WECOM_SUITE_ID || ""
+    : process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
   if (!token || !encodingAesKey || !receiverId) return null;
   return { token, encodingAesKey, receiverId };
 }
@@ -155,7 +156,7 @@ export function verifyWecomCallbackUrl(searchParams: URLSearchParams): WecomVeri
   return { ok: true, echo: decrypted.message };
 }
 
-export async function verifyWecomCallbackPost(request: Request): Promise<WecomPostVerificationResult> {
+export async function verifyWecomCallbackPost(request: Request, options: { command?: true } = {}): Promise<WecomPostVerificationResult> {
   if (request.method !== "POST") {
     return { ok: false, status: "METHOD_NOT_ALLOWED", httpStatus: 405 };
   }
@@ -194,7 +195,7 @@ export async function verifyWecomCallbackPost(request: Request): Promise<WecomPo
     return { ok: false, status: "INVALID_MESSAGE", httpStatus: 400 };
   }
 
-  const configuration = callbackConfiguration();
+  const configuration = callbackConfiguration(options.command === true);
   if (!configuration) {
     return { ok: false, status: "VERIFICATION_NOT_CONFIGURED", httpStatus: 503 };
   }

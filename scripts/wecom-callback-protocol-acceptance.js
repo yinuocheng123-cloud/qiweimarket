@@ -192,7 +192,7 @@ const previous = {
   assert.equal(duplicateRetry.businessWriteAuthorized, false);
 
   assert.doesNotMatch(adapterSource, /@prisma|PrismaClient|battle-store|BattleRecord|console\.(?:log|info|warn|error)/);
-  assert.match(commandRouteSource, /verifyWecomCallbackPost\(request\)/);
+  assert.match(commandRouteSource, /verifyWecomCallbackPost\(request, \{ command: true \}\)/);
   assert.match(eventRouteSource, /verifyWecomCallbackPost\(request\)/);
   assert.doesNotMatch(adapterSource + commandRouteSource + eventRouteSource, new RegExp(token, "g"));
   assert.doesNotMatch(adapterSource + commandRouteSource + eventRouteSource, new RegExp(encodingAesKey, "g"));
@@ -338,3 +338,6 @@ const previous = {
   if (previous.receive === undefined) delete process.env.WECOM_RECEIVE_ID; else process.env.WECOM_RECEIVE_ID = previous.receive;
 });
 
+
+// Run the isolated POST configuration contract in the existing cloud protocol gate.
+require("./command-post-suite-only.test.js");
