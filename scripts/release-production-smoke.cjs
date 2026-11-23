@@ -24,6 +24,14 @@ async function get(path, userAgent = "MARKETCLAW_RELEASE_SYNTHETIC_ROUTE_PROBE")
     assert.equal(start.pathname, "/api/wecom/oauth/start"); assert.equal(start.searchParams.get("target"), target);
   }
   assert.equal((await get("/api/admin")).status, 401);
-  assert.equal(new URL((await get("/admin")).headers.get("location"), base).pathname, "/login");
-  console.log(JSON.stringify({ status: "PASS", version, commit, health: true, loginEntry: true, toolbarRoutes: 4, employeeOAuthCodeSubmitted: false }));
+  assert.equal((await get("/login")).status, 200);
+  for (const target of ["/admin", "/"]) {
+    const result = await get(target);
+    assert.equal(result.status, 307);
+    const login = new URL(result.headers.get("location"), base);
+    assert.equal(login.pathname, "/login");
+    assert.equal(login.searchParams.get("redirect"), target);
+  }
+  console.log(JSON.stringify({ status: "PASS", version, commit, health: true, loginEntry: true,
+    administratorEntry: true, salesEntry: true, toolbarRoutes: 4, employeeOAuthCodeSubmitted: false }));
 })().catch(error => { console.error({ status: "FAIL", name: error.name, message: error.message }); process.exitCode = 1; });

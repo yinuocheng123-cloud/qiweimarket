@@ -1,0 +1,19 @@
+{
+  "version": "v1.4.38-pr115-ops-test",
+  "baseline": "35c7697944395ad94fd582f8273906c07109ea3c",
+  "application": "35c7697944395ad94fd582f8273906c07109ea3c",
+  "files": [
+    ".github/workflows/v1-ci.yml",
+    ".github/workflows/v1-release-gate.yml",
+    "docs/version-history/2026-11-23-pr115-v1438-formal-release.md",
+    "docs/version-history/INDEX.md",
+    "scripts/customer-operations-browser.js",
+    "scripts/pr115-v1438-operations-scope.json",
+    "scripts/release-capacity-exception.cjs",
+    "scripts/release-capacity-exception.test.js",
+    "scripts/release-production-smoke.cjs",
+    "scripts/release-production.ps1",
+    "scripts/security-patch-contract.test.js",
+    "scripts/wecom-p0-release-scope.js"
+  ]
+}

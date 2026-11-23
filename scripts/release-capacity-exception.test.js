@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
-const { TARGET, validatePlan, checkCapacity, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
+const { TARGET, PR115_TARGET, releaseBinding, validatePlan, checkCapacity, checkMemory, availableMemoryBytes, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
 const now = Date.parse('2026-11-07T12:00:00Z');
 const GiB = 1024 ** 3;
 function plan() {
@@ -139,4 +139,54 @@ test('interruption or unexpected failure after activation runs application rollb
     assert.equal((result.stdout.match(/ROLLBACK/g) || []).length, activated && expected !== 0 ? 1 : 0);
     assert.equal((result.stdout.match(/STOP_CANDIDATE/g) || []).length, 1);
   }
+});
+
+const nowPR115 = Date.parse('2026-11-23T13:00:00Z');
+const MiB = 1024 ** 2;
+function pr115Plan() {
+  return {
+    ...plan(), ...PR115_TARGET,
+    approvedAt: new Date(nowPR115 - 60000).toISOString(),
+    expiresAt: new Date(nowPR115 + 60000).toISOString(),
+    budget: { imageCompressedBytes: 350 * MiB, imageUnpackedBytes: 960 * MiB, backupBytes: 16 * MiB,
+      restoreBytes: 32 * MiB, migrationWalBytes: 16 * MiB, startupTemporaryBytes: 64 * MiB },
+    operationStartFreeBytes: 10 * GiB,
+    rollbackPeakBytes: 64 * MiB, rollbackReserveBytes: 512 * MiB,
+    memory: { additionalPeakBytes: 240 * MiB, rollbackPeakBytes: 175 * MiB, rollbackReserveBytes: 200 * MiB }
+  };
+}
+test('PR115 approves only the formal artifact and retains a distinct receipt', () => {
+  const p = pr115Plan();
+  assert.ok(validatePlan(p, PR115_TARGET, nowPR115) > 0);
+  assert.notEqual(releaseBinding(PR115_TARGET).receipt, releaseBinding(TARGET).receipt);
+  for (const delta of [
+    { version: 'v1.4.38-pr115-staging-test' }, { commit: '0'.repeat(40) }, { digest: 'sha256:' + '0'.repeat(64) },
+    { instanceId: 'different-instance' }, { approvalId: TARGET.approvalId }, { rollbackReserveBytes: p.rollbackPeakBytes - 1 },
+    { memory: { ...p.memory, rollbackReserveBytes: p.memory.rollbackPeakBytes - 1 } }
+  ]) assert.throws(() => validatePlan({ ...p, ...delta }, PR115_TARGET, nowPR115));
+  assert.throws(() => validatePlan(p, TARGET, nowPR115));
+});
+test('PR115 measured disk and startup plus rollback memory are each mandatory', () => {
+  const p = pr115Plan();
+  checkCapacity(p, 10 * GiB, 9 * GiB, nowPR115);
+  assert.throws(() => checkCapacity(p, 10 * GiB, 7 * GiB, nowPR115));
+  checkMemory(p, 460 * MiB, 230 * MiB);
+  assert.throws(() => checkMemory(p, 439 * MiB, 439 * MiB));
+  assert.throws(() => checkMemory(p, 460 * MiB, 219 * MiB));
+  assert.throws(() => checkMemory(p, 460 * MiB, 199 * MiB));
+  assert.doesNotThrow(() => checkMemory(plan(), undefined, undefined));
+});
+
+test('PR115 reads actual Linux meminfo formatting before supervising a release', context => {
+  let contents = ['MemTotal:        7734232 kB', 'MemFree:          111280 kB', 'MemAvailable:     428256 kB', 'SwapCached:         4096 kB'].join('\n') + '\n';
+  const read = context.mock.method(fs, 'readFileSync', (name, encoding) => {
+    assert.equal(name, '/proc/meminfo');
+    assert.equal(encoding, 'utf8');
+    return contents;
+  });
+  assert.equal(availableMemoryBytes(true), 428256 * 1024);
+  assert.equal(availableMemoryBytes(false), undefined);
+  assert.equal(read.mock.callCount(), 1);
+  contents = 'MemTotal:        7734232 kB\n';
+  assert.throws(() => availableMemoryBytes(true), /MemAvailable unavailable/);
 });

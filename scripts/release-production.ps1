@@ -78,6 +78,7 @@ try {
   if ($ImageSource -eq 'Offline') {
     Run scp ($scpOptions + @($ArchivePath,($ServerTarget + ":$archiveArg")))
     Run scp ($scpOptions + @($checksum,($ServerTarget + ":$checksumArg")))
+    Run ssh ($sshOptions + @($ServerTarget,"chmod 600 -- '$archiveArg' '$checksumArg'"))
   }
   $remoteCommand = "MARKETCLAW_FORMAL_RELEASE_APPROVED=RELEASE_APPROVED_MARKETCLAW_ONLY MARKETCLAW_FORMAL_SLOT_PROFILE=/opt/marketclaw/release-runner/production.env sh '$remote/release-formal-slot.sh' '$Version' '$Commit' '$remote/release-build.json' '$archiveArg' '$checksumArg' '$remote/release-production-smoke.cjs' '$ImageDigest'"
   if ($CapacityExceptionPath) {

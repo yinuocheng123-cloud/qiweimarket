@@ -11,11 +11,13 @@ if (!process.env.DATABASE_URL?.includes("127.0.0.1")) throw new Error("Customer 
 const baseUrl = process.env.CUSTOMER_OPERATIONS_URL || "http://127.0.0.1:3214";
 assert.ok(["127.0.0.1", "localhost"].includes(new URL(baseUrl).hostname), "Browser acceptance requires a loopback app");
 const fixedImageBusiness = process.argv.includes("--fixed-image-business");
+const expectedReleaseTag = process.env.CUSTOMER_OPERATIONS_EXPECTED_RELEASE_TAG || "v1.4.38-pr115-staging-test";
 if (fixedImageBusiness) {
   assert.equal(baseUrl, "http://localhost:3000");
   const db = new URL(process.env.DATABASE_URL);
   assert.deepEqual([db.hostname, db.port, db.pathname], ["127.0.0.1", "5432", "/release_verify"]);
   assert.match(process.env.CUSTOMER_OPERATIONS_EXPECTED_COMMIT || "", /^[a-f0-9]{40}$/);
+  assert.ok(["v1.4.38-pr115-staging-test", "v1.4.38"].includes(expectedReleaseTag));
 }
 const evidenceDir = process.env.CUSTOMER_OPERATIONS_EVIDENCE_DIR;
 const root = path.resolve(__dirname, "..");
@@ -233,7 +235,7 @@ async function main() {
       assert.equal(identity.status(), 200);
       const build = await identity.json();
       assert.equal(build.commit, process.env.CUSTOMER_OPERATIONS_EXPECTED_COMMIT);
-      assert.equal(build.releaseTag, "v1.4.38-pr115-staging-test");
+      assert.equal(build.releaseTag, expectedReleaseTag);
     }
     assert.equal((await admin.request.get(`${baseUrl}/api/admin/operation-config`)).status(), 200);
     await adminPage.getByRole("link", { name: "处理待分配客户" }).click();

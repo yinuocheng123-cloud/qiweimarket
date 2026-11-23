@@ -34,7 +34,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      GATE_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
+      GATE_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/pr115-v1438-release-operations' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/pr115-v1438-release-operations')) && 'v1.4.38-pr115-ops-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -261,3 +261,168 @@ jobs:
           name: customer-operations-v1-results
           path: acceptance-artifacts/customer-operations/
           if-no-files-found: ignore
+
+  pr115-formal-image-acceptance:
+    name: PR115 formal image business acceptance
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex/pr115-v1438-release-operations' && github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: read
+    services:
+      postgres:
+        image: postgres:16.10-alpine3.22
+        env:
+          POSTGRES_DB: release_verify
+          POSTGRES_USER: release_verify
+          POSTGRES_PASSWORD: synthetic_release_verify
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U release_verify -d release_verify"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RELEASE_TAG: v1.4.38
+      RELEASE_COMMIT: 35c7697944395ad94fd582f8273906c07109ea3c
+      RELEASE_DIGEST: sha256:e24d409218d0f89fb58bcc9408ecaa00fddc49e193aadfe94f16067480bf18d5
+      ORIGINAL_ARCHIVE_SHA: c7750555d026be1aca22c01d4a7ee7be3843de8192531e4f213f4c512b851e16
+      DATABASE_URL: postgresql://release_verify:synthetic_release_verify@127.0.0.1:5432/release_verify
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.18.0
+          cache: npm
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Measure and verify the exact formal OCI image
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=ghcr.io/yinuocheng123-cloud/marketclaw
+          image="$repo@$RELEASE_DIGEST"
+          test "$(git rev-list -n 1 "refs/tags/$RELEASE_TAG")" = "$RELEASE_COMMIT"
+          git diff --exit-code "$RELEASE_COMMIT" HEAD -- scripts/typescript-module-loader.js package.json package-lock.json prisma
+          docker buildx imagetools inspect --raw "$image" > formal-index.json
+          test "sha256:$(sha256sum formal-index.json | cut -d ' ' -f 1)" = "$RELEASE_DIGEST"
+          platform="$(jq -er '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")] | if length == 1 then .[0].digest else error("platform is ambiguous") end' formal-index.json)"
+          docker buildx imagetools inspect --raw "$repo@$platform" > formal-platform.json
+          test "sha256:$(sha256sum formal-platform.json | cut -d ' ' -f 1)" = "$platform"
+          printf 'imageCompressedBytes=%s\n' "$(jq '[.layers[].size, .config.size] | add' formal-platform.json)"
+          df -B1 --output=avail /
+          docker pull "$image"
+          df -B1 --output=avail /
+          docker image inspect "$image" | jq -e --arg image "$image" --arg version "$RELEASE_TAG" --arg commit "$RELEASE_COMMIT" \
+            '.[0] | (.RepoDigests | index($image)) != null and .Config.Labels["org.opencontainers.image.version"] == $version and .Config.Labels["org.opencontainers.image.revision"] == $commit'
+          printf 'dockerReportedImageBytes=%s\n' "$(docker image inspect "$image" --format '{{.Size}}')"
+          test "$(docker run --rm --network none --entrypoint cat "$image" .next/BUILD_ID)" = "${RELEASE_COMMIT:0:12}"
+      - name: Verify both roles and customer workflow on the formal image
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci
+          npx prisma generate
+          npx --no-install playwright install --with-deps chromium
+          image="ghcr.io/yinuocheng123-cloud/marketclaw@$RELEASE_DIGEST"
+          docker run --rm --network host -e DATABASE_URL "$image" npx prisma migrate deploy
+          export MARKETCLAW_SESSION_SECRET="$(openssl rand -hex 48)"
+          trap 'docker rm -f marketclaw-formal-pr115 >/dev/null 2>&1 || true' EXIT
+          docker run -d --name marketclaw-formal-pr115 --network host -e DATABASE_URL -e MARKETCLAW_SESSION_SECRET \
+            -e AUTH_MODE=required -e MARKETCLAW_LLM_PROVIDER=volcengine-ark \
+            -e MARKETCLAW_LLM_MODEL=doubao-seed-2-0-lite-260428 -e MARKETCLAW_REASONING_ARCHITECTURE=v3 \
+            -e MARKETCLAW_V3_CANDIDATE_VALIDATED=true "$image" npm run start -- -H 127.0.0.1
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/health | jq -e '.status == "ok"'; then ready=true; break; fi
+            sleep 2
+          done
+          test "$ready" = true
+          ss -ltnH '( sport = :3000 )' | awk '$4 == "127.0.0.1:3000" { bound++ } END { exit !(NR == 1 && bound == 1) }'
+          CUSTOMER_OPERATIONS_URL=http://localhost:3000 CUSTOMER_OPERATIONS_EXPECTED_COMMIT="$RELEASE_COMMIT" \
+            CUSTOMER_OPERATIONS_EXPECTED_RELEASE_TAG="$RELEASE_TAG" \
+            node scripts/customer-operations-browser.js --fixed-image-business | tee -a "$GITHUB_STEP_SUMMARY"
+          docker stats --no-stream --format 'formalImageBusinessMemory={{.MemUsage}}' marketclaw-formal-pr115
+      - name: Recover the original offline archive without changing the published image
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=ghcr.io/yinuocheng123-cloud/marketclaw
+          image="$repo@$RELEASE_DIGEST"
+          # Use only the existing release's exact archive identity. A differing
+          # export must never replace the receipt from the original image build.
+          tag="$repo:$RELEASE_TAG"
+          docker buildx imagetools inspect --raw "$tag" > formal-tag-index.json
+          test "sha256:$(sha256sum formal-tag-index.json | cut -d ' ' -f 1)" = "$RELEASE_DIGEST"
+          docker pull "$tag"
+          docker image inspect "$tag" | jq -e --arg image "$image" '.[0].RepoDigests | index($image) != null'
+          archive="marketclaw-$RELEASE_TAG-$RELEASE_COMMIT.tar"
+          docker save --output "$archive" "$tag"
+          python3 - "$archive" <<'PYTHON'
+          import gzip
+          import json
+          import sys
+          import tarfile
+
+          def read_json(archive, name):
+              with archive.extractfile(name) as stream:
+                  return json.load(stream)
+
+          def blob(digest):
+              return "blobs/" + digest.replace(":", "/")
+
+          with tarfile.open(sys.argv[1]) as archive:
+              index = read_json(archive, "index.json")
+              if len(index["manifests"]) != 1:
+                  raise SystemExit("Expected a single platform in the offline archive")
+              manifest = read_json(archive, blob(index["manifests"][0]["digest"]))
+              if "manifests" in manifest:
+                  matches = [item for item in manifest["manifests"]
+                             if item.get("platform", {}).get("os") == "linux"
+                             and item["platform"].get("architecture") == "amd64"]
+                  if len(matches) != 1:
+                      raise SystemExit("Expected a single runnable linux/amd64 manifest")
+                  manifest = read_json(archive, blob(matches[0]["digest"]))
+              unpacked = 0
+              for layer in manifest["layers"]:
+                  with archive.extractfile(blob(layer["digest"])) as stream:
+                      if layer["mediaType"].endswith(("gzip", ".gzip")):
+                          with gzip.GzipFile(fileobj=stream) as decoded:
+                              unpacked += sum(len(chunk) for chunk in iter(lambda: decoded.read(1024 * 1024), b""))
+                      elif layer["mediaType"].endswith(".tar"):
+                          unpacked += layer["size"]
+                      else:
+                          raise SystemExit("Unsupported release layer compression")
+              print("imageUnpackedBytes=" + str(unpacked))
+          PYTHON
+          output="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          printf 'recoveredArchiveSHA256=%s\n' "$output"
+          if [ "$output" != "$ORIGINAL_ARCHIVE_SHA" ]; then
+            echo 'originalOfflineArchive=UNAVAILABLE bit-for-bit replay differs; registry access still required' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,assets > formal-draft.json 2>/dev/null; then
+            jq -e '.isDraft' formal-draft.json >/dev/null
+            if jq -e --arg name "$archive" '[.assets[] | select(.name == $name)] | length > 0' formal-draft.json >/dev/null; then
+              jq -e --arg name "$archive" --arg hash "sha256:$ORIGINAL_ARCHIVE_SHA" --argjson size "$(stat -c %s "$archive")" \
+                '[.assets[] | select(.name == $name)] | length == 1 and .[0].digest == $hash and .[0].size == $size and .[0].state == "uploaded"' formal-draft.json >/dev/null
+              echo 'originalOfflineArchive=PASS original verified private Release asset already present' | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          else
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+              --title "MarketClaw $RELEASE_TAG" --notes 'Formal PR #115 immutable artifact. Production acceptance is recorded separately.'
+          fi
+          gh release upload "$RELEASE_TAG" "$archive" --repo "$GITHUB_REPOSITORY"
+          echo 'originalOfflineArchive=PASS SHA256 matched trusted build and uploaded to private draft release' | tee -a "$GITHUB_STEP_SUMMARY"
