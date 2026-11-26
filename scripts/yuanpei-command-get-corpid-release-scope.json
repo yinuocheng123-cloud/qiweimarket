@@ -1,0 +1,22 @@
+{
+  "version": "v1.4.40-yuanpei-current-reply-test",
+  "baseline": "55acd4f0d63ff2d11d8a4345291607c040813402",
+  "application": "5e21061809d6fa3991da13aae4f3cab24c148a9f",
+  "files": [
+    ".github/workflows/v1-ci.yml",
+    ".github/workflows/v1-release-gate.yml",
+    "app/api/wecom/events/route.ts",
+    "docs/version-history/2026-11-24-yuanpei-current-reply-gate.md",
+    "docs/version-history/2026-11-26-v1440-command-get-corpid.md",
+    "docs/version-history/INDEX.md",
+    "lib/wecom/callback-service-adapter.ts",
+    "scripts/release-capacity-exception.cjs",
+    "scripts/release-capacity-exception.test.js",
+    "scripts/release-production.ps1",
+    "scripts/security-patch-contract.test.js",
+    "scripts/wecom-callback-protocol-acceptance.js",
+    "scripts/wecom-p0-release-scope.js",
+    "scripts/yuanpei-command-get-corpid-release-scope.json",
+    "scripts/yuanpei-current-reply-release-scope.json"
+  ]
+}

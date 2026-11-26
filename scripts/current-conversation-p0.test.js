@@ -20,7 +20,8 @@ test("current customer is verified exactly before analysis", () => {
 });
 
 test("price, objection and consideration intents are model output fields", () => {
-  assert.match(read("integrations/wecom-datazone/config/model-prompt.md"), /intent_label.*judgment.*recommended_reply/s);
+  assert.match(read("lib/wecom/datazone-client.ts"), /intent_label: 40, judgment: 160/);
+  assert.match(read("lib/wecom/datazone-client.ts"), /"recommended_reply" in analysis.*"reply_options" in analysis/);
 });
 
 test("consecutive inbound messages are bounded and outbound messages are rejected", () => {
@@ -63,8 +64,8 @@ test("three reply levels remain available in WeCom and reuse existing selection 
   assert.match(panel, /useState<ReplyMode>\("standard"\)/);
   assert.match(panel, /if \(result\?\.analysisSessionId\) setReplyMode\("standard"\)/);
   assert.match(panel, /const nextReply = result\?\.customerReply\[nextMode\]/);
-  assert.match(panel, /if \(nextReply\) onReplyChange\(nextReply\)/);
-  assert.match(panel, /<div className=\{styles.replyModeTabs\} role="group" aria-label="回复详细程度"/);
+  assert.match(panel, /if \(nextReply !== undefined\) onReplyChange\(nextReply\)/);
+  assert.match(panel, /aria-label=\{mode === "wecom" \? "回复策略" : "回复详细程度"\}/);
   assert.doesNotMatch(panel, /mode === "manual" \? <div className=\{styles.replyModeTabs\}/);
   for (const label of ["简短", "标准", "详细"]) assert.ok(panel.includes(`label: "${label}"`));
 });
@@ -83,17 +84,17 @@ test("actual reply component selects distinct values and blocks duplicate DataZo
   const props = { status: "ready", mode: "wecom", manualMessage: "", reply: "标准内容", result: { analysisSessionId: "isolated-component-test", customerReply: { short: "简短内容", standard: "标准内容", detailed: "详细内容" }, analysis: {} }, materials: [], busy: false, onReplyChange: value => changes.push(value) };
   function nodes(node) { return Array.isArray(node) ? node.flatMap(nodes) : node && typeof node === "object" && node.props ? [node, ...nodes(node.props.children)] : []; }
   const distinct = nodes(mod.exports.SmartReplyPanel(props));
-  const buttons = nodes(distinct.find(node => node.props["aria-label"] === "回复详细程度")).filter(node => node.type === "button");
+  const buttons = nodes(distinct.find(node => node.props["aria-label"] === "回复策略")).filter(node => node.type === "button");
   assert.equal(buttons.length, 3);
   assert.deepEqual(buttons.map(node => node.props["aria-pressed"]), [false, true, false]);
   for (const button of buttons) { assert.equal(button.props.disabled, false); button.props.onClick(); }
   assert.deepEqual(changes, ["简短内容", "标准内容", "详细内容"]);
   const single = nodes(mod.exports.SmartReplyPanel({ ...props, result: { ...props.result, customerReply: { short: "一条建议", standard: "一条建议", detailed: "一条建议" } } }));
-  const unavailable = nodes(single.find(node => node.props["aria-label"] === "回复详细程度")).filter(node => node.type === "button");
+  const unavailable = nodes(single.find(node => node.props["aria-label"] === "回复策略")).filter(node => node.type === "button");
   assert.deepEqual(unavailable.map(node => node.props.disabled), [true, false, true]);
   unavailable[0].props.onClick(); unavailable[2].props.onClick();
   assert.equal(changes.length, 3);
-  assert.equal(single.find(node => node.props.id === "reply-level-status").props.children, "当前仅有一条专区建议，简短和详细版本尚未生成。");
+  assert.equal(single.find(node => node.props.id === "reply-level-status").props.children, "当前三档回复不完整，请等待重新生成。");
 });
 
 test("safe copy is the only WeCom reply action", () => {
@@ -203,3 +204,6 @@ test("mobile reply copy only confirms success after a browser API succeeds", asy
   assert.match(panel, /onClick=\{\(\) => void handleCopy\(\)\}/);
   assert.match(read("components/wecom-sales-workspace.tsx"), /return copied/);
 });
+
+// Run the new reply-contract risks under the existing mandatory P0 test entry.
+require("./three-tier-current-reply.test.js");

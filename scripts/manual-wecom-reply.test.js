@@ -162,7 +162,17 @@ test('late automatic result cannot overwrite manually entered text or become man
 });
 test('automatic success remains automatic without manual action', async () => {
   const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
-  auto.resolve({ status:'READY', analysisSessionId:'automatic', analysis:{ recommendedReply:'zone reply', summary:'zone summary' } }); await h.settle();
+  auto.resolve({
+    status:'READY', analysisSessionId:'automatic', replyContract:'three-strategy-v4',
+    customerReply:{ short:'zone safe reply', standard:'zone reply', detailed:'zone next step' },
+    optionStatus:{ short:'ready', standard:'ready', detailed:'ready' },
+    optionCitations:{
+      short:[{source_id:'short-source', content_hash:'a'.repeat(64)}],
+      standard:[{source_id:'standard-source', content_hash:'b'.repeat(64)}],
+      detailed:[{source_id:'detail-source', content_hash:'c'.repeat(64)}]
+    },
+    analysis:{ summary:'zone summary' }
+  }); await h.settle();
   assert.equal(h.panel().reply, 'zone reply'); assert.equal(h.panel().mode, 'wecom'); assert.equal(h.panel().manualMessage, '');
   assert.equal(h.requests.some(r => r.url === '/api/sales/analyze'), false);
 });

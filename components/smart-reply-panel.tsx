@@ -6,6 +6,8 @@ import styles from "./wecom-sales-workspace.module.css";
 
 type ReplyMaterial = { id: string; title: string; description?: string; recommendationReason?: string; url?: string };
 type ReplyCitation = { sourceId: string; name: string; type: string; contentHash: string; location: string; excerpt: string; score: number };
+type SourceMarker = { source_id: string; content_hash: string };
+type ResultCitation = ReplyCitation | SourceMarker;
 type CitationSource = { id: string; name: string; type: string; contentHash: string; normalizedText: string; updatedAt: string; sourceUpdated: boolean };
 type CitationReader = { citation: ReplyCitation; status: "loading" | "ready" | "error"; source?: CitationSource; error?: string };
 
@@ -18,13 +20,16 @@ export type CurrentReply = {
   fallbackReason?: string | null;
   reused: boolean;
   customerReply: Record<ReplyMode, string>;
+  optionStatus?: Record<ReplyMode, "ready" | "failed" | "insufficient_evidence">;
+  replyContract?: string;
+  optionCitations?: Record<ReplyMode, ResultCitation[]>;
   analysis: {
     intentLabel: string;
     judgment: string;
     nextAction: string;
     risk: string;
     possibility?: string;
-    knowledgeCitations?: ReplyCitation[];
+    knowledgeCitations?: ResultCitation[];
   };
 };
 
@@ -69,7 +74,14 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   const [copyFeedback, setCopyFeedback] = useState<{ result: "success" | "error"; attempt: number } | null>(null);
   const copyAttempt = useRef(0);
   const bestMaterials = materials.slice(0, 3);
-  const singleReplyOnly = mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
+  const visibleModes = mode === "wecom" ? [{ id: "short" as const, label: "稳妥回应", hint: "先确认理解" }, { id: "standard" as const, label: "价值沟通", hint: "说明有据价值" }, { id: "detailed" as const, label: "推进下一步", hint: "约定具体行动" }] : replyModes;
+  const tierStatus = result?.optionStatus?.[replyMode] ?? "ready";
+  const showPilotAction = result?.replyContract === "three-strategy-v4" || result?.replyContract === "three-strategy-v3";
+  const sourceMarkerOnly = showPilotAction || result?.replyContract === "three-strategy-v2";
+  const selectedCitations = result?.optionCitations?.[replyMode] ?? result?.analysis.knowledgeCitations ?? [];
+  const sourceMarkers = sourceMarkerOnly ? selectedCitations.filter((item): item is SourceMarker => "source_id" in item && typeof item.source_id === "string" && typeof item.content_hash === "string") : [];
+  const activeCitations = sourceMarkerOnly ? [] : selectedCitations.filter((item): item is ReplyCitation => "sourceId" in item);
+  const singleReplyOnly = !result?.optionStatus && mode === "wecom" && !!result && new Set(replyModes.map(item => result.customerReply[item.id].trim())).size === 1;
   // Safety boundary: no native send or draft API; salesperson copies, reviews and sends.
 
   useEffect(() => {
@@ -87,6 +99,9 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
 
   useEffect(() => {
     if (result?.analysisSessionId) setReplyMode("standard");
+    citationController.current?.abort();
+    citationRequestId.current += 1;
+    setCitationReader(null);
   }, [result?.analysisSessionId]);
 
   useEffect(() => {
@@ -104,6 +119,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
 
   async function handleCopy() {
     const attempt = ++copyAttempt.current;
+    if (tierStatus !== "ready" || !reply.trim()) return;
     const succeeded = await (mode === "wecom" ? onConfirmSend : onCopy)();
     if (attempt === copyAttempt.current) setCopyFeedback({ result: succeeded ? "success" : "error", attempt });
   }
@@ -112,7 +128,10 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
     if (singleReplyOnly && nextMode !== "standard") return;
     setReplyMode(nextMode);
     const nextReply = result?.customerReply[nextMode];
-    if (nextReply) onReplyChange(nextReply);
+    if (nextReply !== undefined) onReplyChange(nextReply);
+    citationController.current?.abort();
+    citationRequestId.current += 1;
+    setCitationReader(null);
   }
 
   function closeCitation() {
@@ -126,6 +145,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   }
 
   async function openCitation(citation: ReplyCitation, trigger: HTMLButtonElement) {
+    if (sourceMarkerOnly) return;
     citationTriggerRef.current = trigger;
     citationScrollY.current = window.scrollY;
     citationController.current?.abort();
@@ -172,18 +192,19 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
     {mode === "wecom" && status === "loading" && <div className={styles.chatReadStatus} role="status"><strong>正在分析客户最新消息…</strong><span>正在结合客户档案与企业知识生成回复。</span></div>}
     {mode === "wecom" && status === "waiting" && <div className={styles.chatReadStatus} role="status"><strong>当前批次没有可用的新消息</strong><span>已完成本批次检查；稍后可重新打开或刷新。</span></div>}
     {mode === "wecom" && status === "disconnected" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>自动读取暂未就绪</strong><span>尚未收到有效会话通知。</span></div>}
-    {mode === "wecom" && status === "blocked" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>当前会话暂时无法自动读取</strong><span>{errorCode === "BLOCKED_DATAZONE_PERMISSION" ? "当前企业尚未开通所需会话权限。" : "请从企业微信外部单聊工具栏打开，并确认当前客户身份可验证。"}</span></div>}
+    {mode === "wecom" && status === "blocked" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>当前会话暂时无法自动读取</strong><span>{errorCode === "DATAZONE_PILOT_MEMBER_FORBIDDEN" ? "自动读取仅对已授权的指定试点销售账号开放。" : errorCode === "BLOCKED_DATAZONE_PERMISSION" ? "当前企业尚未开通所需会话权限。" : "请从企业微信外部单聊工具栏打开，并确认当前客户身份可验证。"}</span></div>}
     {status === "error" && <div className={styles.error} role="alert" data-error-code={errorCode}><strong>智能回复暂时不可用</strong><span>已保留现有回复（如有），请稍后重试；系统不会自动发送。</span></div>}
 
     {result && <div className={styles.smartReplyResult} data-analysis-session-id={result.analysisSessionId}>
       <section className={styles.replyPrimary} aria-labelledby="recommended-reply-heading" data-analysis-session-id={result.analysisSessionId}>
         <div className={styles.sectionHeading}><h3 id="recommended-reply-heading">推荐回复</h3><span>可直接编辑</span></div>
-        <div className={styles.replyModeTabs} role="group" aria-label="回复详细程度" aria-describedby={singleReplyOnly ? "reply-level-status" : undefined}>{replyModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} disabled={singleReplyOnly && item.id !== "standard"} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div>
-        {singleReplyOnly ? <p id="reply-level-status" className={styles.muted} role="status">当前仅有一条专区建议，简短和详细版本尚未生成。</p> : null}
+        <div className={styles.replyModeTabs} role="group" aria-label={mode === "wecom" ? "回复策略" : "回复详细程度"} aria-describedby={singleReplyOnly ? "reply-level-status" : undefined}>{visibleModes.map(item => <button key={item.id} type="button" className={replyMode === item.id ? styles.activeReplyMode : styles.secondary} aria-pressed={replyMode === item.id} disabled={singleReplyOnly && item.id !== "standard"} onClick={() => chooseMode(item.id)}><strong>{item.label}</strong><small>{item.hint}</small></button>)}</div>
+        {singleReplyOnly ? <p id="reply-level-status" className={styles.muted} role="status">当前三档回复不完整，请等待重新生成。</p> : null}
+        {tierStatus !== "ready" ? <p role="status">{tierStatus === "insufficient_evidence" ? "本档知识依据不足，待补充资料后生成。" : "本档生成或校验失败，未提供可发送内容。"}</p> : null}
         <label className={styles.srOnly} htmlFor="reply-draft">可编辑的推荐回复</label>
-        <textarea ref={replyRef} id="reply-draft" rows={3} maxLength={1400} value={reply} onChange={event => onReplyChange(event.target.value)} />
+        <textarea ref={replyRef} id="reply-draft" disabled={tierStatus !== "ready"} rows={3} maxLength={1400} value={reply} onChange={event => onReplyChange(event.target.value)} />
         <div className={styles.actions}>
-          <button type="button" disabled={busy || !reply.trim()} onClick={() => void handleCopy()}>复制回复</button>
+          <button type="button" disabled={busy || tierStatus !== "ready" || !reply.trim()} onClick={() => void handleCopy()}>复制回复</button>
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy} onClick={() => replyRef.current?.focus()}>修改</button> : null}
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy || !manualMessage.trim()} onClick={onGenerateManual}>重新生成</button> : null}
           {mode === "manual" ? <button className={styles.secondary} type="button" disabled={busy} onClick={onDiscard}>放弃</button> : null}
@@ -213,16 +234,20 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
         <p>{result.analysis.nextAction || "下一步：先确认客户的关键需求和时间安排。"}</p>
       </section></> : null}
 
+      {mode === "wecom" && showPilotAction && result.analysis.nextAction ? <section className={styles.nextAction} aria-labelledby="pilot-next-action-heading">
+        <h3 id="pilot-next-action-heading">下一步建议</h3>
+        <p data-testid="pilot-next-action">{result.analysis.nextAction}</p>
+      </section> : null}
       <details className={styles.replyGrounding} data-analysis-session-id={result.analysisSessionId}>
-        <summary>{mode === "wecom" ? `知识依据 · ${result.analysis.knowledgeCitations?.length ? `${result.analysis.knowledgeCitations.length} 条引用` : "未返回可核验引用"}` : "6 · 查看判断依据与知识引用"}</summary>
+        <summary>{sourceMarkerOnly ? "来源标记 · 仅核对来源与版本" : mode === "wecom" ? `知识依据 · ${activeCitations.length ? `${activeCitations.length} 条引用` : "未返回可核验引用"}` : "6 · 查看判断依据与知识引用"}</summary>
         {mode === "manual" ? <><p><strong>客户意图：</strong>{result.analysis.intentLabel}</p>
         <p><strong>当前判断：</strong>{result.analysis.judgment}</p>
         <p><strong>风险：</strong>{result.analysis.risk}</p></> : null}
-        {result.analysis.knowledgeCitations?.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{result.analysis.knowledgeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本次回复暂无可核验的知识引用，请结合企业资料核对后再使用。</p>}
+        {sourceMarkerOnly ? <div><p>来源及版本匹配不代表回复内容已被资料证实，请人工核实后使用。此试点不展示知识原文。</p><ul className={styles.citationList}>{sourceMarkers.map(item => <li key={item.source_id}><span>来源：{item.source_id}</span><small>SHA256：{item.content_hash}</small></li>)}</ul>{!sourceMarkers.length ? <p>本档未返回有效来源标记，事实待核实。</p> : null}</div> : activeCitations.length ? <div><strong>知识引用：</strong><ul className={styles.citationList}>{activeCitations.map(item => <li key={item.sourceId}><button type="button" className={styles.citationLink} onClick={event => void openCitation(item, event.currentTarget)}><span>{readableCitationName(item.name)} · {item.location}</span><small>查看原文</small></button></li>)}</ul></div> : <p>本档回复缺少可核验知识依据，相关事实待核实。</p>}
       </details>
     </div>}
 
-    {citationReader ? <div className={styles.citationBackdrop} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCitation(); }}>
+    {!sourceMarkerOnly && citationReader ? <div className={styles.citationBackdrop} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCitation(); }}>
       <section className={styles.citationReader} role="dialog" aria-modal="true" aria-labelledby="citation-reader-title" aria-describedby="citation-reader-status">
         <header><div><small>企业知识库 · 只读原文</small><h2 id="citation-reader-title">{readableCitationName(citationReader.citation.name)}</h2><p>{citationReader.citation.location}</p></div><button ref={citationCloseRef} type="button" className={styles.secondary} onClick={closeCitation} aria-label="关闭引用原文">关闭</button></header>
         {citationReader.status === "loading" ? <div className={styles.citationReaderStatus} id="citation-reader-status" role="status">正在读取引用原文…</div> : null}

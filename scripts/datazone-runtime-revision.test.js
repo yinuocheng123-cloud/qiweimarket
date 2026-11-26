@@ -10,14 +10,19 @@ test('effective revision scopes start/result to tenant, customer and original ta
   class BoundaryError extends Error { constructor(code) { super(code); this.code = code; } }
   const hash = text => crypto.createHash('sha256').update(text).digest('hex');
   const sources = ['A', 'B'].map(enterpriseId => ({ enterpriseId, id: 'source-' + enterpriseId,
-    name: 'approved knowledge', normalizedText: 'Isolated approved content',
+    name: 'approved knowledge', type: 'text', category: 'other', normalizedText: 'Isolated approved content',
     contentHash: hash('Isolated approved content'), updatedAt: new Date('2026-10-14T00:00:00Z'), lifecycle: 'imported' }));
+  sources.push({ ...sources[0], id: 'champion-excluded', category: 'champion_playbook', type: 'champion_playbook' });
   let permission = true, oldProgram = false, notifications = true, mutateResult = false, messageId = 'same-message', messageTime = 1;
   const jobs = [], calls = [];
-  const match = (row, where) => Object.entries(where).every(([key, value]) => row[key] === value);
+  const match = (row, where) => Object.entries(where).every(([key, value]) =>
+    value && typeof value === 'object' && 'not' in value ? row[key] !== value.not : row[key] === value);
   const prisma = {
     knowledgeSource: { findMany: async ({ where, orderBy }) => {
-      assert.deepEqual(orderBy, { id: 'asc' }); return sources.filter(row => match(row, where));
+      assert.deepEqual(orderBy, { id: 'asc' });
+      assert.deepEqual(where.category, { not: 'champion_playbook' });
+      assert.deepEqual(where.type, { not: 'champion_playbook' });
+      return sources.filter(row => match(row, where));
     } },
     wecomEmployeeBinding: { findMany: async ({ where }) => [{ suiteId: 'suite', corpId: where.enterpriseId, wecomUserId: where.userId }] },
     customer: { findFirst: async ({ where }) => where.id === where.enterpriseId + ':' + where.wecomExternalUserId ? { id: where.id } : null },
@@ -32,7 +37,7 @@ test('effective revision scopes start/result to tenant, customer and original ta
     }
   };
   const client = {
-    DataZoneError: BoundaryError, DATAZONE_ABILITIES: { knowledge: 'knowledge', prepare: 'prepare', start: 'start', result: 'result' },
+    DATAZONE_REPLY_CONTRACT: "three-strategy-v4", DataZoneError: BoundaryError, DATAZONE_ABILITIES: { knowledge: 'knowledge', prepare: 'prepare', start: 'start', result: 'result' },
     opaqueHash: hash, safeDataZoneError: error => error.code || 'DATAZONE_UNAVAILABLE',
     assertDataZoneAvailable: async () => { if (!permission) throw new BoundaryError('BLOCKED_DATAZONE_PERMISSION'); },
     dataZoneConfiguration: () => ({ modelAbilityId: 'isolated-model' }),
@@ -40,6 +45,8 @@ test('effective revision scopes start/result to tenant, customer and original ta
     parseAnalysis: value => ({ status: 'ready', analysis: value.analysis }),
     callDataZoneProgram: async (corp, ability, input) => {
       calls.push({ corp, ability, input });
+      if (ability === "start" || ability === "result") assert.equal(input.contract_version, "three-strategy-v4");
+      if (ability === "start") assert.deepEqual(input.source_documents.map(row => row.source_id), ["source-" + corp]);
       if (ability === 'knowledge') {
         if (oldProgram) throw new BoundaryError('DATAZONE_PROGRAM_FAILED');
         return { status: input.empty ? 'KNOWLEDGE_EMPTY' : 'KNOWLEDGE_READY', knowledge_revision: input.knowledge_revision, kb_id: 'kb-' + corp };
@@ -48,7 +55,11 @@ test('effective revision scopes start/result to tenant, customer and original ta
       if (ability === 'start') return { status: 'ANALYSIS_STARTED', jobid: 'job-' + jobs.length };
       if (ability === 'result') {
         if (mutateResult) sources.find(row => row.enterpriseId === corp).updatedAt = new Date('2026-10-14T00:00:02Z');
-        return { analysis: { recommended_reply: 'isolated recommendation' } };
+        const source = sources.find(row => row.enterpriseId === corp);
+        return { analysis: { reply_options: ['稳妥回应', '价值沟通', '推进下一步'].map((level, i) => ({
+          level, status: 'ready', text: ['I understand the current concern and will first clarify the intended use.', 'The approved material explains the available approach for this use.', 'Could we agree on a small sample review as the next step?'][i],
+          source_refs: [{ source_id: source.id, content_hash: source.contentHash }]
+        })) } };
       }
       throw new Error('Unexpected ability');
     }
@@ -64,12 +75,16 @@ test('effective revision scopes start/result to tenant, customer and original ta
   const knowledge = loadTypescriptModule(path.join(root, 'lib/wecom/datazone-knowledge.ts'), overrides);
   overrides['@/lib/wecom/datazone-knowledge'] = knowledge;
   const service = loadTypescriptModule(path.join(root, 'lib/sales/current-conversation-reply.ts'), overrides);
-  const invoke = (tenant, customer = 'one') => service.currentConversationReply({ enterpriseId: tenant, userId: 'member' }, { customerId: tenant + ':' + customer, externalUserId: customer });
+  const invoke = (tenant, customer = 'one') => {
+    process.env.WECOM_DATAZONE_PILOT_JSON = JSON.stringify({ enterpriseId: tenant, userId: 'member', suiteId: 'suite', corpId: tenant, agentId: 'agent', wecomUserId: 'member' });
+    return service.currentConversationReply({ enterpriseId: tenant, userId: 'member', role: 'sales' }, { customerId: tenant + ':' + customer, externalUserId: customer });
+  };
   const revisionA = (await knowledge.effectiveKnowledge('A')).revision;
   const revisionB = (await knowledge.effectiveKnowledge('B')).revision;
   assert.match(revisionA, /^[a-f0-9]{64}$/); assert.notEqual(revisionA, revisionB);
   assert.equal((await invoke('A')).status, 'ANALYZING');
-  assert.equal((await invoke('A')).status, 'READY');
+  const ready = await invoke('A'); assert.equal(ready.status, 'READY');
+  assert.deepEqual(Object.values(ready.optionStatus), ['ready', 'ready', 'ready']);
   const start = calls.find(call => call.ability === 'start');
   const result = calls.find(call => call.ability === 'result');
   assert.equal(start.input.knowledge_revision, revisionA); assert.equal(start.input.knowledge_base_id, 'kb-A');

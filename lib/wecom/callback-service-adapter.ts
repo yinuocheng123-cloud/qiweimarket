@@ -73,10 +73,14 @@ function decryptPayload(encryptedPayload: string, encodingAesKey: string) {
   }
 }
 
-function callbackConfiguration() {
+function callbackConfiguration(receiverKind: "instruction" | "provider" = "instruction") {
   const token = process.env.WECOM_CALLBACK_TOKEN || "";
   const encodingAesKey = process.env.WECOM_ENCODING_AES_KEY || "";
-  const receiverId = process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
+  // The formal URL challenges use the configured service provider CorpID.
+  // Instruction messages use the suite identity.
+  const receiverId = receiverKind === "provider"
+    ? process.env.WECOM_CORP_ID || ""
+    : process.env.WECOM_SUITE_ID || process.env.WECOM_CORP_ID || process.env.WECOM_RECEIVE_ID || "";
   if (!token || !encodingAesKey || !receiverId) return null;
   return { token, encodingAesKey, receiverId };
 }
@@ -140,7 +144,7 @@ export function verifyWecomCallbackUrl(searchParams: URLSearchParams): WecomVeri
   ) {
     return { ok: false, status: "INVALID_PARAMETERS", httpStatus: 400 };
   }
-  const configuration = callbackConfiguration();
+  const configuration = callbackConfiguration("provider");
   if (!configuration) {
     return { ok: false, status: "VERIFICATION_NOT_CONFIGURED", httpStatus: 503 };
   }
@@ -155,7 +159,7 @@ export function verifyWecomCallbackUrl(searchParams: URLSearchParams): WecomVeri
   return { ok: true, echo: decrypted.message };
 }
 
-export async function verifyWecomCallbackPost(request: Request): Promise<WecomPostVerificationResult> {
+export async function verifyWecomCallbackPost(request: Request, urlKind: "instruction" | "data" = "instruction"): Promise<WecomPostVerificationResult> {
   if (request.method !== "POST") {
     return { ok: false, status: "METHOD_NOT_ALLOWED", httpStatus: 405 };
   }
@@ -203,7 +207,19 @@ export async function verifyWecomCallbackPost(request: Request): Promise<WecomPo
   }
   const decrypted = decryptPayload(encryptedPayload, configuration.encodingAesKey);
   if (!decrypted) return { ok: false, status: "INVALID_CIPHERTEXT", httpStatus: 400 };
-  if (!safeEqual(decrypted.receiverId, configuration.receiverId)) {
+  let expectedReceiver = configuration.receiverId;
+  if (urlKind === "data" && extractEventType(decrypted.message) === "program_notify") {
+    // DataZone notifications target the authorized enterprise, unlike suite
+    // instructions. Read identity only from authenticated plaintext, then let
+    // the notification handler require the active suite+corp grant before write.
+    const tags = [...decrypted.message.matchAll(/<ToUserName\b/gi)];
+    const recipients = [...decrypted.message.matchAll(/<ToUserName>\s*(?:<!\[CDATA\[([^\]]+)\]\]>|([^<]+))\s*<\/ToUserName>/gi)];
+    expectedReceiver = recipients.length === 1 ? (recipients[0][1] || recipients[0][2] || "").trim() : "";
+    if (tags.length !== 1 || !expectedReceiver || Buffer.byteLength(expectedReceiver) > 128 || /<InfoType\b/i.test(decrypted.message)) {
+      return { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 };
+    }
+  }
+  if (!safeEqual(decrypted.receiverId, expectedReceiver)) {
     return { ok: false, status: "INVALID_RECEIVER", httpStatus: 403 };
   }
   if (!/^\s*<xml(?:\s|>)[\s\S]*<\/xml>\s*$/i.test(decrypted.message)) {
