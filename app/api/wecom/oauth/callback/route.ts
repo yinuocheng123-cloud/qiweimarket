@@ -5,7 +5,7 @@ import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
 import { getTrustedEmployeeIdentity } from "@/lib/wecom/provider-client";
 import { onboardAuthorizedSalesMember } from "@/lib/wecom/employee-onboarding";
 import { verifiedWecomOAuthTarget, WECOM_OAUTH_STATE_COOKIE } from "@/lib/wecom/browser-state";
-import { logWecomOAuth, wecomOAuthCorrelation } from "@/lib/wecom/oauth-observability";
+import { logWecomOAuth, wecomOAuthCorrelation, wecomOAuthFailureDetails } from "@/lib/wecom/oauth-observability";
 import { wecomOAuthDestination } from "@/lib/wecom/oauth-entry";
 import { ensureWecomMemberIdentity } from "@/lib/wecom/member-identity";
 
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
     if (oauthTarget === "reply") logWecomOAuth("SMART_REPLY_REDIRECTED", { correlation, target: destination });
     return response;
   } catch (error) {
-    logWecomOAuth("WECOM_OAUTH_CALLBACK_FAILED", { correlation, errorType: error instanceof Error ? error.name : "UnknownError" });
+    logWecomOAuth("WECOM_OAUTH_CALLBACK_FAILED", { correlation, ...wecomOAuthFailureDetails(error) });
     return statusRedirect(appOrigin, "OAUTH_FAILED");
   }
 }
