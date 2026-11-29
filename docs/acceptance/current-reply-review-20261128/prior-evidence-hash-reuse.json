@@ -1,0 +1,26 @@
+[
+  {
+    "file": "components/wecom-sales-workspace.tsx",
+    "matches": true
+  },
+  {
+    "file": "scripts/manual-wecom-reply.test.js",
+    "matches": true
+  },
+  {
+    "file": "scripts/continuous-current-reply-browser.test.cjs",
+    "matches": true
+  },
+  {
+    "file": "scripts/agentid-read-binding-isolation.test.cjs",
+    "matches": true
+  },
+  {
+    "file": "app/login/page.tsx",
+    "matches": true
+  },
+  {
+    "file": "scripts/login-hydration-safety.test.cjs",
+    "matches": true
+  }
+]

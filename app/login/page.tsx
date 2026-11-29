@@ -27,12 +27,14 @@ export default function LoginPage() {
   const [testAuthAvailable, setTestAuthAvailable] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [loginReady, setLoginReady] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetMessage, setResetMessage] = useState("");
   const [resetError, setResetError] = useState("");
   const [resetSubmitting, setResetSubmitting] = useState(false);
 
   useEffect(() => {
+    setLoginReady(true);
     fetch("/api/auth/test-session", { cache: "no-store" })
       .then(response => response.ok ? response.json() : null)
       .then(result => setTestAuthAvailable(result?.testAuthAvailable === true))
@@ -41,6 +43,7 @@ export default function LoginPage() {
 
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!loginReady || submitting) return;
     setError("");
     setSubmitting(true);
     const form = new FormData(event.currentTarget);
@@ -83,11 +86,11 @@ export default function LoginPage() {
       <h1>登录客户作战台</h1>
       <p>平台管理员进入平台总后台；企业管理员进入本企业后台；员工进入本企业销售助手。</p>
       {!testAuthAvailable ? <>
-      <form className="auth-actions" onSubmit={event => void login(event)}>
+      <form className="auth-actions" method="post" action="/api/auth/login" onSubmit={event => void login(event)}>
         <label>邮箱<input name="email" type="email" autoComplete="username" required maxLength={320} /></label>
         <PasswordInput label="密码" name="password" autoComplete="current-password" required maxLength={512} />
         {error ? <p role="alert">{error}</p> : null}
-        <button className="primary-action" type="submit" disabled={submitting}>{submitting ? "正在登录…" : "登录"}</button>
+        <button className="primary-action" type="submit" disabled={!loginReady || submitting}>{submitting ? "正在登录…" : "登录"}</button>
       </form>
       <details className="forgot-password"><summary>忘记密码</summary><form className="auth-actions" onSubmit={event => void requestReset(event)}><p>输入注册邮箱，系统会发送一次性、30 分钟有效的重置链接。</p><label>注册邮箱<input type="email" autoComplete="email" required maxLength={320} value={resetEmail} onChange={event => setResetEmail(event.target.value)} /></label>{resetError ? <p role="alert">{resetError}</p> : null}{resetMessage ? <p role="status">{resetMessage}</p> : null}<button className="secondary-action" type="submit" disabled={resetSubmitting}>{resetSubmitting ? "正在发送…" : "发送重置邮件"}</button></form></details>
       </> : null}

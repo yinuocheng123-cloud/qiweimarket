@@ -10,6 +10,10 @@ on:
         description: Use the authorized one-time qiweimarket release runner
         type: boolean
         default: false
+      diagnose_conversation_http:
+        description: Isolated evidence capture only; skips unrelated checks and forbids artifacts
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,6 +30,7 @@ env:
 jobs:
   build:
     name: build
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -52,11 +57,12 @@ jobs:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
           MARKETCLAW_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-          MARKETCLAW_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) && 'v1.0.0-customer-operations-v1-test' || 'v1.4.32-unified-entry-test' }}
+          MARKETCLAW_RELEASE_TAG: ${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository)) && 'v1.4.40-oauth-diagnostics-candidate' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) && 'v1.0.0-customer-operations-v1-test' || 'v1.4.32-unified-entry-test' }}
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
     name: typecheck
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -91,6 +97,7 @@ jobs:
 
   lint:
     name: lint
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -116,6 +123,7 @@ jobs:
 
   shared-host-release-chain:
     name: shared-host release chain
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -136,8 +144,33 @@ jobs:
       - name: Validate customer operations committed scope
         if: ${{ (github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1') }}
         run: node scripts/customer-operations-release-scope.js
+      - name: Validate exact OAuth diagnostic candidate scope
+        if: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const { createHash } = require('node:crypto');
+          const { execFileSync } = require('node:child_process');
+          const git = args => execFileSync('git', args, { encoding: 'utf8' }).trim();
+          const baseline = '1a123f68704f266fee4b19027e30cd2b7d93bcfe';
+          git(['merge-base', '--is-ancestor', '4ab3c881fe5cd38b62ba1a11a31e33a1ca34cf07', 'HEAD']);
+          assert.equal(git(['status', '--porcelain', '--untracked-files=no']), '', 'tracked candidate must be clean');
+          const expected = [".github/workflows/v1-ci.yml",".gitleaksignore","app/api/wecom/oauth/callback/route.ts","docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.cjs","docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.test.cjs","lib/wecom/oauth-observability.ts","lib/wecom/provider-client.ts","scripts/wecom-oauth-diagnostics.test.cjs"];
+          const actual = git(['diff', '--name-only', baseline, 'HEAD']).split(/\r?\n/).filter(Boolean).sort();
+          assert.deepEqual(actual, expected, 'only the reviewed three source and five CI/test files are permitted');
+          const sourceFiles = ["app/api/wecom/oauth/callback/route.ts","lib/wecom/provider-client.ts","lib/wecom/oauth-observability.ts","scripts/wecom-oauth-diagnostics.test.cjs","docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.cjs","docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.test.cjs"];
+          const sourceHashes = ["74cb20c784afb22f8381bd2b3c3b6094fa2505ae8279e6f1288634d0a76ea666","430423e22ffc47868aa81ae7001e7fe3b2d5fe565b7b55a8e352de6db970a594","52fb9670446218b48d6e4a8ebde68001f2769885d501c24d5f5306c47cff700b","2302e7cbd378c56dd42c643cdee3dec4129761ae967dc8c2087bca738d19bd3b","18dbd76a72d9fda7dc79ee0dc9ae709cf2df2f779231b9c85186ba6cc5433e41","2498e2782a950b4ae9d1449c69303c9c6836e03238b96a4e1f8b5f66dc5d0dc4"];
+          for (const [index, file] of sourceFiles.entries()) {
+            const expectedHash = sourceHashes[index];
+            assert.equal(createHash('sha256').update(fs.readFileSync(file)).digest('hex'), expectedHash, 'reviewed bytes changed: ' + file);
+          }
+          assert.equal(git(['diff', '--name-only', baseline, 'HEAD', '--', 'deployment', 'Dockerfile', 'prisma', 'package.json', 'package-lock.json', 'scripts/rc8-shared-host-gate.js', 'scripts/wecom-p0-release-scope.js']), '', 'deployment, database and existing release validators must remain frozen');
+          console.log('PASS: exact OAuth candidate scope, diagnostic bytes, deployment/database freeze');
+          NODE
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) }}
+        if: ${{ !((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository)) && (!((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1'))) }}
         run: npm run test:rc8-shared-host -- --scope-version "${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}"
       - name: Verify Prisma singleton, pool budget, and request fanout regression
         run: npm run test:prisma-connection-exhaustion
@@ -152,6 +185,7 @@ jobs:
 
   prisma-validate:
     name: prisma validate
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -217,44 +251,115 @@ jobs:
         run: |
           psql "$CI_DATABASE_URL" -v ON_ERROR_STOP=1 -c 'CREATE DATABASE conversation_write_p0'
           npx prisma migrate deploy
-          npm run test:conversation-write:http -- --dev
+          node - --dev <<'NODE'
+          const { createHash } = require('node:crypto');
+          const strict = require('node:assert/strict');
+          const originalEqual = strict.equal;
+          strict.equal = function (...args) {
+            try { return originalEqual.apply(this, args); }
+            catch (error) {
+              const callsite = new Error().stack?.match(/conversation-write-http-acceptance\.js:(\d+):(\d+)/);
+              console.log(JSON.stringify({ event: 'CI_HTTP_ASSERTION_FAILURE', at: new Date().toISOString(), line: callsite ? Number(callsite[1]) : null, expectedStatus: Number.isInteger(args[1]) ? args[1] : null, actualStatus: Number.isInteger(args[0]) ? args[0] : null }));
+              throw error;
+            }
+          };
+          const originalFetch = globalThis.fetch;
+          let sequence = 0;
+          globalThis.fetch = async (...args) => {
+            const requestSequence = ++sequence;
+            const started = Date.now();
+            const target = new URL(String(args[0]));
+            const callsite = new Error().stack?.match(/conversation-write-http-acceptance\.js:(\d+):(\d+)/);
+            const response = await originalFetch(...args);
+            if (response.status >= 500) {
+              let parsed;
+              try { parsed = await response.clone().json(); } catch {}
+              const code = ['NETWORK_ERROR', 'CUSTOMER_CONTEXT_FAILED', 'WECOM_APP_UNAVAILABLE', 'LICENSE_INVALID'].includes(parsed?.code) ? parsed.code : 'UNCLASSIFIED';
+              const requestIdHashes = {};
+              for (const name of ['x-request-id', 'x-correlation-id', 'x-github-request-id', 'traceparent']) {
+                const value = response.headers.get(name);
+                if (value) requestIdHashes[name] = createHash('sha256').update(value).digest('hex').slice(0,16);
+              }
+              const retry = response.headers.get('retry-after');
+              const retryAfter = retry && /^\d{1,8}$/.test(retry) ? Number(retry) : retry && /^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(retry) ? retry : null;
+              const method = ['GET','POST','PUT','DELETE'].includes(args[1]?.method) ? args[1].method : 'GET';
+              const service = target.origin === 'http://127.0.0.1:3225' ? 'isolated-marketclaw' : 'unclassified';
+              const route = target.pathname === '/api/conversations' ? '/api/conversations' : target.pathname.startsWith('/api/conversations/') ? '/api/conversations/<id>' : 'other';
+              console.log(JSON.stringify({ event: 'CI_CONVERSATION_HTTP_FAILURE', at: new Date().toISOString(), requestSequence, correlation: 'ci-http-' + requestSequence, service, method, route, callerLine: callsite ? Number(callsite[1]) : null, durationMs: Date.now() - started, status: response.status, code, requestIdHashes, retryAfter, rawBodyExported: false }));
+            }
+            return response;
+          };
+          require('./scripts/conversation-write-http-acceptance.js');
+          NODE
         env:
+          HTTP_DIAGNOSIS: ${{ inputs.diagnose_conversation_http }}
           DATABASE_URL: postgresql://marketclaw_ci:marketclaw_ci@127.0.0.1:5432/conversation_write_p0
+      - name: Capture allowlisted conversation failure evidence
+        if: failure()
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const base = 'docs/acceptance/2026-11-10-conversation-write-p0/';
+          const report = fs.existsSync(base + 'http-failure.json') ? JSON.parse(fs.readFileSync(base + 'http-failure.json', 'utf8')) : null;
+          const text = fs.existsSync(base + 'http-server-failure.log') ? fs.readFileSync(base + 'http-server-failure.log', 'utf8') : '';
+          const prismaCodes = [...new Set(text.match(/\bP[0-9]{4}\b/g) || [])];
+          const transactionTimeout = /transaction.{0,120}(?:expired|timed out|closed)|timeout.{0,100}transaction/i.test(text);
+          console.log(JSON.stringify({
+            event: 'CI_CONVERSATION_FAILURE_EVIDENCE',
+            reportPresent: report !== null,
+            completedCaseCount: Array.isArray(report?.completedCases) ? report.completedCases.length : null,
+            prismaCodes,
+            transactionTimeoutMentioned: transactionTimeout,
+            transactionFailureClass: transactionTimeout ? 'TRANSACTION_TIMEOUT' : prismaCodes.includes('P2028') ? 'TRANSACTION_API_ERROR' : prismaCodes.length ? 'PRISMA_ERROR' : text.length ? 'UNCLASSIFIED' : 'SERVER_LOG_MISSING',
+            serverLogPresent: text.length > 0,
+            rawLogExported: false
+          }));
+          NODE
       - name: Reject cross-tenant database writes
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:database-tenant-attack
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify application tenant isolation
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:rc-multi-tenant-isolation
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify followup confirmation transactions across processes
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:wecom-sales-p0:database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify WeCom authorization recovery across processes
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:wecom-third-party
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify durable WeCom notification transactions and cancellation ordering
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:wecom-authorization-notifications:database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify content supply intake security and lifecycle
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:content-supply
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify pilot multi-user and role boundaries
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:pilot-multi-user
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
       - name: Verify two application clients share the existing database
+        if: ${{ !inputs.diagnose_conversation_http }}
         run: npm run test:rc8-shared-database
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
 
   security-scan:
     name: security scan
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -283,6 +388,7 @@ jobs:
 
   fast-sales-acceptance:
     name: Fast Sales acceptance
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -316,6 +422,7 @@ jobs:
 
   deep-contract-safety:
     name: Deep contract safety
+    if: ${{ !inputs.diagnose_conversation_http }}
     runs-on: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/isolated-entry-onboarding' && inputs.temporary_self_hosted && 'qiweimarket-release-20260924' || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -347,3 +454,162 @@ jobs:
       - name: Validate live runner control-flow contract
         run: npm run test:v3-live-runner-contract
 
+
+  oauth-diagnostic-tests:
+    name: OAuth diagnostics and default regression
+    if: ${{ !inputs.diagnose_conversation_http && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+        env:
+          DATABASE_URL: ${{ env.CI_DATABASE_URL }}
+      - name: Run exact diagnostic, redaction and default suites
+        shell: bash
+        env:
+          AUTH_MODE: required
+        run: |
+          set -euo pipefail
+          mkdir -p oauth-ci-results
+          node --test scripts/wecom-oauth-diagnostics.test.cjs | tee oauth-ci-results/diagnostic.log
+          node --test docs/acceptance/pr118-review-20261128/oauth-forensics/provider-detail-20261129/oauth-diagnostic-event-filter.test.cjs | tee oauth-ci-results/filter.log
+          npm test | tee oauth-ci-results/default.log
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          for (const [name, count] of [['diagnostic', 17], ['filter', 3], ['default', 89]]) {
+            const text = fs.readFileSync('oauth-ci-results/' + name + '.log', 'utf8');
+            for (const [field, expected] of [['tests', count], ['pass', count], ['fail', 0], ['cancelled', 0], ['skipped', 0]]) {
+              const match = text.match(new RegExp('^# ' + field + ' (\\d+)$', 'm'));
+              assert.ok(match, name + ': missing ' + field);
+              assert.equal(Number(match[1]), expected, name + ': ' + field);
+            }
+          }
+          NODE
+      - name: Preserve exact test counts and hashes in logs and Job Summary
+        if: always()
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const { createHash } = require('node:crypto');
+          const { execFileSync } = require('node:child_process');
+          const commit = execFileSync('git', ['rev-parse','HEAD'], {encoding:'utf8'}).trim();
+          const suites = ['diagnostic','filter','default'].map(name => {
+            const file = 'oauth-ci-results/' + name + '.log';
+            if (!fs.existsSync(file)) return {name,missing:true};
+            const text = fs.readFileSync(file, 'utf8');
+            const count = field => { const value = text.match(new RegExp('^# ' + field + ' (\\d+)$','m')); return value ? Number(value[1]) : null; };
+            return {name,tests:count('tests'),pass:count('pass'),fail:count('fail'),cancelled:count('cancelled'),skipped:count('skipped'),sha256:createHash('sha256').update(text).digest('hex')};
+          });
+          const result = {event:'OAUTH_TEST_RESULTS',commit,suites,fullLogs:'GitHub Actions job log',artifactUpload:false};
+          console.log(JSON.stringify(result));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'Commit: ' + commit + '\n\n' + suites.map(x => JSON.stringify(x)).join('\n\n') + '\n');
+          NODE
+
+  oauth-linux-candidate:
+    name: OAuth Linux candidate artifact
+    if: ${{ !inputs.diagnose_conversation_http && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/current-reply-review-20261128') || (github.event_name == 'pull_request' && github.head_ref == 'codex/current-reply-review-20261128' && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    needs: [build, typecheck, lint, shared-host-release-chain, prisma-validate, database-tenant-isolation, security-scan, fast-sales-acceptance, deep-contract-safety, oauth-diagnostic-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify private registry destination without changing permissions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://api.github.com/users/yinuocheng123-cloud/packages/container/marketclaw-oauth-candidate"
+          status=$(curl -sS -o "$RUNNER_TEMP/oauth-package.json" -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$api")
+          if [ "$status" = 200 ]; then
+            jq -e '.visibility == "private"' "$RUNNER_TEMP/oauth-package.json"
+          elif [ "$status" != 404 ]; then
+            echo "Cannot verify candidate destination; HTTP $status" >&2
+            exit 1
+          fi
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/yinuocheng123-cloud/marketclaw-oauth-candidate:$EXPECTED_COMMIT"
+          if [ "$status" = 200 ]; then
+            if docker manifest inspect "$image" > /dev/null 2> "$RUNNER_TEMP/oauth-tag-check.log"; then
+              echo 'Exact candidate tag already exists; refusing overwrite or duplicate build.' >&2
+              exit 1
+            fi
+            if ! grep -Eiq 'manifest unknown|no such manifest|not found' "$RUNNER_TEMP/oauth-tag-check.log"; then
+              echo 'Registry tag lookup did not establish absence; stopping.' >&2
+              exit 1
+            fi
+          fi
+      - name: Build and verify exact Linux candidate
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          CANDIDATE_VERSION: v1.4.40-oauth-diagnostics-candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_COMMIT"
+          mkdir -p oauth-linux-candidate
+          image="ghcr.io/yinuocheng123-cloud/marketclaw-oauth-candidate:$EXPECTED_COMMIT"
+          docker build --platform linux/amd64 \
+            --build-arg MARKETCLAW_BUILD_COMMIT="$EXPECTED_COMMIT" \
+            --build-arg MARKETCLAW_RELEASE_TAG="$CANDIDATE_VERSION" \
+            --build-arg SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)" \
+            --label org.opencontainers.image.source="https://github.com/yinuocheng123-cloud/qiweimarket" \
+            --label org.opencontainers.image.revision="$EXPECTED_COMMIT" \
+            --label org.opencontainers.image.version="$CANDIDATE_VERSION" \
+            --iidfile oauth-linux-candidate/image-id.txt \
+            -t "$image" . 2>&1 | tee oauth-linux-candidate/build.log
+          image_id="$(cat oauth-linux-candidate/image-id.txt)"
+          docker image inspect "$image" | jq -e --arg sha "$EXPECTED_COMMIT" --arg version "$CANDIDATE_VERSION" \
+            '.[0] | .Os == "linux" and .Architecture == "amd64" and .Config.Labels["org.opencontainers.image.revision"] == $sha and .Config.Labels["org.opencontainers.image.version"] == $version'
+          test "$(docker run --rm --network none --entrypoint cat "$image" .next/BUILD_ID)" = "${EXPECTED_COMMIT:0:12}"
+          docker save "$image" | gzip -n > oauth-linux-candidate/image.tar.gz
+          archive_sha="$(sha256sum oauth-linux-candidate/image.tar.gz | cut -d ' ' -f 1)"
+          jq -n --arg commit "$EXPECTED_COMMIT" --arg version "$CANDIDATE_VERSION" \
+            --arg imageId "$image_id" --arg archiveSHA256 "$archive_sha" --arg runId "$GITHUB_RUN_ID" \
+            '{commit:$commit,version:$version,platform:"linux/amd64",imageId:$imageId,archiveSHA256:$archiveSHA256,runId:$runId,registryPush:false,deployment:false,scope:"Full PR118 candidate; production requires separate exact-scope approval"}' \
+            > oauth-linux-candidate/manifest.json
+          (cd oauth-linux-candidate && sha256sum image.tar.gz image-id.txt manifest.json build.log > SHA256SUMS)
+      - name: Push private candidate and verify digest integrity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          registry="ghcr.io/yinuocheng123-cloud/marketclaw-oauth-candidate"
+          docker push "$registry:$EXPECTED_COMMIT"
+          visibility=$(gh api users/yinuocheng123-cloud/packages/container/marketclaw-oauth-candidate --jq '.visibility')
+          test "$visibility" = private
+          digest=$(docker image inspect "$registry:$EXPECTED_COMMIT" --format '{{index .RepoDigests 0}}')
+          [[ "$digest" =~ ^ghcr.io/yinuocheng123-cloud/marketclaw-oauth-candidate@sha256:[a-f0-9]{64}$ ]]
+          docker pull "$digest"
+          test "$(docker image inspect "$digest" --format '{{.Id}}')" = "$(cat oauth-linux-candidate/image-id.txt)"
+          docker buildx imagetools inspect "$digest" --raw > oauth-linux-candidate/registry-manifest.json
+          expected_digest=$(printf '%s' "$digest" | cut -d ':' -f 2)
+          test "$(sha256sum oauth-linux-candidate/registry-manifest.json | cut -d ' ' -f 1)" = "$expected_digest"
+          jq --arg digest "$digest" '. + {registryDigest:$digest,registryPush:true,visibility:"private",deployment:false,archiveRetainedOnRunnerOnly:true}' oauth-linux-candidate/manifest.json > oauth-linux-candidate/verified-candidate.json
+          echo 'VERIFIED_LINUX_CANDIDATE'
+          cat oauth-linux-candidate/verified-candidate.json
+          sha256sum oauth-linux-candidate/verified-candidate.json oauth-linux-candidate/registry-manifest.json
+          cat oauth-linux-candidate/SHA256SUMS
+          printf 'Private full PR118 candidate (not production): %s\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Remove ephemeral registry login
+        if: always()
+        run: docker logout ghcr.io

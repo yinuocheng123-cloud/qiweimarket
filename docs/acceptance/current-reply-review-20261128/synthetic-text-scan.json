@@ -1,0 +1,12 @@
+{
+  "scope": "task-owned logs reports and JSON only; no production or browser filesystem",
+  "valuesEmitted": false,
+  "findings": [
+    {
+      "assignmentMatches": 0,
+      "queryMatches": 1,
+      "file": "login-local-app-20261128.log"
+    }
+  ],
+  "filesScanned": 33
+}

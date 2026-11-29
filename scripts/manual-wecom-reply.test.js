@@ -27,7 +27,7 @@ async function harness(options = {}) {
   };
   const storage = new Map();
   global.sessionStorage = { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) };
-  global.window = { addEventListener: (k,v) => { listeners[k] = v; }, removeEventListener() {}, setInterval: fn => { timers.push(fn); return timers.length; }, clearInterval() {}, setTimeout };
+  global.window = { addEventListener: (k,v) => { listeners[k] = v; }, removeEventListener() {}, setInterval: fn => { timers.push(fn); return timers.length; }, clearInterval() {}, setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout: id => { if (id) timers[id - 1] = null; } };
   global.document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
   Object.defineProperty(global, 'navigator', { configurable: true, value: { userAgent: 'wxwork', clipboard: { writeText: async text => { copies.push(text); } } } });
   let automatic, manual;

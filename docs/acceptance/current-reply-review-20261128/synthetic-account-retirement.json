@@ -1,0 +1,13 @@
+{
+  "scope": "three task-created synthetic accounts only",
+  "count": 3,
+  "disabled": 3,
+  "activeMemberships": 0,
+  "previousCredentialVersionRevoked": true,
+  "productionAccess": false,
+  "credentialContentsRead": false,
+  "temporaryCopiesRemoved": [
+    "test-account.json",
+    "pilot-account.json"
+  ]
+}

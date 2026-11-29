@@ -1,3 +1,9 @@
+- [MC-CURRENT-REPLY-RC-20261128.1](2026-11-28-current-reply-candidate-review.md) 连续读取、登录POST及手机来源换行的独立候选送审；真实企微条件尚待当前证据。
+
+- [LOCAL_LOGIN_HYDRATION_20261128](2026-11-28-local-login-hydration.md) 真实本地登录冷加载表单修复；认证及连续三条合成消息集成通过，未发布。
+
+- [CONTINUOUS_CURRENT_REPLY_LOCAL_20261128](2026-11-28-continuous-current-reply-local.md) 同客户连续读取的本地调度修复；18项浏览器、10项AgentID及47项既有回归通过，未发布。
+
 - [MARKETCLAW_V1440_COMMAND_GET_CORPID](2026-11-26-v1440-command-get-corpid.md) 指令及数据 GET 使用服务商 CorpID，应用与门禁按补丁版分别登记。
 
 - [YUANPEI_CURRENT_REPLY_GATE_20261124](2026-11-24-yuanpei-current-reply-gate.md) 原配精材当前会话候选的独立正式门禁登记，应用源码固定。

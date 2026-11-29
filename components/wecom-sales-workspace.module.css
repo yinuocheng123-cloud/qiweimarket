@@ -135,6 +135,8 @@
 .replyAlternatives article p { min-height: 72px; }
 .replyGrounding p, .replyGrounding ul { margin-block: 8px; }
 .citationList { display: grid; gap: 8px; padding: 0; list-style: none; }
+.citationList > li { min-width: 0; overflow-wrap: anywhere; }
+.citationList > li > span, .citationList > li > small { display: block; }
 .workspace .citationLink { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; gap: 14px; padding: 10px 12px; border-color: var(--line); color: var(--ink); background: var(--panel); text-align: left; }
 .citationLink span { overflow-wrap: anywhere; }
 .citationLink small { flex: 0 0 auto; color: var(--brand-2); font-weight: 700; }

@@ -1,0 +1,35 @@
+{
+  "scope": "actual React panel and source CSS; synthetic content",
+  "serverStarted": false,
+  "results": [
+    {
+      "width": 360,
+      "status": "PASS",
+      "baselineScrollWidth": 871,
+      "afterScrollWidth": 360,
+      "tiersChecked": 3,
+      "citationsByteExact": true,
+      "threeCopiesAndEditedCopy": true
+    },
+    {
+      "width": 390,
+      "status": "PASS",
+      "baselineScrollWidth": 871,
+      "afterScrollWidth": 390,
+      "tiersChecked": 3,
+      "citationsByteExact": true,
+      "threeCopiesAndEditedCopy": true
+    },
+    {
+      "width": 430,
+      "status": "PASS",
+      "baselineScrollWidth": 871,
+      "afterScrollWidth": 430,
+      "tiersChecked": 3,
+      "citationsByteExact": true,
+      "threeCopiesAndEditedCopy": true
+    }
+  ],
+  "passed": 3,
+  "failed": 0
+}

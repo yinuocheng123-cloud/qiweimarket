@@ -11,12 +11,26 @@ const API_ORIGIN = "https://qyapi.weixin.qq.com";
 const tokenCache = new Map<string, CachedValue>();
 const pending = new Map<string, Promise<string>>();
 
+type OAuthProviderOperation = "suite_access_token" | "oauth_employee_identity";
+
+type ProviderResponseEvidence = {
+  httpStatus: number;
+  providerErrorCode: number | null;
+  requestStartedAt: string;
+  responseReceivedAt: string;
+};
+const responseEvidence = new WeakMap<object, ProviderResponseEvidence>();
+
 export class WecomProviderError extends Error {
   readonly code: string;
-  constructor(code: string) {
-    super("WeCom provider request failed");
+  readonly operation?: OAuthProviderOperation;
+  readonly request?: ProviderResponseEvidence;
+  constructor(code: string, operation?: OAuthProviderOperation, request?: ProviderResponseEvidence, cause?: unknown) {
+    super("WeCom provider request failed", cause === undefined ? undefined : { cause });
     this.name = "WecomProviderError";
     this.code = code;
+    this.operation = operation;
+    this.request = request;
   }
 }
 
@@ -28,25 +42,30 @@ function numberValue(value: unknown, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-async function parseReply(response: Response): Promise<WecomReply> {
-  if (!response.ok) throw new WecomProviderError(`HTTP_${response.status}`);
+async function parseReply(response: Response, requestStartedAt: string): Promise<WecomReply> {
+  const evidence: ProviderResponseEvidence = { httpStatus: response.status, providerErrorCode: null, requestStartedAt, responseReceivedAt: new Date().toISOString() };
+  if (!response.ok) throw new WecomProviderError(`HTTP_${response.status}`, undefined, evidence);
   const reply = await response.json().catch(() => null) as WecomReply | null;
-  if (!reply || typeof reply !== "object") throw new WecomProviderError("INVALID_RESPONSE");
-  if (reply.errcode && reply.errcode !== 0) throw new WecomProviderError(`WECOM_${reply.errcode}`);
+  if (!reply || typeof reply !== "object") throw new WecomProviderError("INVALID_RESPONSE", undefined, evidence);
+  if (typeof reply.errcode === "number" && Number.isSafeInteger(reply.errcode) && Math.abs(reply.errcode) <= 9_999_999) evidence.providerErrorCode = reply.errcode;
+  if (reply.errcode && reply.errcode !== 0) throw new WecomProviderError(`WECOM_${reply.errcode}`, undefined, evidence);
+  responseEvidence.set(reply, evidence);
   return reply;
 }
 
 async function post(path: string, body: unknown, fetcher: Fetcher) {
+  const requestStartedAt = new Date().toISOString();
   return parseReply(await fetcher(`${API_ORIGIN}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store"
-  }));
+  }), requestStartedAt);
 }
 
 async function get(path: string, fetcher: Fetcher) {
-  return parseReply(await fetcher(`${API_ORIGIN}${path}`, { cache: "no-store" }));
+  const requestStartedAt = new Date().toISOString();
+  return parseReply(await fetcher(`${API_ORIGIN}${path}`, { cache: "no-store" }), requestStartedAt);
 }
 
 async function cached(key: string, loader: () => Promise<{ value: string; expiresIn: number }>) {
@@ -79,7 +98,7 @@ export async function getSuiteAccessToken(fetcher: Fetcher = fetch, options?: { 
       suite_ticket: decryptWecomCredential(credential.suiteTicketCiphertext)
     }, fetcher);
     const value = stringValue(reply.suite_access_token);
-    if (!value) throw new WecomProviderError("SUITE_TOKEN_MISSING");
+    if (!value) throw new WecomProviderError("SUITE_TOKEN_MISSING", undefined, responseEvidence.get(reply));
     return { value, expiresIn: numberValue(reply.expires_in, 7_200) };
   });
 }
@@ -162,13 +181,21 @@ export async function getAuthInfo(corpId: string, permanentCode: string, fetcher
 }
 
 export async function getTrustedEmployeeIdentity(code: string, fetcher: Fetcher = fetch) {
-  if (!code) throw new WecomProviderError("OAUTH_CODE_MISSING");
-  const token = await getSuiteAccessToken(fetcher);
-  const reply = await get(`/cgi-bin/service/auth/getuserinfo3rd?suite_access_token=${encodeURIComponent(token)}&code=${encodeURIComponent(code)}`, fetcher);
-  const corpId = stringValue(reply.CorpId || reply.corpid);
-  const userId = stringValue(reply.UserId || reply.userid);
-  if (!corpId || !userId) throw new WecomProviderError("EMPLOYEE_IDENTITY_INCOMPLETE");
-  return { corpId, userId };
+  if (!code) throw new WecomProviderError("OAUTH_CODE_MISSING", "oauth_employee_identity");
+  let operation: OAuthProviderOperation = "suite_access_token";
+  try {
+    const token = await getSuiteAccessToken(fetcher);
+    operation = "oauth_employee_identity";
+    const reply = await get(`/cgi-bin/service/auth/getuserinfo3rd?suite_access_token=${encodeURIComponent(token)}&code=${encodeURIComponent(code)}`, fetcher);
+    const corpId = stringValue(reply.CorpId || reply.corpid);
+    const userId = stringValue(reply.UserId || reply.userid);
+    if (!corpId || !userId) throw new WecomProviderError("EMPLOYEE_IDENTITY_INCOMPLETE", undefined, responseEvidence.get(reply));
+    return { corpId, userId };
+  } catch (error) {
+    // A cached in-flight token failure can be shared. Never mutate that error.
+    if (error instanceof WecomProviderError) throw new WecomProviderError(error.code, operation, error.request, error);
+    throw error;
+  }
 }
 
 async function activeAuthorization(corpId: string) {
