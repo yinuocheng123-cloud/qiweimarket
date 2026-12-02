@@ -4,8 +4,8 @@ ARG SOURCE_DATE_EPOCH=0
 
 FROM node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6 AS deps
 RUN apk add --no-cache --upgrade \
-      libcrypto3=3.5.9-r1 \
-      libssl3=3.5.9-r1 \
+      libcrypto3=3.5.10-r0 \
+      libssl3=3.5.10-r0 \
     && npm install --global npm@11.19.1 \
     && npm cache clean --force \
     && rm -rf /root/.npm /tmp/*
@@ -17,8 +17,8 @@ RUN npx prisma generate
 
 FROM node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6 AS builder
 RUN apk add --no-cache --upgrade \
-      libcrypto3=3.5.9-r1 \
-      libssl3=3.5.9-r1 \
+      libcrypto3=3.5.10-r0 \
+      libssl3=3.5.10-r0 \
     && npm install --global npm@11.19.1 \
     && npm cache clean --force \
     && rm -rf /root/.npm /tmp/*
@@ -34,8 +34,8 @@ RUN npm run build
 
 FROM node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6 AS prod-deps
 RUN apk add --no-cache --upgrade \
-      libcrypto3=3.5.9-r1 \
-      libssl3=3.5.9-r1 \
+      libcrypto3=3.5.10-r0 \
+      libssl3=3.5.10-r0 \
     && npm install --global npm@11.19.1 \
     && npm cache clean --force \
     && rm -rf /root/.npm /tmp/*
@@ -47,8 +47,8 @@ RUN npx prisma generate
 
 FROM node:22.23.2-alpine3.23@sha256:46825fbbd4e996a78b7a2cdc08d75e38a5a505bdab95dcda55605359bf124bc6 AS runner
 RUN apk add --no-cache --upgrade \
-      libcrypto3=3.5.9-r1 \
-      libssl3=3.5.9-r1 \
+      libcrypto3=3.5.10-r0 \
+      libssl3=3.5.10-r0 \
     && npm install --global npm@11.19.1 \
     && npm cache clean --force \
     && rm -rf /root/.npm /tmp/*
