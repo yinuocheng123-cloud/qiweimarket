@@ -169,7 +169,7 @@ test('review fix: all three actual historical guard blocks exclude only P0 and v
   assert.equal((rc8.match(/if \(!p0Scope/g) || []).length, 3);
   for (const fragment of fragments) {
     assert.ok(fragment.includes('!p0Scope && !isOAuthDiagnosticsMode'));
-    const context = { p0Scope: null, isOAuthDiagnosticsMode: false, hasRecoveryMigration: true,
+    const context = { p0Scope: null, isOAuthDiagnosticsMode: false, isHandoffMaintenanceMode: false, hasRecoveryMigration: true,
       assert, assertRecoveryRc3Scope: () => assert.fail('historical recovery scope'), assertPlatformEnterpriseV114Scope: () => assert.fail('historical platform scope'),
       platformEnterpriseV114Changes: ['unexpected.ts'], releaseIncrement: ['unexpected.ts'],
       run: () => 'unexpected.ts', splitGitNames: value => value.split('\n'), TOPOLOGY_BASELINE: 'historical',

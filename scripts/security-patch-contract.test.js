@@ -7,12 +7,13 @@ const { createHash } = require("node:crypto");
 
 const scopeArgs = process.argv.slice(2);
 const independent = scopeArgs.length === 2 && scopeArgs[0] === '--oauth-candidate-root';
-assert.ok(independent || scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'unsupported scope version');
-const root = independent ? path.resolve(scopeArgs[1]) : path.resolve(__dirname, "..");
+const handoff = scopeArgs.length === 2 && scopeArgs[0] === '--handoff-candidate-root';
+assert.ok(independent || handoff || scopeArgs.length === 0 || (scopeArgs.length === 2 && scopeArgs[0] === '--scope-version'), 'unsupported scope version');
+const root = independent || handoff ? path.resolve(scopeArgs[1]) : path.resolve(__dirname, "..");
 const candidateRequire = require('node:module').createRequire(path.join(root, 'package.json'));
-const independentScope = independent ? require('./oauth-diagnostics-release-scope') : null;
+const independentScope = independent ? require('./oauth-diagnostics-release-scope') : handoff ? require('./marketclaw-handoff-gate-scope') : null;
 if (independentScope) independentScope.verifyCandidate(root);
-if (!independent && scopeArgs.length) require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]);
+if (!independent && !handoff && scopeArgs.length) require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]);
 const p0Scripts = scopeArgs.length ? Object.freeze({
   'test:wecom-sales-p0': 'node --test scripts/wecom-sales-p0-unit.test.js scripts/wecom-sales-p0-context.test.js scripts/wecom-sales-p0-faults.test.js scripts/wecom-sales-p0-provider.test.js scripts/wecom-sales-p0-signature.test.js scripts/wecom-sales-diagnostics.test.js scripts/wecom-sales-sdk-client.test.js',
   'test:wecom-sales-p0:database': 'node scripts/wecom-sales-p0-database.js',

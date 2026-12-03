@@ -44,7 +44,8 @@ jobs:
       GATE_WORKFLOW_SHA: ${{ github.workflow_sha }}
       GATE_CANDIDATE_SHA: ${{ github.event_name != 'workflow_dispatch' && (github.event.pull_request.head.sha || github.sha) || inputs.candidate_sha }}
       GATE_INDEPENDENT: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/oauth-diagnostics-gate-5ed1512' }}
-      GATE_RELEASE_TAG: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/oauth-diagnostics-gate-5ed1512') && 'v1.4.40-oauth-diagnostics-independent' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
+      GATE_HANDOFF: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-handoff-gate' }}
+      GATE_RELEASE_TAG: ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-handoff-gate') && 'v1.4.40-marketclaw-handoff-maintenance' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/oauth-diagnostics-gate-5ed1512') && 'v1.4.40-oauth-diagnostics-independent' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}
       DATABASE_URL: postgresql://marketclaw_gate:marketclaw_gate_only@127.0.0.1:5432/marketclaw_gate
       AUTH_MODE: required
     steps:
@@ -55,26 +56,43 @@ jobs:
           DISPATCH_EVENT: ${{ github.event_name }}
           DISPATCH_REF: ${{ github.ref }}
           SELF_HOSTED_REQUESTED: ${{ inputs.temporary_self_hosted }}
+          DISPATCH_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          [[ "$GATE_CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$GATE_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GATE_CANDIDATE_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          [[ "$GATE_WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           if [ "$DISPATCH_EVENT" = workflow_dispatch ]; then
-            test "$DISPATCH_REF" = refs/heads/codex/oauth-diagnostics-gate-5ed1512 || { echo '::error::Manual dispatch requires the independent OAuth gate branch'; exit 1; }
-            { test "$GATE_CANDIDATE_SHA" = 5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2 || test "$GATE_CANDIDATE_SHA" = d0b58ec66a2d091de3b056bdc177f387fef621b6; } || { echo '::error::Manual dispatch requires an exact registered OAuth candidate SHA'; exit 1; }
-            test "$GATE_INDEPENDENT" = true
+            if [ "$DISPATCH_REF" = refs/heads/codex/marketclaw-handoff-gate ]; then
+              test "$GATE_CANDIDATE_SHA" = 96a23c50d3012b5282e0179e82ccd636c7bc7a9b || { echo '::error::Manual dispatch requires the exact registered same-image handoff candidate SHA'; exit 1; }
+              { test "${DISPATCH_REPOSITORY:-}" = yfccccc/qiweimarket || test "${DISPATCH_REPOSITORY:-}" = yinuocheng123-cloud/qiweimarket; } || { echo '::error::The handoff policy may run only in the fork (rehearsal) or the upstream repository (maintainer review of the policy SHA still required)'; exit 1; }
+              test "${GATE_HANDOFF:-}" = true || exit 1
+              test "$GATE_INDEPENDENT" != true || exit 1
+            else
+              test "$DISPATCH_REF" = refs/heads/codex/oauth-diagnostics-gate-5ed1512 || { echo '::error::Manual dispatch requires the independent OAuth gate branch'; exit 1; }
+              { test "$GATE_CANDIDATE_SHA" = 5ed1512c2fe0cfa9b318f7a49d902ca52fe6f7f2 || test "$GATE_CANDIDATE_SHA" = d0b58ec66a2d091de3b056bdc177f387fef621b6; } || { echo '::error::Manual dispatch requires an exact registered OAuth candidate SHA'; exit 1; }
+              test "$GATE_INDEPENDENT" = true
+              test "${GATE_HANDOFF:-}" != true
+            fi
             test "$SELF_HOSTED_REQUESTED" != true
           fi
           printf 'GATE_WORKFLOW_SHA=%s\nCANDIDATE_SHA=%s\n' "$GATE_WORKFLOW_SHA" "$GATE_CANDIDATE_SHA"
       - name: Checkout independent gate policy
-        if: env.GATE_INDEPENDENT == 'true'
+        if: env.GATE_INDEPENDENT == 'true' || env.GATE_HANDOFF == 'true'
         uses: actions/checkout@v6
         with:
           ref: ${{ env.GATE_WORKFLOW_SHA }}
           path: gate-policy
           fetch-depth: 0
           persist-credentials: false
+      - name: Fetch the immutable handoff candidate explicitly from its fixed repository, ref and SHA
+        if: env.GATE_HANDOFF == 'true'
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gate-policy/scripts/marketclaw-handoff-gate-fetch.sh beside "$PWD/gate-policy" "$PWD/candidate" || exit 1
       - name: Checkout exact candidate without injecting gate policy
+        if: env.GATE_HANDOFF != 'true'
         uses: actions/checkout@v6
         with:
           ref: ${{ env.GATE_CANDIDATE_SHA }}
@@ -96,6 +114,15 @@ jobs:
           git -C ../gate-policy merge-base --is-ancestor 3e70866120f4c3d35ccb05094bdffce9c389e7fa "$GATE_WORKFLOW_SHA"
           node --test ../gate-policy/scripts/oauth-diagnostics-release-scope.test.js
           node ../gate-policy/scripts/oauth-diagnostics-release-scope.js "$PWD" "$GATE_CANDIDATE_SHA"
+      - name: Verify handoff policy identity, the exact same-image candidate and its repair regressions
+        if: env.GATE_HANDOFF == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C ../gate-policy rev-parse HEAD)" = "$GATE_WORKFLOW_SHA"
+          git -C ../gate-policy merge-base --is-ancestor 45d3cd7dc0e59e42dc6fcaf2b072e8d36fc8fb4f "$GATE_WORKFLOW_SHA"
+          node --test ../gate-policy/scripts/marketclaw-handoff-gate-scope.test.js
+          node ../gate-policy/scripts/marketclaw-handoff-gate-scope.js --regression "$PWD" "$GATE_CANDIDATE_SHA"
       - run: npm ci
       - name: Commercial readiness contracts
         run: npm run test:commercial-readiness
@@ -124,15 +151,18 @@ jobs:
       - run: node --test scripts/ark-model-version.test.js
       - run: node --test scripts/wecom-p0-release-scope.test.js
       - name: Existing RC8 gate for registered legacy scopes
-        if: env.GATE_INDEPENDENT != 'true'
+        if: env.GATE_INDEPENDENT != 'true' && env.GATE_HANDOFF != 'true'
         run: npm run test:rc8-shared-host -- --scope-version "$GATE_RELEASE_TAG"
       - name: RC8 checks with policy-owned exact OAuth scope
         if: env.GATE_INDEPENDENT == 'true'
         run: node ../gate-policy/scripts/rc8-shared-host-gate.js --oauth-candidate-root "$PWD"
+      - name: RC8 checks with policy-owned exact handoff scope
+        if: env.GATE_HANDOFF == 'true'
+        run: node ../gate-policy/scripts/rc8-shared-host-gate.js --handoff-candidate-root "$PWD"
       - run: node --test scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-entry-recovery.test.js scripts/wecom-test-reauthorization.test.js
       - run: node --test scripts/datazone-runtime-revision.test.js scripts/datazone-protocol.test.js scripts/current-conversation-p0.test.js scripts/release-production.test.js scripts/release-capacity-exception.test.js scripts/knowledge-faq-model-input.test.js scripts/knowledge-faq-retrieval.test.js scripts/knowledge-relevance-ranking.test.js scripts/fast-sales-compound-question.test.js
       - name: Verify the pinned pilot callback and RSA registration guard
-        if: env.GATE_RELEASE_TAG == 'v1.4.40-yuanpei-current-reply-test' || env.GATE_INDEPENDENT == 'true'
+        if: env.GATE_RELEASE_TAG == 'v1.4.40-yuanpei-current-reply-test' || env.GATE_INDEPENDENT == 'true' || env.GATE_HANDOFF == 'true'
         shell: bash
         run: |
           base_image=$(awk '$1 == "FROM" { print $2; exit }' Dockerfile)
@@ -151,6 +181,18 @@ jobs:
       - run: npm run test:account-password-management
       - run: npm run test:prisma-connection-exhaustion
       - run: npm run test:rc8-shared-database
+      - name: BEGIN additional validation with the PR 122 tsconfig bytes (type check and build below are not the native candidate ones)
+        if: env.GATE_HANDOFF == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ../gate-policy/scripts/marketclaw-handoff-gate-fetch.sh type-overlay-source "$PWD" || exit 1
+          node ../gate-policy/scripts/marketclaw-handoff-gate-scope.js --exclude-archived-types "$PWD" "$GATE_CANDIDATE_SHA" || exit 1
+          {
+            echo '### Type check and application build in this job: ADDITIONAL validation only'
+            echo '- They run with the tsconfig.json bytes of upstream PR 122 (commit 1f5153d, one added exclude line), applied to this workspace only.'
+            echo '- They are NOT the native type check or build of the candidate. The native ones use the candidate tsconfig.json, are expected to fail on the five archived copies, and are shown by the V1 CI typecheck and build jobs.'
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run test:v1-auth-boundary
@@ -191,7 +233,23 @@ jobs:
       - name: Restore only verified auth-mode generated type include
         if: env.GATE_INDEPENDENT == 'true'
         run: node ../gate-policy/scripts/oauth-diagnostics-release-scope.js --restore-auth-mode-types "$PWD" "$GATE_CANDIDATE_SHA"
+      - name: END additional validation; restore the production tsconfig bytes before the image build
+        if: env.GATE_HANDOFF == 'true'
+        run: node ../gate-policy/scripts/marketclaw-handoff-gate-scope.js --restore-types "$PWD" "$GATE_CANDIDATE_SHA"
       - run: docker build --build-arg MARKETCLAW_BUILD_COMMIT=${{ env.GATE_CANDIDATE_SHA }} --build-arg MARKETCLAW_RELEASE_TAG="$GATE_RELEASE_TAG" --tag marketclaw-v1:${{ env.GATE_CANDIDATE_SHA }} .
+      - name: Record the image build separately (untouched candidate with the production tsconfig bytes)
+        if: env.GATE_HANDOFF == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node ../gate-policy/scripts/marketclaw-handoff-gate-scope.js --native-build-input "$PWD" "$GATE_CANDIDATE_SHA" || exit 1
+          image_id=$(docker image inspect "marketclaw-v1:${{ env.GATE_CANDIDATE_SHA }}" --format '{{.Id}}') || exit 1
+          test -n "$image_id" || exit 1
+          {
+            echo '### Image build: recorded separately'
+            echo "- docker build ran after tsconfig.json was restored to the production bytes; the work tree was the untouched candidate $GATE_CANDIDATE_SHA."
+            echo "- Image id: $image_id (built for validation in this job only; nothing is pushed or deployed)."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Verify RC11 shared Compose auth and existing-database integration
         shell: bash
         env:
@@ -284,6 +342,9 @@ jobs:
       - name: Confirm fixed candidate sources remain unchanged
         if: env.GATE_INDEPENDENT == 'true'
         run: node ../gate-policy/scripts/oauth-diagnostics-release-scope.js "$PWD" "$GATE_CANDIDATE_SHA"
+      - name: Confirm the fixed handoff candidate and production inputs remain unchanged
+        if: env.GATE_HANDOFF == 'true'
+        run: node ../gate-policy/scripts/marketclaw-handoff-gate-scope.js "$PWD" "$GATE_CANDIDATE_SHA"
 
 
   customer-operations-candidate:

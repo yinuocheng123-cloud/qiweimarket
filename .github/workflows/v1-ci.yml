@@ -22,6 +22,9 @@ concurrency:
 env:
   NODE_VERSION: 22.18.0
   CI_DATABASE_URL: postgresql://marketclaw_ci:marketclaw_ci@127.0.0.1:5432/marketclaw_ci
+  # Manual dispatch of the handoff gate branch only: every job below then validates the fixed candidate, not the policy commit.
+  HANDOFF_GATE: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/marketclaw-handoff-gate' }}
+  HANDOFF_CANDIDATE_SHA: 96a23c50d3012b5282e0179e82ccd636c7bc7a9b
 
 jobs:
   build:
@@ -34,6 +37,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
@@ -51,8 +62,8 @@ jobs:
         env:
           DATABASE_URL: ${{ env.CI_DATABASE_URL }}
           AUTH_MODE: required
-          MARKETCLAW_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-          MARKETCLAW_RELEASE_TAG: ${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) && 'v1.0.0-customer-operations-v1-test' || 'v1.4.32-unified-entry-test' }}
+          MARKETCLAW_BUILD_COMMIT: ${{ env.HANDOFF_GATE == 'true' && env.HANDOFF_CANDIDATE_SHA || github.event.pull_request.head.sha || github.sha }}
+          MARKETCLAW_RELEASE_TAG: ${{ env.HANDOFF_GATE == 'true' && 'v1.4.40-marketclaw-handoff-maintenance' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) && 'v1.0.0-customer-operations-v1-test' || 'v1.4.32-unified-entry-test' }}
           MARKETCLAW_RELEASE_BUILD_REQUIRED: true
 
   typecheck:
@@ -66,6 +77,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
@@ -99,6 +118,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
@@ -125,6 +152,13 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Fetch the exact handoff candidate beside the gate policy (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/marketclaw-handoff-gate-fetch.sh beside "$PWD" "$PWD/handoff-candidate" || exit 1
+          test "$(git -C handoff-candidate rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
@@ -132,22 +166,38 @@ jobs:
           cache: ${{ runner.name != 'qiweimarket-release-20260924' && 'npm' || '' }}
           package-manager-cache: ${{ runner.name != 'qiweimarket-release-20260924' }}
       - name: Install dependencies
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm ci
       - name: Validate customer operations committed scope
         if: ${{ (github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1') }}
         run: node scripts/customer-operations-release-scope.js
       - name: Validate shared-host Compose, Caddy, target vhost, scripts, scope, and migration freeze
-        if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) }}
+        if: ${{ !((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-operations-export-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-export-v1')) && env.HANDOFF_GATE != 'true' }}
         run: npm run test:rc8-shared-host -- --scope-version "${{ ((github.event_name == 'pull_request' && github.head_ref == 'codex/yuanpei-v4-gate-846565f' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/yuanpei-v4-gate-846565f')) && 'v1.4.40-yuanpei-current-reply-test' || ((github.event_name == 'pull_request' && github.event.pull_request.number == 115 && github.head_ref == 'codex/customer-operations-loop-20261122' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-operations-loop-20261122')) && 'v1.4.38-pr115-staging-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/customer-batch-handover-v1' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/customer-batch-handover-v1')) && 'v1.4.34-yuanpei-customer-foundation-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/conversation-write-authorization' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/codex/conversation-write-authorization')) && 'v1.4.32-conversation-write-p0-test' || ((github.event_name == 'pull_request' && github.head_ref == 'codex/unified-customer-release-v1432' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/codex/unified-customer-release-v1432' || github.ref == 'refs/heads/main'))) && 'v1.4.32-integration-test' || 'v1.4.32-unified-entry-test' }}"
+      - name: Validate the exact same-image handoff candidate, its repair regressions and the shared-host chain
+        if: env.HANDOFF_GATE == 'true'
+        working-directory: handoff-candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test ../scripts/marketclaw-handoff-gate-scope.test.js || exit 1
+          node ../scripts/marketclaw-handoff-gate-scope.js --regression "$PWD" "$HANDOFF_CANDIDATE_SHA" || exit 1
+          node ../scripts/rc8-shared-host-gate.js --handoff-candidate-root "$PWD" || exit 1
+          node ../scripts/marketclaw-handoff-gate-scope.js "$PWD" "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Verify Prisma singleton, pool budget, and request fanout regression
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:prisma-connection-exhaustion
       - name: Verify scope guard regressions
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:scope-guard
       - name: Verify RC9 WeCom callback protocol security
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:rc9-wecom-security
       - name: Verify durable WeCom authorization acknowledgement and runtime recovery
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:wecom-authorization-notifications
       - name: Verify RC11 API state tenant HTTP contract
+        working-directory: ${{ env.HANDOFF_GATE == 'true' && 'handoff-candidate' || '.' }}
         run: npm run test:rc11-api-state-tenant
 
   prisma-validate:
@@ -160,6 +210,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
@@ -197,6 +255,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
@@ -264,6 +330,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Scan repository history for secrets
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e
         env:
@@ -291,6 +365,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
@@ -324,6 +406,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Replace the policy checkout with the exact handoff candidate (fixed repository, ref and SHA)
+        if: env.HANDOFF_GATE == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/marketclaw-handoff-gate-fetch.sh "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" || exit 1
+          bash "$RUNNER_TEMP/marketclaw-handoff-gate-fetch.sh" in-place "$PWD" || exit 1
+          test "$(git rev-parse HEAD)" = "$HANDOFF_CANDIDATE_SHA" || exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v6
         with:
