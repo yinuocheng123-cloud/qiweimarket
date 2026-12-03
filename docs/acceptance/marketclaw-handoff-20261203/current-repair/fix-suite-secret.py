@@ -40,7 +40,7 @@ def save(name,b):
  with open(OUT/name,'xb') as f:f.write(b);f.flush();os.fsync(f.fileno())
  os.chmod(OUT/name,0o600)
 def atomic(p,b):
- t=p.with_name(p.name+'.'+OUT.name+'.tmp')
+ t=p.with_name(p.name+'.'+OUT.name+'.tmp');t.unlink(missing_ok=True)
  with open(t,'xb') as f:
   os.fchmod(f.fileno(),stat.S_IMODE(p.stat().st_mode));os.fchown(f.fileno(),p.stat().st_uid,p.stat().st_gid)
   f.write(b);f.flush();os.fsync(f.fileno())
@@ -74,32 +74,50 @@ def body(a):
  b=copy.deepcopy(a['Config']);b['Image']=a['Image'];b['HostConfig']=copy.deepcopy(a['HostConfig'])
  b['NetworkingConfig']={'EndpointsConfig':{k:{q:v[q] for q in ('Aliases','IPAMConfig','Links','DriverOpts') if v.get(q) is not None} for k,v in a['NetworkSettings']['Networks'].items()}}
  return b
+def same(x,y):return json.dumps(x,sort_keys=True)==json.dumps(y,sort_keys=True)
+def oom_ok(h):return 'OomKillDisable' in h and (h['OomKillDisable'] is None or h['OomKillDisable'] is False)
 def verified(a,running=True):
- need(env(a)==expected and a['Image']==IMAGE and mounts(a)==mounts(original))
+ need(env(a)==expected and a['Image']==IMAGE and same(mounts(a),mounts(original)))
  actual=copy.deepcopy(a['HostConfig'])
- if actual!=hc and actual.get('OomKillDisable') is None and hc.get('OomKillDisable') is False:
-  need(api('GET','/info').get('OomKillDisable') is False)
-  actual['OomKillDisable']=False
-  tell('OOM_GUARD=ENABLED; UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE')
- need(actual==hc and a['Config']==oldconf)
+ need(oom_ok(actual) and oom_ok(hc))
+ if actual['OomKillDisable'] is not hc['OomKillDisable']:
+  info=api('GET','/info')
+  need(isinstance(info,dict) and 'OomKillDisable' in info and info['OomKillDisable'] is False)
+  if actual['OomKillDisable'] is False:
+   st=a.get('State')
+   need(running is False and isinstance(st,dict) and st.get('Status')=='created' and st.get('Running') is False)
+   need(type(info.get('CgroupVersion')) is str and info['CgroupVersion']=='2')
+  tell('OOM_GUARD=ENABLED; '+('UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE' if actual['OomKillDisable'] is None else 'UNSET_NULL_STORED_AS_FALSE'))
+  actual['OomKillDisable']=hc['OomKillDisable']
+ need(same(actual,hc) and same(a['Config'],oldconf))
  need(netshape(a)==netshape(original) if running else set(a['NetworkSettings']['Networks'])==set(nets))
 def rollback():
- global new_id
- for p in reversed(changed):atomic(p,saved[p])
- if new_id is None:
-  x=inspect(temp_name) if temp_name else None
-  if x:need(x['Config']['Labels']==original['Config']['Labels']);new_id=x['Id']
- if new_id:
-  x=inspect(new_id)
-  if x:
-   if x['State']['Running']:post(new_id,'stop?t=20')
-   api('DELETE','/containers/'+new_id+'?v=0&force=0')
  a=inspect(original['Id']);need(a is not None)
+ u=inspect(temp_name) if new_id is None and temp_name else None
+ x=None
+ if new_id:
+  need(new_id!=original['Id']);x=inspect(new_id)
+  if x:
+   need(x['Id']==new_id and x['Name'] in ('/'+name,'/'+temp_name))
+   if x['Name']=='/'+name:need(inspect(temp_name) is None)
+ for p in reversed(changed):atomic(p,saved[p])
+ if x:
+  if x['State']['Running']:post(new_id,'stop?t=20')
+  if x['Name']=='/'+name:post(new_id,'rename?name='+temp_name)
  if a['Name']!='/'+name:post(a['Id'],'rename?name='+name)
  if not a['State']['Running']:post(a['Id'],'start')
  a=wait_health(a['Id']);need(env(a)==env(original) and mounts(a)==mounts(original) and netshape(a)==netshape(original))
- edge_health();need(others()==other_before)
+ now=others();before=dict(other_before)
+ if u:now.pop(u['Id'],None);before.pop(u['Id'],None)
+ edge_health();need(now==before)
  need(all(read(p)==b for p,b in files.items()))
+ if x:
+  try:api('DELETE','/containers/'+new_id+'?v=0&force=0')
+  except Exception:pass
+  try:left=inspect(new_id)
+  except Exception:left={}
+  if left is not None:return 'CLEANUP_PENDING='+temp_name+'; CANDIDATE_ID='+new_id+'; RUNNING='+str(left.get('State',{}).get('Running','unknown')).lower()
+ return 'UNVERIFIED_CONTAINER='+temp_name+'; OWNERSHIP_UNKNOWN; NOT_TOUCHED' if u else ''
 def interrupted(*args):raise KeyboardInterrupt()
 VALIDATE=r'''
 const {PrismaClient}=require('@prisma/client'),crypto=require('node:crypto');
@@ -137,6 +155,7 @@ try:
  need(labels['org.opencontainers.image.version']=='v1.4.40')
  need(original['State']['Running'] and original['State']['Health']['Status']=='healthy')
  hc=original['HostConfig'];need(not hc['AutoRemove'] and not hc.get('ContainerIDFile') and not hc.get('Links'))
+ need(oom_ok(hc))
  need(not hc['Privileged'] and hc['NetworkMode'] not in ('host','none'))
  need(hc['RestartPolicy']['Name']=='unless-stopped')
  im=api('GET','/images/'+IMAGE+'/json');need(im['Id']==IMAGE)
@@ -235,7 +254,8 @@ try:
  need(sum(x.startswith(KEY+'=') for x in original['Config']['Env'])==1)
  for sig in (signal.SIGHUP,signal.SIGTERM,signal.SIGINT):signal.signal(sig,interrupted)
  phase='CREATE_STOPPED_APP'
- new_id=api('POST','/containers/create?name='+temp_name,spec)['Id']
+ cid=api('POST','/containers/create?name='+temp_name,spec)['Id']
+ need(type(cid) is str and re.fullmatch(r'[0-9a-f]{64}',cid) and cid!=original['Id']);new_id=cid
  phase='VERIFY_CREATED_APP'
  n=inspect(new_id);expected=dict(live);expected[KEY]=secret
  oldconf=copy.deepcopy(original['Config']);oldconf['Image']=IMAGE;oldconf['Env']=spec['Env']
@@ -270,20 +290,20 @@ try:
  phase='COMPLETE'
  save('complete.json',json.dumps({'container':new_id,'image':IMAGE,'secretOnly':True}).encode())
 except BaseException as failure:
+ for sig in (signal.SIGHUP,signal.SIGTERM,signal.SIGINT):signal.signal(sig,signal.SIG_IGN)
  tb=failure.__traceback__
  while tb and tb.tb_next:tb=tb.tb_next
  tell('FIX_ERROR_TYPE='+type(failure).__name__+'; LINE='+str(tb.tb_lineno if tb else 0))
  tell('FIX_STOPPED_PHASE='+phase)
  if original and (dirty or new_id or temp_name):
-  for sig in (signal.SIGHUP,signal.SIGTERM,signal.SIGINT):signal.signal(sig,signal.SIG_IGN)
-  try:rollback();tell('ROLLBACK=PASS; OAUTH_REMAINS_UNFIXED')
+  try:
+   todo=rollback()
+   if todo:tell('ROLLBACK=INCOMPLETE; ORIGINAL_STATE=RESTORED; '+todo+'; OAUTH_REMAINS_UNFIXED')
+   else:tell('ROLLBACK=PASS; OAUTH_REMAINS_UNFIXED')
   except BaseException:tell('ROLLBACK=FAILED; BACKUP='+str(OUT))
  else:tell('PRODUCTION_CHANGED=false')
  sys.exit(1)
 else:
- try:
-  api('DELETE','/containers/'+original['Id']+'?v=0&force=0')
-  tell('OLD_CONTAINER_REMOVED=true')
- except Exception:tell('OLD_CONTAINER_RETAINED=true; DO_NOT_RUN_COMPOSE_UNTIL_RESOLVED')
+ tell('OLD_CONTAINER_RETAINED=true; OLD_CONTAINER_NAME='+old_name+'; DO_NOT_RUN_COMPOSE_UNTIL_RESOLVED')
  tell('SECRET_CONFIG_FIXED=true; APP_HEALTH=PASS; LOGIN_RECOVERY=OWNER_CONFIRMED_FRESH_OAUTH')
  tell('BACKUP='+str(OUT))
