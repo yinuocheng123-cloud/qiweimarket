@@ -98,25 +98,34 @@ test("signs the OAuth destination into state and rejects destination tampering",
 });
 
 test("starts OAuth with the requested allowlisted function and safe reply fallback", async () => {
-  const created = [];
+  process.env.MARKETCLAW_SESSION_SECRET = "toolbar-oauth-test-secret-32-bytes-minimum";
+  const oauthEntry = loadTypescriptModule(path.join(root, "lib/wecom/oauth-entry.ts"));
+  const browserState = loadTypescriptModule(path.join(root, "lib/wecom/browser-state.ts"), {
+    "@/lib/wecom/oauth-entry": oauthEntry
+  });
   const route = loadTypescriptModule(path.join(root, "app/api/wecom/oauth/start/route.ts"), {
     "@/lib/wecom/configuration": { thirdPartyConfiguration: () => ({ suiteId: "suite-test", appOrigin: "https://market.zhengmu.cn" }) },
-    "@/lib/wecom/browser-state": {
-      createWecomOAuthBrowserState: target => { created.push(target); return `signed-${target}`; },
-      WECOM_OAUTH_STATE_COOKIE: "marketclaw_wecom_oauth_state"
-    },
+    "@/lib/wecom/browser-state": browserState,
     "@/lib/wecom/oauth-observability": { logWecomOAuth: () => undefined, wecomOAuthCorrelation: async () => "correlation" },
-    "@/lib/wecom/oauth-entry": { normalizeWecomOAuthTarget: value => ["reply", "advisor", "arsenal", "action-log"].includes(value) ? value : "reply" }
+    "@/lib/wecom/oauth-entry": oauthEntry
   });
-  for (const target of ["reply", "advisor", "arsenal", "action-log", "foreign"]) {
-    const response = await route.GET({ nextUrl: new URL(`https://market.zhengmu.cn/api/wecom/oauth/start?target=${target}`) });
+  const manual = "&customerId=synthetic-customer&context=manual";
+  for (const [query, target] of [
+    ["reply", "reply"], ["advisor", "advisor"], ["arsenal", "arsenal"], ["action-log", "action-log"],
+    [`customer-sandbox${manual}`, "customer-sandbox"], [`foreign${manual}`, "reply"],
+    [encodeURIComponent("https://foreign.invalid/wecom-sidebar/customer-sandbox"), "reply"],
+    // The reselect start signs only its fixed target name; the page path is not a target and falls back to reply.
+    [`customer-sandbox-reselect${manual}`, "customer-sandbox-reselect"],
+    [encodeURIComponent("/wecom-sidebar/customer-sandbox/reselect"), "reply"]
+  ]) {
+    const response = await route.GET({ nextUrl: new URL(`https://market.zhengmu.cn/api/wecom/oauth/start?target=${query}`) });
     assert.equal(response.status, 302);
     const location = new URL(response.headers.get("location"));
     assert.equal(location.origin, "https://open.weixin.qq.com");
-    assert.equal(location.searchParams.get("state"), `signed-${target === "foreign" ? "reply" : target}`);
+    assert.equal(browserState.verifiedWecomOAuthTarget(location.searchParams.get("state")), target);
     assert.equal(location.searchParams.get("scope"), "snsapi_base");
+    assert.doesNotMatch(location.href + response.headers.get("set-cookie"), /synthetic-customer|customerId|manual/);
   }
-  assert.deepEqual(created, ["reply", "advisor", "arsenal", "action-log", "reply"]);
 });
 
 test("documents the exact enterprise onboarding toolbar SOP", () => {

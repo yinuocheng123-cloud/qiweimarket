@@ -1,0 +1,176 @@
+{
+  "scope": "OFFLINE_FUNCTION_ONLY",
+  "sourceSha256": "c837a246bdd9fd79be3cb2c299a65657027406e1c01b333b400f2083935fa875",
+  "originalTrueTrue": "INCORRECTLY_ACCEPTED",
+  "patchedTrueTrue": "REJECTED",
+  "syntax": "PASS",
+  "matrixCases": 27,
+  "unrelatedOrMissingFieldRejections": 24,
+  "nonBooleanRejections": 6,
+  "productionExecution": "NOT_RUN",
+  "matrix": [
+    {
+      "baseline": null,
+      "candidate": null,
+      "daemonCapability": null,
+      "accepted": true
+    },
+    {
+      "baseline": null,
+      "candidate": null,
+      "daemonCapability": false,
+      "accepted": true
+    },
+    {
+      "baseline": null,
+      "candidate": null,
+      "daemonCapability": true,
+      "accepted": true
+    },
+    {
+      "baseline": null,
+      "candidate": false,
+      "daemonCapability": null,
+      "accepted": false
+    },
+    {
+      "baseline": null,
+      "candidate": false,
+      "daemonCapability": false,
+      "accepted": true
+    },
+    {
+      "baseline": null,
+      "candidate": false,
+      "daemonCapability": true,
+      "accepted": false
+    },
+    {
+      "baseline": null,
+      "candidate": true,
+      "daemonCapability": null,
+      "accepted": false
+    },
+    {
+      "baseline": null,
+      "candidate": true,
+      "daemonCapability": false,
+      "accepted": false
+    },
+    {
+      "baseline": null,
+      "candidate": true,
+      "daemonCapability": true,
+      "accepted": false
+    },
+    {
+      "baseline": false,
+      "candidate": null,
+      "daemonCapability": null,
+      "accepted": false
+    },
+    {
+      "baseline": false,
+      "candidate": null,
+      "daemonCapability": false,
+      "accepted": true
+    },
+    {
+      "baseline": false,
+      "candidate": null,
+      "daemonCapability": true,
+      "accepted": false
+    },
+    {
+      "baseline": false,
+      "candidate": false,
+      "daemonCapability": null,
+      "accepted": true
+    },
+    {
+      "baseline": false,
+      "candidate": false,
+      "daemonCapability": false,
+      "accepted": true
+    },
+    {
+      "baseline": false,
+      "candidate": false,
+      "daemonCapability": true,
+      "accepted": true
+    },
+    {
+      "baseline": false,
+      "candidate": true,
+      "daemonCapability": null,
+      "accepted": false
+    },
+    {
+      "baseline": false,
+      "candidate": true,
+      "daemonCapability": false,
+      "accepted": false
+    },
+    {
+      "baseline": false,
+      "candidate": true,
+      "daemonCapability": true,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": null,
+      "daemonCapability": null,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": null,
+      "daemonCapability": false,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": null,
+      "daemonCapability": true,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": false,
+      "daemonCapability": null,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": false,
+      "daemonCapability": false,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": false,
+      "daemonCapability": true,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": true,
+      "daemonCapability": null,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": true,
+      "daemonCapability": false,
+      "accepted": false
+    },
+    {
+      "baseline": true,
+      "candidate": true,
+      "daemonCapability": true,
+      "accepted": false
+    }
+  ],
+  "limitations": "Comparison patch only. Recovery entry point remains pinned to historical v1.4.40 and a 4GiB check; do not execute it for current production."
+}

@@ -21,8 +21,14 @@ test('real page identity guard recovers stale sessions through OAuth without wea
   };
   const { requireWorkspacePageIdentity: guard } = loadTypescriptModule(path.resolve(__dirname, '../lib/auth/workspace-page-identity.ts'), overrides);
   const redirectIs = (promise, location) => assert.rejects(promise, e => e instanceof Redirect && e.location === location);
-  for (const target of ['reply', 'advisor', 'arsenal', 'action-log']) {
-    const destination = '/wecom-sidebar/' + target;
+  // The cookie signature stays valid throughout; only the database record changes (authVersion moved on,
+  // member or enterprise disabled, ...), which is what a revocation looks like to a page. Every fixed page
+  // then recovers through its own fixed target. For the reselect page that target is not its last path
+  // segment, and the recovery address is exact: it has no room for a previously selected customer.
+  for (const [destination, target] of [['/wecom-sidebar/reply', 'reply'], ['/wecom-sidebar/advisor', 'advisor'],
+    ['/wecom-sidebar/arsenal', 'arsenal'], ['/wecom-sidebar/action-log', 'action-log'],
+    ['/wecom-sidebar/customer-sandbox', 'customer-sandbox'],
+    ['/wecom-sidebar/customer-sandbox/reselect', 'customer-sandbox-reselect']]) {
     await redirectIs(guard(destination), '/wecom?target=' + target);
     await redirectIs(guard(destination, true), '/wecom/status?code=SESSION_IDENTITY_REJECTED');
     session.authVersion = 1;
@@ -43,7 +49,7 @@ test('real page identity guard recovers stale sessions through OAuth without wea
     session.authVersion = 0;
   }
   await redirectIs(guard('/'), '/login?redirect=%2F');
-  await redirectIs(guard('/wecom-sidebar/customer-sandbox'), '/login?redirect=%2Fwecom-sidebar%2Fcustomer-sandbox');
+  await redirectIs(guard('/wecom-sidebar/unlisted'), '/login?redirect=%2Fwecom-sidebar%2Funlisted');
   failure = new Error('database unavailable');
   await assert.rejects(guard('/wecom-sidebar/reply'), e => e === failure);
   assert.doesNotMatch(JSON.stringify(events), /NEVER-LOG-COOKIE|synthetic@|synthetic-tenant|synthetic-user/);

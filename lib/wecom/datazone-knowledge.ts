@@ -4,14 +4,14 @@ import { knowledgeMvpEnabled } from "@/lib/knowledge/knowledge-mvp";
 import { getCorpAccessToken } from "@/lib/wecom/provider-client";
 import { callDataZoneProgram, DATAZONE_ABILITIES, DataZoneError } from "@/lib/wecom/datazone-client";
 
-type Row = { id: string; enterpriseId: string; name: string; normalizedText: string; contentHash: string; updatedAt: Date };
+type Row = { id: string; enterpriseId: string; name: string; type: string; normalizedText: string; contentHash: string; updatedAt: Date };
 export type KnowledgeSnapshot = { revision: string; rows: Row[] };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export async function effectiveKnowledge(enterpriseId: string): Promise<KnowledgeSnapshot> {
   const rows = knowledgeMvpEnabled() ? await prisma.knowledgeSource.findMany({
-    where: { enterpriseId, lifecycle: "imported" }, orderBy: { id: "asc" }, take: 1001,
-    select: { id: true, enterpriseId: true, name: true, normalizedText: true, contentHash: true, updatedAt: true }
+    where: { enterpriseId, lifecycle: "imported", category: { not: "champion_playbook" }, type: { not: "champion_playbook" } }, orderBy: { id: "asc" }, take: 1001,
+    select: { id: true, enterpriseId: true, name: true, type: true, normalizedText: true, contentHash: true, updatedAt: true }
   }) : [];
   if (rows.length > 1000 || rows.some(row => row.enterpriseId !== enterpriseId || hash(row.normalizedText) !== row.contentHash || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(row.normalizedText + row.name))) {
     throw new DataZoneError("DATAZONE_KNOWLEDGE_SOURCE_INVALID");
@@ -51,27 +51,42 @@ export async function assertKnowledgeCurrent(enterpriseId: string, wanted: strin
   if ((await effectiveKnowledge(enterpriseId)).revision !== wanted) throw new DataZoneError("DATAZONE_KNOWLEDGE_REVISION_CHANGED");
 }
 
-export async function ensureDataZoneKnowledge(enterpriseId: string, corpId: string) {
+export async function ensureDataZoneKnowledge(enterpriseId: string, corpId: string, signal?: AbortSignal) {
+  const assertOpen = () => { if (signal?.aborted) throw new DataZoneError("DATAZONE_CONVERSATION_CLOSED"); };
+  assertOpen();
   const snapshot = await effectiveKnowledge(enterpriseId);
+  assertOpen();
   const input = { action: "sync_knowledge", knowledge_revision: snapshot.revision, empty: snapshot.rows.length === 0 };
-  let result = await callDataZoneProgram(corpId, DATAZONE_ABILITIES.knowledge, input);
+  let result = await callDataZoneProgram(corpId, DATAZONE_ABILITIES.knowledge, input, "", undefined, signal);
+  assertOpen();
   if (result.knowledge_revision !== snapshot.revision) throw new DataZoneError("DATAZONE_KNOWLEDGE_REVISION_CHANGED");
   if (result.status === "KNOWLEDGE_UPLOAD_REQUIRED") {
     if (!snapshot.rows.length) throw new DataZoneError("DATAZONE_KNOWLEDGE_NOT_READY");
     const bytes = knowledgeDocument(snapshot);
     const token = await getCorpAccessToken(corpId);
+    assertOpen();
     const form = new FormData();
     form.append("media", new Blob([new Uint8Array(bytes)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "marketclaw-effective.docx");
-    const response = await fetch(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/upload_media?access_token=${encodeURIComponent(token)}&type=file`, { method: "POST", body: form, signal: AbortSignal.timeout(20_000), cache: "no-store" });
+    const response = await fetch(`https://qyapi.weixin.qq.com/cgi-bin/chatdata/upload_media?access_token=${encodeURIComponent(token)}&type=file`, { method: "POST", body: form, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000), cache: "no-store" });
     const payload = await response.json().catch(() => null);
     if (!response.ok || payload?.errcode !== 0 || typeof payload.media_id !== "string" || !payload.media_id) throw new DataZoneError("DATAZONE_KNOWLEDGE_UPLOAD_FAILED");
     await assertKnowledgeCurrent(enterpriseId, snapshot.revision);
-    result = await callDataZoneProgram(corpId, DATAZONE_ABILITIES.knowledge, { ...input, file_media_id: payload.media_id });
+    assertOpen();
+    result = await callDataZoneProgram(corpId, DATAZONE_ABILITIES.knowledge, { ...input, file_media_id: payload.media_id }, "", undefined, signal);
   }
   await assertKnowledgeCurrent(enterpriseId, snapshot.revision);
   if (result.knowledge_revision !== snapshot.revision) throw new DataZoneError("DATAZONE_KNOWLEDGE_REVISION_CHANGED");
   if (result.status === "KNOWLEDGE_EMPTY") throw new DataZoneError("DATAZONE_KNOWLEDGE_EMPTY");
   if (result.status === "KNOWLEDGE_PENDING") throw new DataZoneError("DATAZONE_KNOWLEDGE_PENDING");
   if (result.status !== "KNOWLEDGE_READY" || typeof result.kb_id !== "string" || !result.kb_id) throw new DataZoneError("DATAZONE_KNOWLEDGE_NOT_READY");
-  return { revision: snapshot.revision, kbId: result.kb_id };
+  return { revision: snapshot.revision, kbId: result.kb_id, sources: snapshot.rows };
+}
+
+// Source/version matching is not evidence that the reply's claims are supported.
+export function resolveDataZoneCitations(sources: KnowledgeSnapshot["rows"], refs: Array<{ source_id: string; content_hash: string }>, enterpriseId: string) {
+  return refs.map(ref => {
+    const row = sources.find(source => source.id === ref.source_id && source.enterpriseId === enterpriseId);
+    if (!row || row.contentHash !== ref.content_hash || hash(row.normalizedText) !== row.contentHash) throw new DataZoneError("DATAZONE_KNOWLEDGE_SOURCE_INVALID");
+    return { source_id: row.id, content_hash: row.contentHash };
+  });
 }

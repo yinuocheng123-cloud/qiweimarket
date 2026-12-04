@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node --test scripts/wecom-unified-entry.test.js scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-session-context.test.js scripts/wecom-sales-p0-*.test.js scripts/wecom-sales-sdk-client.test.js scripts/wecom-sales-diagnostics.test.js scripts/platform-impersonation.test.js scripts/current-conversation-p0.test.js scripts/wecom-existing-tenant-binding.test.js scripts/datazone-protocol.test.js scripts/datazone-runtime-revision.test.js",
+    "test": "node --test scripts/wecom-unified-entry.test.js scripts/wecom-toolbar-configuration.test.js scripts/wecom-real-entry-routing.test.js scripts/wecom-session-context.test.js scripts/wecom-sales-p0-*.test.js scripts/wecom-sales-sdk-client.test.js scripts/wecom-sales-diagnostics.test.js scripts/platform-impersonation.test.js scripts/current-conversation-p0.test.js scripts/wecom-existing-tenant-binding.test.js scripts/datazone-protocol.test.js scripts/datazone-runtime-revision.test.js scripts/on-demand-conversation.test.js",
     "test:wecom-sales-p0": "node --test scripts/wecom-sales-p0-unit.test.js scripts/wecom-sales-p0-context.test.js scripts/wecom-sales-p0-faults.test.js scripts/wecom-sales-p0-provider.test.js scripts/wecom-sales-p0-signature.test.js scripts/wecom-sales-diagnostics.test.js scripts/wecom-sales-sdk-client.test.js",
     "test:wecom-sales-p0:database": "node scripts/wecom-sales-p0-database.js",
     "test:wecom-sales-p0:browser": "node scripts/wecom-sales-p0-browser.js",
@@ -137,7 +137,8 @@
     "check:v3-provider-health": "node scripts/v3-provider-health-check.js",
     "run:v3-production-validation": "node scripts/v3-production-runtime-execution.js",
     "test:reasoning-v3-shadow-evidence": "node scripts/reasoning-v3-shadow-evidence.js",
-    "test:reasoning-v3-anti-overfitting": "node scripts/reasoning-v3-anti-overfitting.js"
+    "test:reasoning-v3-anti-overfitting": "node scripts/reasoning-v3-anti-overfitting.js",
+    "test:on-demand-conversation:browser": "node scripts/continuous-current-reply-browser.test.cjs"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

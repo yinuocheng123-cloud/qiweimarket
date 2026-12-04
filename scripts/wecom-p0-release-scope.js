@@ -236,6 +236,8 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 function profileForVersion(version) {
+  if (version === 'v1.4.41-marketclaw-lifecycle-test') return require('./marketclaw-lifecycle-release-scope.json');
+  if (version === 'v1.4.39-yuanpei-current-reply-test') return require("./yuanpei-current-reply-release-scope.json");
   if (version === 'v1.4.38-pr115-staging-test') return require('./pr115-customer-loop-scope.json');
   if (version === 'v1.4.34-yuanpei-customer-foundation-test') return require('./yuanpei-customer-foundation-scope.json');
   if (version === 'v1.4.32-conversation-write-p0-test') return {

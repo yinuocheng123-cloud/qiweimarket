@@ -10,10 +10,10 @@ export async function POST(request: Request) {
   try {
     const actor = await requireApplicationIdentity();
     const body = await salesRequest(request);
-    if (typeof body?.customerId !== "string" || typeof body?.externalUserId !== "string" || (body.regenerate !== undefined && typeof body.regenerate !== "boolean")) {
+    if (typeof body?.customerId !== "string" || typeof body?.externalUserId !== "string" || (body.regenerate !== undefined && typeof body.regenerate !== "boolean") || (body.observeOnly !== undefined && typeof body.observeOnly !== "boolean")) {
       throw new SalesFlowError("INVALID_INPUT", 400, "请求无效");
     }
-    const result = await currentConversationReply(actor, body);
+    const result = await currentConversationReply(actor, body, request.signal);
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return salesError(error); }
 }

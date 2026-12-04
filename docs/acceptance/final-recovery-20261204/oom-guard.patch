@@ -1,0 +1,24 @@
+--- a/fix-suite-secret.py
++++ b/fix-suite-secret.py
+@@ -77,9 +77,11 @@
+ def verified(a,running=True):
+  need(env(a)==expected and a['Image']==IMAGE and mounts(a)==mounts(original))
+  actual=copy.deepcopy(a['HostConfig'])
+- if actual!=hc and actual.get('OomKillDisable') is None and hc.get('OomKillDisable') is False:
++ need('OomKillDisable' in actual and 'OomKillDisable' in hc)
++ need(all(value is None or value is False for value in (actual['OomKillDisable'],hc['OomKillDisable'])))
++ if actual['OomKillDisable'] is not hc['OomKillDisable']:
+   need(api('GET','/info').get('OomKillDisable') is False)
+-  actual['OomKillDisable']=False
++  actual['OomKillDisable']=hc['OomKillDisable']
+   tell('OOM_GUARD=ENABLED; UNSUPPORTED_DISABLE_NULL_EQUALS_FALSE')
+  need(actual==hc and a['Config']==oldconf)
+  need(netshape(a)==netshape(original) if running else set(a['NetworkSettings']['Networks'])==set(nets))
+@@ -137,6 +139,7 @@
+  need(labels['org.opencontainers.image.version']=='v1.4.40')
+  need(original['State']['Running'] and original['State']['Health']['Status']=='healthy')
+  hc=original['HostConfig'];need(not hc['AutoRemove'] and not hc.get('ContainerIDFile') and not hc.get('Links'))
++ need('OomKillDisable' in hc and (hc['OomKillDisable'] is None or hc['OomKillDisable'] is False))
+  need(not hc['Privileged'] and hc['NetworkMode'] not in ('host','none'))
+  need(hc['RestartPolicy']['Name']=='unless-stopped')
+  im=api('GET','/images/'+IMAGE+'/json');need(im['Id']==IMAGE)

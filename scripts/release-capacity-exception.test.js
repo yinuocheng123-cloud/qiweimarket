@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { spawnSync } = require('node:child_process');
-const { TARGET, validatePlan, checkCapacity, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
+const { TARGET, PR115_TARGET, PILOT_TARGET, releaseBinding, validatePlan, assessPilotSpace, checkCapacity, checkMemory, availableMemoryBytes, consumeOnce, checkReceipt, hash, artifactSource } = require('./release-capacity-exception.cjs');
 const now = Date.parse('2026-11-07T12:00:00Z');
 const GiB = 1024 ** 3;
 function plan() {
@@ -138,5 +138,188 @@ test('interruption or unexpected failure after activation runs application rollb
     assert.equal(result.status, expected, result.stderr);
     assert.equal((result.stdout.match(/ROLLBACK/g) || []).length, activated && expected !== 0 ? 1 : 0);
     assert.equal((result.stdout.match(/STOP_CANDIDATE/g) || []).length, 1);
+  }
+});
+
+const nowPR115 = Date.parse('2026-11-23T13:00:00Z');
+const MiB = 1024 ** 2;
+function pr115Plan() {
+  return {
+    ...plan(), ...PR115_TARGET,
+    approvedAt: new Date(nowPR115 - 60000).toISOString(),
+    expiresAt: new Date(nowPR115 + 60000).toISOString(),
+    budget: { imageCompressedBytes: 350 * MiB, imageUnpackedBytes: 960 * MiB, backupBytes: 16 * MiB,
+      restoreBytes: 32 * MiB, migrationWalBytes: 16 * MiB, startupTemporaryBytes: 64 * MiB },
+    operationStartFreeBytes: 10 * GiB,
+    rollbackPeakBytes: 64 * MiB, rollbackReserveBytes: 512 * MiB,
+    memory: { additionalPeakBytes: 240 * MiB, rollbackPeakBytes: 175 * MiB, rollbackReserveBytes: 200 * MiB }
+  };
+}
+test('PR115 approves only the formal artifact and retains a distinct receipt', () => {
+  const p = pr115Plan();
+  assert.ok(validatePlan(p, PR115_TARGET, nowPR115) > 0);
+  assert.notEqual(releaseBinding(PR115_TARGET).receipt, releaseBinding(TARGET).receipt);
+  for (const delta of [
+    { version: 'v1.4.38-pr115-staging-test' }, { commit: '0'.repeat(40) }, { digest: 'sha256:' + '0'.repeat(64) },
+    { instanceId: 'different-instance' }, { approvalId: TARGET.approvalId }, { rollbackReserveBytes: p.rollbackPeakBytes - 1 },
+    { memory: { ...p.memory, rollbackReserveBytes: p.memory.rollbackPeakBytes - 1 } }
+  ]) assert.throws(() => validatePlan({ ...p, ...delta }, PR115_TARGET, nowPR115));
+  assert.throws(() => validatePlan(p, TARGET, nowPR115));
+});
+test('PR115 measured disk and startup plus rollback memory are each mandatory', () => {
+  const p = pr115Plan();
+  checkCapacity(p, 10 * GiB, 9 * GiB, nowPR115);
+  assert.throws(() => checkCapacity(p, 10 * GiB, 7 * GiB, nowPR115));
+  checkMemory(p, 460 * MiB, 230 * MiB);
+  assert.throws(() => checkMemory(p, 439 * MiB, 439 * MiB));
+  assert.throws(() => checkMemory(p, 460 * MiB, 219 * MiB));
+  assert.throws(() => checkMemory(p, 460 * MiB, 199 * MiB));
+  assert.doesNotThrow(() => checkMemory(plan(), undefined, undefined));
+});
+
+test('PR115 reads actual Linux meminfo formatting before supervising a release', context => {
+  let contents = ['MemTotal:        7734232 kB', 'MemFree:          111280 kB', 'MemAvailable:     428256 kB', 'SwapCached:         4096 kB'].join('\n') + '\n';
+  const read = context.mock.method(fs, 'readFileSync', (name, encoding) => {
+    assert.equal(name, '/proc/meminfo');
+    assert.equal(encoding, 'utf8');
+    return contents;
+  });
+  assert.equal(availableMemoryBytes(true), 428256 * 1024);
+  assert.equal(availableMemoryBytes(false), undefined);
+  assert.equal(read.mock.callCount(), 1);
+  contents = 'MemTotal:        7734232 kB\n';
+  assert.throws(() => availableMemoryBytes(true), /MemAvailable unavailable/);
+});
+
+const PILOT_NOW = Date.parse('2026-11-25T07:45:00Z');
+
+function measuredPilot(overrides = {}) {
+  return {
+    ...plan(), ...PILOT_TARGET,
+    approvedAt: new Date(PILOT_NOW - 1000).toISOString(),
+    expiresAt: new Date(PILOT_NOW + 3600000).toISOString(),
+    offlineArchiveBytes: 339292160,
+    offlineArchiveSHA256: 'f6577f229178cfec130c57432de339f69e0129670c33b30e596156e55bd71dc3',
+    peakAdditionalBytes: 2.5 * GiB,
+    rollbackPeakBytes: 128 * 1024,
+    rollbackReserveBytes: GiB,
+    memory: { additionalPeakBytes: 224 * 1024 ** 2, rollbackPeakBytes: 122 * 1024 ** 2, rollbackReserveBytes: 192 * 1024 ** 2 },
+    ...overrides
+  };
+}
+
+test('v1439 binds the measured exception to the exact pilot archive and its own receipt', () => {
+  const p = measuredPilot();
+  assert.equal(validatePlan(p, PILOT_TARGET, PILOT_NOW), p.peakAdditionalBytes);
+  const pilot = releaseBinding(PILOT_TARGET);
+  assert.equal(pilot.root, '/opt/marketclaw/release-artifacts/1.4.39-55acd4f0');
+  assert.notEqual(pilot.receipt, releaseBinding(PR115_TARGET).receipt);
+  for (const changed of [
+    { version: 'v1.4.40' }, { commit: TARGET.commit }, { digest: PR115_TARGET.digest },
+    { corpId: 'different' }, { ownerApproved: false }, { offlineArchiveBytes: 339292159 },
+    { offlineArchiveSHA256: '0'.repeat(64) }, { rollbackReserveBytes: p.rollbackPeakBytes - 1 },
+    { peakAdditionalBytes: p.offlineArchiveBytes - 1 }, { evidence: [] }
+  ]) {
+    assert.throws(() => validatePlan({ ...p, ...changed }, { ...PILOT_TARGET, ...changed }, PILOT_NOW));
+  }
+});
+
+test('v1439 enforces the current disk shortfall, remaining peak and rollback reserve at each stage', () => {
+  const p = measuredPilot();
+  const reserve = p.rollbackReserveBytes + 256 * 1024 ** 2;
+  const minimum = p.peakAdditionalBytes + reserve;
+  assert.equal(assessPilotSpace(p, minimum - 1, minimum - 1, PILOT_NOW).shortfallBytes, 1);
+  assert.throws(() => checkCapacity(p, minimum - 1, minimum - 1, PILOT_NOW), /"shortfallBytes":1/);
+  assert.doesNotThrow(() => checkCapacity(p, minimum, minimum, PILOT_NOW));
+  assert.doesNotThrow(() => checkCapacity(p, minimum, minimum - p.offlineArchiveBytes, PILOT_NOW));
+  assert.doesNotThrow(() => checkCapacity(p, minimum, reserve, PILOT_NOW));
+  assert.throws(() => checkCapacity(p, minimum, reserve - 1, PILOT_NOW), /shortfall/);
+  assert.throws(() => checkCapacity(p, minimum + GiB, minimum + GiB - p.peakAdditionalBytes - 1, PILOT_NOW), /growth/);
+  assert.throws(() => checkCapacity(p, minimum, minimum + 1, Date.parse(p.expiresAt)), /expired/);
+  const memoryMin = p.memory.additionalPeakBytes + p.memory.rollbackReserveBytes;
+  assert.doesNotThrow(() => checkMemory(p, memoryMin, memoryMin));
+  assert.throws(() => checkMemory(p, memoryMin - 1, memoryMin - 1), /rollback memory cannot fit/);
+});
+
+test('v1439 post-upload diagnostic logs the rejected check and its original samples without exposing errors or approval data', async () => {
+  const vm = require('node:vm');
+  const script = fs.readFileSync(path.join(__dirname, 'release-capacity-exception.cjs'), 'utf8');
+  const approval = measuredPilot({ reason: 'DO_NOT_LOG_APPROVAL_REASON' });
+  const { root, receipt } = releaseBinding(PILOT_TARGET);
+  const archive = root + '/image.tar';
+  const metadata = root + '/release-build.json';
+  const approvalPath = root + '/capacity-exception.json';
+  const argv = ['run', approvalPath, approval.version, approval.commit, approval.digest,
+    root + '/release-formal-slot.sh', metadata, archive, root + '/image.tar.sha256',
+    root + '/release-production-smoke.cjs'];
+  const files = new Map([
+    ['/var/lib/cloud/data/instance-id', approval.instanceId],
+    [approvalPath, JSON.stringify(approval)],
+    ['/opt/marketclaw/release-runner/production.env', [
+      'MC_EXPECTED_ENTERPRISE_ID=' + approval.enterpriseId,
+      'MC_EXPECTED_CORP_ID=' + approval.corpId,
+      'MC_PUBLIC_URL=' + approval.publicUrl
+    ].join('\n')],
+    [metadata, JSON.stringify({ commitSHA: approval.commit, imageDigest: approval.digest,
+      releaseTag: approval.version, offlineArchiveSHA256: approval.offlineArchiveSHA256 })],
+    ['/proc/123/stat', '123 (node) S ' + '0 '.repeat(23)]
+  ]);
+  class FixedDate extends Date {
+    constructor(...args) { super(...(args.length ? args : [PILOT_NOW])); }
+    static now() { return PILOT_NOW; }
+  }
+  const required = 416 * 1024 ** 2;
+  for (const [memory, check, code] of [
+    [required - 1024, 'memory-budget', 'CHECK_REJECTED'],
+    [required, 'receipt-create', 'EEXIST']
+  ]) {
+    const failures = [];
+    let writes = 0;
+    const syntheticFs = {
+      existsSync: () => true,
+      lstatSync: () => ({ uid: 0, mode: 0o600, isFile: () => true, isDirectory: () => true, isSymbolicLink: () => false }),
+      statSync: value => value === archive
+        ? { size: approval.offlineArchiveBytes, blocks: approval.offlineArchiveBytes / 512 }
+        : { dev: 1 },
+      readFileSync: (file, encoding) => {
+        const value = file === '/proc/meminfo' ? 'MemAvailable:       ' + memory / 1024 + ' kB\n' : files.get(file);
+        assert.equal(typeof value, 'string');
+        return encoding ? value : Buffer.from(value);
+      },
+      writeFileSync: (file, _value, options) => {
+        writes++;
+        assert.equal(file, receipt);
+        assert.equal(options.flag, 'wx');
+        throw Object.assign(new Error('DO_NOT_LOG_PRIVATE_PATH'), { code: 'EEXIST' });
+      }
+    };
+    const childProcess = {
+      execFileSync: (cmd, args) => {
+        if (cmd === 'df') return '/dev/root 12000000 4000000 8000000 34% /';
+        if (args[0] === 'info') return '/var/lib/docker';
+        return PR115_TARGET.digest;
+      },
+      spawn: () => assert.fail('no release process may start after gate rejection')
+    };
+    const mockRequire = name => name === 'node:fs' ? syntheticFs : name === 'node:child_process' ? childProcess : require(name);
+    const operation = vm.runInNewContext(script + '\nmain(argv);', {
+      require: mockRequire, module: { exports: {} }, Date: FixedDate, argv: [...argv],
+      process: { platform: 'linux', getuid: () => 0, pid: 123 },
+      console: { log() {}, error(value) { failures.push(value); } }
+    });
+    await assert.rejects(operation);
+    assert.equal(writes, check === 'receipt-create' ? 1 : 0);
+    assert.equal(failures.length, 1);
+    const record = JSON.parse(failures[0]);
+    assert.equal(record.stage, 'after-upload');
+    assert.equal(record.check, check);
+    assert.equal(record.code, code);
+    assert.equal(record.at, new Date(PILOT_NOW).toISOString());
+    assert.equal(record.freeBytes, 8000000 * 1024);
+    assert.equal(record.archiveBytes, approval.offlineArchiveBytes);
+    assert.equal(record.memoryAvailableBytes, memory);
+    assert.equal(record.memoryRequiredBytes, required);
+    assert.equal(record.shortfallBytes, 0);
+    assert.doesNotMatch(failures[0], /DO_NOT_LOG|\/opt\/|approvedBy|sessionHash|instanceId/);
   }
 });

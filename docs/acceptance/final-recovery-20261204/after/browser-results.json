@@ -1,0 +1,109 @@
+{
+  "kind": "SYNTHETIC_SDK_HTTP_REAL_REACT_BROWSER",
+  "results": [
+    {
+      "name": "W tier selection keeps continuous reading",
+      "status": "PASS"
+    },
+    {
+      "name": "W successful copy resumes after protecting the edited draft",
+      "status": "PASS"
+    },
+    {
+      "name": "W failed copy keeps the draft protected",
+      "status": "PASS"
+    },
+    {
+      "name": "W late copy cannot release a newer edit",
+      "status": "PASS"
+    },
+    {
+      "name": "A hidden sidebar zero AI",
+      "status": "PASS"
+    },
+    {
+      "name": "B first open once and idle no prepare",
+      "status": "PASS"
+    },
+    {
+      "name": "C new message updates current customer",
+      "status": "PASS"
+    },
+    {
+      "name": "D five messages coalesce latest",
+      "status": "PASS"
+    },
+    {
+      "name": "E closed sidebar no AI or observation",
+      "status": "PASS"
+    },
+    {
+      "name": "F reopen latest once unchanged reuse",
+      "status": "PASS"
+    },
+    {
+      "name": "G duplicate notification no prepare",
+      "status": "PASS"
+    },
+    {
+      "name": "H switched customer rejects late response",
+      "status": "PASS"
+    },
+    {
+      "name": "I manual draft survives late response",
+      "status": "PASS"
+    },
+    {
+      "name": "J unmount stops work",
+      "status": "PASS"
+    },
+    {
+      "name": "K pagehide stops work without visibility event",
+      "status": "PASS"
+    },
+    {
+      "name": "M draft survives focus and reopen of same customer",
+      "status": "PASS"
+    },
+    {
+      "name": "N closed sidebar never probes or analyzes a switched customer",
+      "status": "PASS"
+    },
+    {
+      "name": "O new burst during old analysis is not lost",
+      "status": "PASS"
+    },
+    {
+      "name": "P a native contact callback delivered after pagehide cannot start a context request",
+      "status": "PASS"
+    },
+    {
+      "name": "Q reopening another chat does not wait for the previous context response",
+      "status": "PASS"
+    },
+    {
+      "name": "R a history read cancelled on hide can be retried for the same chat",
+      "status": "PASS"
+    },
+    {
+      "name": "S a visible switch during history cannot publish the stale customer or stage",
+      "status": "PASS"
+    },
+    {
+      "name": "T a 35s context timeout recovers without reopening",
+      "status": "PASS"
+    },
+    {
+      "name": "U a 35s history timeout recovers without reopening",
+      "status": "PASS"
+    },
+    {
+      "name": "V pagehide cancels a pending request without showing a network error",
+      "status": "PASS"
+    },
+    {
+      "name": "L no message zero AI",
+      "status": "PASS"
+    }
+  ]
+}

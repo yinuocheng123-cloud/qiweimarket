@@ -1,3 +1,14 @@
+- [FINAL_RECOVERY_LOCAL_20261204](2026-12-04-final-recovery-local.md) PR124门禁断言和选档/复制停读的本地修复；生产容量与真实企微验收仍阻断。
+- [MARKETCLAW_15_RELEASE_GATE_20261204](2026-12-04-marketclaw-15-release-gate.md) 固定当前候选的发布范围和镜像打包输入，正式发布仍待权限和门禁。
+- [MARKETCLAW_15_GROUNDED_REPLY_20261204](2026-12-04-marketclaw-15-grounded-reply.md) 三档销售草稿采用能回答当前问题的资料，修复原配工艺模板误引，本地闭环通过。
+- [MARKETCLAW_15_KNOWLEDGE_GROUNDING_20261203](2026-12-03-marketclaw-15-knowledge-grounding.md) 本地核对销售分析采用的企业资料、引用段落和证据不足标记。
+- [MARKETCLAW_15_SANDBOX_OAUTH_20261203](2026-12-03-marketclaw-15-sandbox-oauth.md) 客户沙盘登录入口、授权返回和手动选客的第二个本地修复包。
+- [MARKETCLAW_15_FIRST_LOCAL_PACKAGE_20261203](2026-12-03-marketclaw-15-first-local-package.md) 核对 1.5 四入口、侧边栏换客与关闭时序、本地数据库验收及知识检索缺口。
+- [CURRENT_REPLY_ABORT_20261202](2026-12-02-current-reply-abort.md) 修复原生取消错误传递，关闭后重开回归通过；开发候选，真实验收与生产访问仍受阻。
+- [ON_DEMAND_CONVERSATION_ENGINE_20261130](2026-11-30-on-demand-conversation-engine.md) 全平台公共按需会话候选；合成浏览器/服务测试与类型检查通过，未推送/合并/部署，真实试点待验收。
+- [YUANPEI_CURRENT_REPLY_GATE_20261124](2026-11-24-yuanpei-current-reply-gate.md) 原配精材当前会话候选的独立正式门禁登记，应用源码固定。
+- [YUANPEI_RSA_REGISTRATION_GUARD_20261124](2026-11-24-yuanpei-rsa-registration-guard.md) 原配精材 RSA 登记指纹校验，本机隔离复验通过，正式登记与手机验收待核实。
+- [YUANPEI_V4_ON_V1438_20261123](2026-11-23-yuanpei-v4-on-v1438.md) 原配精材单人 v4 隔离浏览器通过，正式模型、成员和 RSA 待核验。
 - [YUANPEI_CUSTOMER_FOUNDATION_V1](2026-11-11-yuanpei-customer-foundation-v1.md): verified WeCom customer entry, manual creation boundary, retained bulk handover and reporting.
 - [CUSTOMER_BATCH_HANDOVER_V1](2026-11-11-customer-batch-handover-v1.md): administrator preview, filtered and selected bulk assignment, atomic handover history, isolated HTTP/Edge acceptance.
 - [CONVERSATION_WRITE_AUTHORIZATION_P0](2026-11-10-conversation-write-authorization.md): takeover reproduced through real HTTP; 75 authorization/atomicity scenarios and affected regressions pass; separate security fix, Draft PR only, no deployment.

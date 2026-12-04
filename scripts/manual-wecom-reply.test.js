@@ -27,7 +27,7 @@ async function harness(options = {}) {
   };
   const storage = new Map();
   global.sessionStorage = { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v), removeItem: k => storage.delete(k) };
-  global.window = { addEventListener: (k,v) => { listeners[k] = v; }, removeEventListener() {}, setInterval: fn => { timers.push(fn); return timers.length; }, clearInterval() {}, setTimeout };
+  global.window = { addEventListener: (k,v) => { listeners[k] = v; }, removeEventListener() {}, setInterval: fn => { timers.push(fn); return timers.length; }, clearInterval() {}, setTimeout: () => 0, clearTimeout() {} };
   global.document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} };
   Object.defineProperty(global, 'navigator', { configurable: true, value: { userAgent: 'wxwork', clipboard: { writeText: async text => { copies.push(text); } } } });
   let automatic, manual;
@@ -37,7 +37,7 @@ async function harness(options = {}) {
     let result;
     if (url === '/api/sales/context') result = body ? { status: 'MATCHED', customerId: body.externalUserId, externalUserId: body.externalUserId, customerName: body.externalUserId } : { customers: [{ id: 'manual-a', name: '手选甲' }, { id: 'manual-b', name: '手选乙' }] };
     else if (url.startsWith('/api/sales/followups')) { const id = new URL(url, 'http://local.test').searchParams.get('customerId'); result = { pending: [], confirmed: [], customer: { id, name: id } }; }
-    else if (url === '/api/sales/current-conversation-reply') result = automatic ? await automatic.promise : { code: 'DATAZONE_NO_NOTIFICATION' };
+    else if (url === '/api/sales/current-conversation-reply') result = body.observeOnly ? { status:'OBSERVED',workKey:'synthetic-notification',pending:true } : automatic ? await automatic.promise : { code: 'DATAZONE_NO_NOTIFICATION' };
     else if (url === '/api/sales/analyze') result = manual ? await manual.promise : { code: 'AI_UNAVAILABLE' };
     else if (url === '/api/sales/arsenal') result = { items: [], customerStages: [] };
     else if (url.startsWith('/api/customers/')) result = { recommendation: { weapons: [{ id: 'history-material', title: 'history material' }] } };
@@ -162,7 +162,17 @@ test('late automatic result cannot overwrite manually entered text or become man
 });
 test('automatic success remains automatic without manual action', async () => {
   const h = await harness(); const auto = h.autoPending(); h.panel().onRegenerate(); await h.settle();
-  auto.resolve({ status:'READY', analysisSessionId:'automatic', analysis:{ recommendedReply:'zone reply', summary:'zone summary' } }); await h.settle();
+  auto.resolve({
+    status:'READY', analysisSessionId:'automatic', replyContract:'three-strategy-v4',
+    customerReply:{ short:'zone safe reply', standard:'zone reply', detailed:'zone next step' },
+    optionStatus:{ short:'ready', standard:'ready', detailed:'ready' },
+    optionCitations:{
+      short:[{source_id:'short-source', content_hash:'a'.repeat(64)}],
+      standard:[{source_id:'standard-source', content_hash:'b'.repeat(64)}],
+      detailed:[{source_id:'detail-source', content_hash:'c'.repeat(64)}]
+    },
+    analysis:{ summary:'zone summary' }
+  }); await h.settle();
   assert.equal(h.panel().reply, 'zone reply'); assert.equal(h.panel().mode, 'wecom'); assert.equal(h.panel().manualMessage, '');
   assert.equal(h.requests.some(r => r.url === '/api/sales/analyze'), false);
 });

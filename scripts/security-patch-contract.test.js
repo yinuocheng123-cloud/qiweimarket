@@ -18,7 +18,9 @@ const p0Scripts = scopeArgs.length ? Object.freeze({
 const selectedScope = scopeArgs.length ? require('./wecom-p0-release-scope').profileForVersion(scopeArgs[1]) : null;
 const isConversationWriteP0 = selectedScope?.version === 'v1.4.32-conversation-write-p0-test';
 const isYuanpeiFoundation = selectedScope?.version === 'v1.4.34-yuanpei-customer-foundation-test';
+const isYuanpeiCurrentReply = selectedScope?.version === 'v1.4.39-yuanpei-current-reply-test';
 const isPr115Staging = selectedScope?.version === 'v1.4.38-pr115-staging-test';
+const isMarketclawLifecycle = selectedScope?.version === 'v1.4.41-marketclaw-lifecycle-test';
 const callbackTestVersion = 'v1.4.23-wecom-callback-test';
 const integratedCallbackVersion = 'v1.4.26-wecom-callback-test';
 const formalTestVersion = 'v1.4.27-wecom-formal-test';
@@ -65,6 +67,25 @@ for (const name of Object.keys(previousLock.packages)) {
 }
 
 function verify(pkg, lock) {
+  if (isMarketclawLifecycle) {
+    assert.equal(selectedScope.baseline, '5e21061809d6fa3991da13aae4f3cab24c148a9f');
+    assert.equal(selectedScope.application, '49110b8aed999de1f5e3d130e92d76a3700a4a50');
+    const expected = clone(previousPackage);
+    expected.scripts.test = `${previousPackage.scripts.test} scripts/on-demand-conversation.test.js`;
+    expected.scripts['test:on-demand-conversation:browser'] = 'node scripts/continuous-current-reply-browser.test.cjs';
+    assert.deepEqual(pkg, expected, 'MarketClaw lifecycle only appends the two reviewed conversation test commands');
+    assert.deepEqual(lock, previousLock, 'MarketClaw lifecycle preserves the production dependency lock');
+    assert.equal(pkg.dependencies.next, '16.4.6');
+    return;
+  }
+  if (isYuanpeiCurrentReply) {
+    assert.equal(selectedScope.baseline, '35c7697944395ad94fd582f8273906c07109ea3c');
+    assert.equal(selectedScope.application, '55acd4f0d63ff2d11d8a4345291607c040813402');
+    assert.deepEqual(pkg, previousPackage, "Yuanpei current reply preserves the released package manifest");
+    assert.deepEqual(lock, previousLock, "Yuanpei current reply preserves the released dependency lock");
+    assert.equal(pkg.dependencies.next, "16.4.6");
+    return;
+  }
   if (isPr115Staging) {
     assert.equal(selectedScope.baseline, '54d0bf8cd7f065847394150aba3ab5ab0df16a4a');
     assert.equal(selectedScope.application, 'e1687f4214718fd3a186f1e8772676ac1cd8c11d');
@@ -354,6 +375,12 @@ async function main() {
       pkg => { pkg.scripts['test:conversation-write:http'] = 'echo PASS'; },
       pkg => { delete pkg.scripts['test:conversation-write:http']; }
     ] : []),
+    ...(isMarketclawLifecycle ? [
+      pkg => { pkg.scripts.test = previousPackage.scripts.test; },
+      pkg => { pkg.scripts.test += ' scripts/unapproved.test.js'; },
+      pkg => { delete pkg.scripts['test:on-demand-conversation:browser']; },
+      pkg => { pkg.scripts['test:on-demand-conversation:browser'] = 'echo PASS'; }
+    ] : []),
     ...(['v1.4.32-unified-entry-test','v1.4.32-integration-test'].includes(selectedScope?.version) ? [
       pkg => { pkg.scripts.test = 'echo PASS'; },
       pkg => { delete pkg.scripts.test; }
@@ -393,7 +420,7 @@ async function main() {
   }
   const nextVersion = require("next/package.json").version;
   const sharpVersion = JSON.parse(fs.readFileSync(path.join(root, "node_modules/sharp/package.json"), "utf8")).version;
-  assert.equal(nextVersion, isPr115Staging ? '16.4.6' : isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
+  assert.equal(nextVersion, isPr115Staging || isYuanpeiCurrentReply || isMarketclawLifecycle ? '16.4.6' : isCallbackTest || isConversationWriteP0 || isYuanpeiFoundation ? '16.4.3' : ['v1.4.24', 'v1.4.25', 'v1.4.26'].includes(selectedScope?.version) ? '16.4.2' : productionFreeze ? '16.3.8' : '16.3.3'); assert.equal(sharpVersion, productionFreeze ? '0.35.5' : '0.35.4');
   if (productionFreeze) assert.equal(require("source-map-js/package.json").version, "1.2.2");
   const sharp = require("sharp");
   const png = await sharp({create: {width: 8, height: 8, channels: 3, background: {r: 12, g: 34, b: 56}}}).png().toBuffer();

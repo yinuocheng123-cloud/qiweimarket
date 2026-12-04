@@ -1,0 +1,58 @@
+Local Next build kpy5PWuI9XqQvfbcn8nfv. Two synthetic enterprises. Loopback only.
+Selected result lines from the final HTTP and Chromium run. SHA256 of the complete local run log: 4647a9a3192e8632b7a55cdc4477434c132df33116a57340a77cb9cda6bffa5e.
+
+SIGNED_IN_WX_MANUAL_OWN 0 200 true
+SIGNED_IN_WX_MANUAL_CROSS 0 404 false
+SIGNED_IN_WX_MANUAL_OWN 1 200 true
+SIGNED_IN_WX_MANUAL_CROSS 1 404 false
+SIGNED_IN_WX_BARE_TOOLBAR 307 /wecom
+ANON_ENTRY advisor desktop 307 /wecom advisor
+ANON_ENTRY advisor wxwork-synthetic 307 /wecom advisor
+OWN advisor 0 200 customerPayload true
+CROSS advisor 0 404 foreignData false notFound true
+OWN advisor 1 200 customerPayload true
+CROSS advisor 1 404 foreignData false notFound true
+ANON_ENTRY arsenal desktop 307 /wecom arsenal
+ANON_ENTRY arsenal wxwork-synthetic 307 /wecom arsenal
+OWN arsenal 0 200 customerPayload true
+CROSS arsenal 0 404 foreignData false notFound true
+OWN arsenal 1 200 customerPayload true
+CROSS arsenal 1 404 foreignData false notFound true
+ANON_ENTRY customer-sandbox desktop 307 /wecom customer-sandbox
+ANON_ENTRY customer-sandbox wxwork-synthetic 307 /wecom customer-sandbox
+OWN customer-sandbox 0 200 customerPayload true
+CROSS customer-sandbox 0 404 foreignData false notFound true
+OWN customer-sandbox 1 200 customerPayload true
+CROSS customer-sandbox 1 404 foreignData false notFound true
+ANON_ENTRY action-log desktop 307 /wecom action-log
+ANON_ENTRY action-log wxwork-synthetic 307 /wecom action-log
+OWN action-log 0 200 customerPayload true
+CROSS action-log 0 404 foreignData false notFound true
+OWN action-log 1 200 customerPayload true
+CROSS action-log 1 404 foreignData false notFound true
+FOLLOWUPS_API anon 401  false
+FOLLOWUPS_API own 200  true
+FOLLOWUPS_API foreign 404 CUSTOMER_CONTEXT_FAILED false
+MANUAL_REAUTH no-cookie desktop 307 /wecom customer-sandbox-reselect previous-id-in-first-location false
+MANUAL_REAUTH_START no-cookie desktop 307 local-target-only
+MANUAL_REAUTH no-cookie wxwork 307 /wecom customer-sandbox-reselect previous-id-in-first-location false
+MANUAL_REAUTH_START no-cookie wxwork 307 local-target-only
+MANUAL_REAUTH server-revoked desktop 307 /wecom customer-sandbox-reselect previous-id-in-first-location false
+MANUAL_REAUTH_START server-revoked desktop 307 local-target-only
+MANUAL_REAUTH server-revoked wxwork 307 /wecom customer-sandbox-reselect previous-id-in-first-location false
+MANUAL_REAUTH_START server-revoked wxwork 307 local-target-only
+RESELECT_LANDING_HTTP 200 my-list true native false
+BROWSER_HEADER_ROLE_HTTP 403
+SHARED_HEADER_ROLE_CHECK 403 error-only no admin/customer data
+FIXED_MINE_QUERY_OVERRIDE_PASS same-tenant coworker fixture positive control enterprise scope and owner cannot override signed owner
+RESELECT_LIST_PATH /api/sales/my-customers
+RESELECT_LANDING_BROWSER_PASS explicit guidance owner list loaded foreign customer absent native workspace inactive
+RESELECT_HTTP_PASS oauth
+HTTP_FOUR_ROUTES_PASS {"authenticatedLogins":2,"anonymousPass":8,"ownPass":8,"crossPass":8,"wxOwn":2,"wxCross":2,"signedInBare":307}
+
+Final click and loop checks; complete log SHA256: 9a1d485be31a59643fbd39e171810df47c07b5b910018dee5376ed853b5b22c7
+CALLBACK_WITHOUT_SESSION bare desktop 307 SESSION_COOKIE_MISSING 200 terminal status page
+CALLBACK_WITHOUT_SESSION bare wxwork 307 SESSION_COOKIE_MISSING 200 terminal status page
+CALLBACK_WITHOUT_SESSION reselect desktop 307 SESSION_COOKIE_MISSING 200 terminal status page
+CALLBACK_WITHOUT_SESSION reselect wxwork 307 SESSION_COOKIE_MISSING 200 terminal status page
+RESELECT_LINK_MANUAL_PASS correct customer in URL/DOM/profile/history document=200 profile=200 history=200 two native-check intervals and foreground tested SDK/analysis/third-party=0

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { MARKETCLAW_SESSION_COOKIE, verifyMarketClawSession } from "@/lib/auth/session";
 import { logWecomOAuth } from "@/lib/wecom/oauth-observability";
-import { wecomOAuthTargetForDestination } from "@/lib/wecom/oauth-entry";
+import { wecomOAuthTargetForDestination, type WecomOAuthTarget } from "@/lib/wecom/oauth-entry";
 
 const EXACT_PUBLIC_PATHS = new Set([
   "/api/integrations/content-supply/v1/assets", // Dedicated server signature authentication; never session auth.
@@ -44,6 +44,16 @@ function isWecomClient(request: NextRequest) {
   return /\bwxwork\b/i.test(userAgent);
 }
 
+// The internal "我的客户" link: exactly one selected customer, explicitly manual.
+// Used only to decide whether a signed-in WeCom client repeats OAuth, and which fixed
+// OAuth entry recovers a missing session. The values are never logged, forwarded to
+// OAuth or stored.
+function manualSandboxSelection(request: NextRequest) {
+  const context = request.nextUrl.searchParams.getAll("context");
+  const customerId = request.nextUrl.searchParams.getAll("customerId");
+  return context.length === 1 && context[0] === "manual" && customerId.length === 1 && Boolean(customerId[0]?.trim());
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const wecomTarget = wecomOAuthTargetForDestination(pathname);
@@ -71,16 +81,26 @@ export async function proxy(request: NextRequest) {
   }
   // Toolbar URLs are OAuth entries even when the embedded browser omits wxwork.
   // A WeCom client must refresh its identity instead of trusting a stale signed cookie.
-  if (wecomTarget && !oauthReturn && (!session || isWecomClient(request))) {
+  // Sole exception: a member who already holds a signed session and opens one
+  // explicitly selected customer on the sandbox keeps that selection, because OAuth
+  // re-entry would drop it. The session, password-change, page identity and tenant
+  // checks below all still run.
+  // Without a valid signed session that selection cannot be kept: every parameter is
+  // dropped and the member re-authenticates onto the fixed reselect page, never onto
+  // the bare sandbox, whose native WeCom customer could be mistaken for the selected one.
+  const manualSandboxLink = wecomTarget === "customer-sandbox" && manualSandboxSelection(request);
+  if (wecomTarget && !oauthReturn && (!session || (isWecomClient(request) && !manualSandboxLink))) {
+    // manualSandboxLink only reaches this branch when the signed session is missing or invalid.
+    const entryTarget: WecomOAuthTarget = manualSandboxLink ? "customer-sandbox-reselect" : wecomTarget;
     logWecomOAuth("WECOM_TOOLBAR_OAUTH_FALLBACK", {
       cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value),
-      signedSessionPresent: Boolean(session), target: wecomTarget
+      signedSessionPresent: Boolean(session), target: entryTarget
     });
     if (wecomTarget === "reply") logWecomOAuth("SMART_REPLY_OAUTH_FALLBACK", { cookiePresent: Boolean(request.cookies.get(MARKETCLAW_SESSION_COOKIE)?.value) });
     const entry = request.nextUrl.clone();
     entry.pathname = "/wecom";
     entry.search = "";
-    entry.searchParams.set("target", wecomTarget);
+    entry.searchParams.set("target", entryTarget);
     return noStore(NextResponse.redirect(entry, 307));
   }
   if (session) {

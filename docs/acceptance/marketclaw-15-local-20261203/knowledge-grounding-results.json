@@ -1,0 +1,205 @@
+{
+  "baseline": "6c8b77099f57c7b76e0a853cd5dc05ab9837d46b",
+  "runtimeSha256": "5cf05daac4eff7a8918c93c9a808d370afa89ad4c839e707bd32e0f7e2f1c3a7",
+  "buildId": "LJUT_n3yNYDlUlKxNWKnN",
+  "environment": "isolated PostgreSQL, loopback Next and headless Chromium, synthetic enterprises",
+  "before": [
+    {
+      "scenario": "none",
+      "mode": "rules_only",
+      "retrieved": 0,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "none",
+      "mode": "normal_v2",
+      "retrieved": 0,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "shipping",
+      "mode": "rules_only",
+      "retrieved": 1,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "shipping",
+      "mode": "normal_v2",
+      "retrieved": 1,
+      "cited": 1,
+      "approvedSourceGap": false
+    },
+    {
+      "scenario": "cause",
+      "mode": "rules_only",
+      "retrieved": 1,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "cause",
+      "mode": "normal_v2",
+      "retrieved": 1,
+      "cited": 1,
+      "approvedSourceGap": false
+    }
+  ],
+  "after": [
+    {
+      "scenario": "disclaims",
+      "mode": "rules_only",
+      "retrieved": 1,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "disclaims",
+      "mode": "normal_v2",
+      "retrieved": 1,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "none",
+      "mode": "rules_only",
+      "retrieved": 0,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "none",
+      "mode": "normal_v2",
+      "retrieved": 0,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "shipping",
+      "mode": "rules_only",
+      "retrieved": 1,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "shipping",
+      "mode": "normal_v2",
+      "retrieved": 1,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "cause",
+      "mode": "rules_only",
+      "retrieved": 1,
+      "cited": 0,
+      "approvedSourceGap": true
+    },
+    {
+      "scenario": "cause",
+      "mode": "normal_v2",
+      "retrieved": 1,
+      "cited": 0,
+      "approvedSourceGap": true
+    }
+  ],
+  "manualHttp": [
+    {
+      "step": "login",
+      "http": 200,
+      "count": 1
+    },
+    {
+      "step": "owner_list",
+      "http": 200,
+      "selectedCustomerOwned": true
+    },
+    {
+      "step": "manual_customer",
+      "http": 200,
+      "selectedCustomer": true
+    },
+    {
+      "step": "seller_entered_communication",
+      "http": 200,
+      "typedOnly": true
+    },
+    {
+      "step": "three_tiers",
+      "nonempty": true,
+      "distinctStrings": 3,
+      "autoSend": false,
+      "correctCustomer": true,
+      "correctSource": false,
+      "containsProvidedCause": false,
+      "gap": true
+    },
+    {
+      "step": "citation_semantics",
+      "genericBodyMatchesBaselineWithFixtureSalutation": true,
+      "visibleSources": 0,
+      "gap": true
+    },
+    {
+      "step": "edit_reply",
+      "changedFromStandard": true,
+      "editorValueMatches": true
+    },
+    {
+      "step": "organize_followup",
+      "http": 200
+    },
+    {
+      "step": "confirm_edited_followup",
+      "http": 201,
+      "recordIdPresent": true
+    },
+    {
+      "step": "reread",
+      "profileHttp": 200,
+      "reportHttp": 200,
+      "followupHistoryHttp": 200,
+      "sameRecord": true,
+      "reportHasEditedAction": true,
+      "reportHasEditedResult": true,
+      "profileHasOriginalNote": true
+    },
+    {
+      "step": "persisted",
+      "count": 1,
+      "sameSession": true,
+      "sameMember": true,
+      "sameEnterprise": true,
+      "sameCustomer": true,
+      "storedActualAction": true,
+      "profileUpdated": true,
+      "externalSdkOrSendCalls": 0,
+      "finalReplyRecordedAsSent": false
+    },
+    {
+      "step": "LOCAL_MANUAL_LOOP_PASS"
+    }
+  ],
+  "unresolvedPilotDenial": {
+    "source": "Process principle not documented (synthetic)",
+    "before": {
+      "retrieved": 1,
+      "cited": 1,
+      "approvedSourceGap": false
+    },
+    "after": {
+      "retrieved": 1,
+      "cited": 1,
+      "approvedSourceGap": false
+    }
+  },
+  "sourceLogs": {
+    "baselineAnalysis": "9129a10ce6b6635706c7678ee8e04c853790a87d767822db631ed23f78823980",
+    "candidateAnalysis": "1f6dbf59a757105a9f8788e6aaf26ca77e6ab37da50411f3c51de3b85fb2efbd",
+    "candidateManualHttp": "2194b0f08222f1b0b1b534ab1110b2793f7aece7dc087f1c27e51c8d3811f942"
+  },
+  "realWeCom": "NOT_TESTED",
+  "productionChange": false
+}

@@ -1,0 +1,93 @@
+{
+  "observedAt": "2026-12-04T22:01:14+08:00",
+  "UNIQUE_GOAL": "恢复真实企微自动登录、授权消息连续读取和有依据三档回复，统一代码源并完成客户双端验收",
+  "CURRENT_PRODUCTION_COMMIT": "c82003a79d247e2bdf5bdafa3591206ed958cca1",
+  "GITHUB_MAIN_COMMIT": "35c7697944395ad94fd582f8273906c07109ea3c",
+  "PR124_HEAD": "10ffc58501588dce1b206a314383f1793f9c469c",
+  "PR124_STATUS": "DRAFT_OPEN_NOT_MERGED",
+  "V1_CI_STATUS": "FAILURE_47289390278",
+  "RELEASE_GATE_STATUS": "FAILURE_47289390233",
+  "LOGIN_RECOVERY": "NOT_VERIFIED",
+  "REAL_MESSAGE_READ": "BLOCKED",
+  "CONTINUOUS_READ": "LOCAL_FIX_PASS_REAL_NOT_VERIFIED",
+  "THREE_TIER_REPLY": "NOT_ACCEPTED",
+  "KNOWLEDGE_REFERENCE": "NOT_ACCEPTED",
+  "MANUAL_EDIT_PROTECTION": "LOCAL_PASS_REAL_NOT_VERIFIED",
+  "CUSTOMER_ISOLATION": "CI_AND_LOCAL_PASS_REAL_NOT_VERIFIED",
+  "MOBILE_ACCEPTANCE": "NOT_TESTED_REAL_WECOM",
+  "DESKTOP_ACCEPTANCE": "NOT_TESTED_REAL_WECOM",
+  "PRODUCTION_HEALTH": "APP_CADDY_POSTGRES_HEALTHY_HTTP200_ONLY",
+  "ROLLBACK_READINESS": "PARTIAL_IMAGE_CONFIG_BACKUP_PRESENT_RESTORE_NOT_TESTED",
+  "DEVIATION_VALUE": 0,
+  "DEVIATION_STATUS": "WITHIN_SCOPE",
+  "GOAL_PROGRESS": "完成生产只读核验、PR审查及本地连续读取修复；未完成业务恢复",
+  "PROGRESS_DELTA": "管理员批准已执行；门禁实际失败根因已定位；两个停读缺陷修前失败/修后通过",
+  "已完成": "26浏览器场景、40回复契约、RC11身份隔离及客户上下文静态契约通过；OOM比较离线通过",
+  "BLOCKER": "GitHub门禁失败；本地修复未推送及接受；磁盘不达标；DataZone配置缺失；真实OAuth/客户双端未验收",
+  "NEXT_SINGLE_ACTION": "取得已验证本地修复向PR124原分支推送的授权，更新开发头并复验两项GitHub门禁；不合并或发布",
+  "production": {
+    "host": "ecs-197424",
+    "version": "v1.4.41",
+    "containerId": "ebad4f1db8b8c97bde41a459b2faff079f6a7fca24644a15c2a5e237e1af636b",
+    "imageDigest": "sha256:4c3d6190b31aff14b4313e48cab7564461558ea063f7e4d85131de14b2f5a2d7",
+    "digestProvenance": "LOCAL_REPODIGEST_OFFICIAL_REGISTRY_NOT_VERIFIED",
+    "buildInfo": "HTTP401_NO_AUTHENTICATED_ENDPOINT_PROOF",
+    "compiledIdentity": "required-server-files and BUILD_ID agree with OCI c82003a/v1.4.41",
+    "runtimeIdentityDrift": "env still reports 58db28a/v1.4.6; compiled build is c82003a/v1.4.41",
+    "activePort": 3254,
+    "activeProfile": "/opt/marketclaw/release-runner/production.env",
+    "activeEnv": "/opt/marketclaw/release-runner/current-active.env",
+    "runtimeEnv": "/opt/marketclaw/release-artifacts/1.4.41-c82003a7/.active.runtime.env",
+    "database": "marketclaw_rc5_pilot",
+    "databaseHost": "postgres:5432",
+    "databaseVersion": "16.10",
+    "databaseMount": "/opt/marketclaw-shared-host/postgres/data",
+    "storageVolume": "marketclaw-rc9-shared-host_marketclaw-storage",
+    "availableKiB": 21678732,
+    "usage": "82%",
+    "capacityGate": "FAIL_REQUIRES_35GiB_AND_MAX70PCT",
+    "datazoneConfigured": {
+      "WECOM_DATAZONE_CORPS_JSON": false,
+      "WECOM_DATAZONE_PILOT_JSON": false,
+      "WECOM_DATAZONE_TARGET_MAP_JSON": false
+    },
+    "oomCapability": false,
+    "hostConfigOomKillDisable": null,
+    "rollbackVersion": "v1.4.40",
+    "rollbackCommit": "5e21061809d6fa3991da13aae4f3cab24c148a9f",
+    "rollbackDigest": "sha256:cc73c1af6db1dfb04a79dc1916cdb8f5cc0a041ff056d773bf586044ea84dd0d",
+    "latestBackup": "/opt/marketclaw/backups/1.4.41-c82003a-predeploy-20261204T122906Z",
+    "backupChecksumsPassed": 7,
+    "restoreTest": "NOT_EXECUTED",
+    "productionChanged": false
+  },
+  "localValidation": {
+    "browserBefore": {
+      "failed": 2
+    },
+    "browserAfter": {
+      "passed": 26,
+      "failed": 0
+    },
+    "replyContracts": {
+      "passed": 40,
+      "failed": 0
+    },
+    "rc11TenantContract": "PASS",
+    "customerContextSourceContracts": "PASS",
+    "customerContextDatabaseSuite": "NOT_RUN_NO_LOCAL_DATABASE",
+    "fullTypecheck": "NOT_RUN_ON_LOCAL_REVISION",
+    "fullBuild": "NOT_RUN_ON_LOCAL_REVISION",
+    "dependencyInstallation": false,
+    "dockerWslStarted": false,
+    "temporaryBrowser": "CLOSED",
+    "estimatedEvidenceBytes": "<1MiB",
+    "scopeRegression": {
+      "passed": 43,
+      "failed": 0
+    },
+    "fixedApplicationAndPackageLockContract": "PASS_NATIVE_ROUNDTRIP_NOT_RUN"
+  },
+  "localApplicationCommit": "49110b8aed999de1f5e3d130e92d76a3700a4a50",
+  "localExactScopePaths": 64
+}

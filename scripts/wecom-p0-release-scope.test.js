@@ -623,3 +623,45 @@ test('unified entry candidate preserves the accepted application and exact revie
   assert.throws(() => verifyCommittedCandidate(runner('', 'marketclaw_master.md'), p.version), /commit tracked changes/);
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
+
+test('MarketClaw lifecycle gate binds the production base and fixed packaging source', () => {
+  const { execFileSync } = require('node:child_process');
+  const baseline = '5e21061809d6fa3991da13aae4f3cab24c148a9f';
+  const packaging = '49110b8aed999de1f5e3d130e92d76a3700a4a50';
+  const profile = profileForVersion('v1.4.41-marketclaw-lifecycle-test');
+  assert.equal(profile.baseline, baseline);
+  assert.equal(profile.application, packaging);
+  const applicationFiles = execFileSync('git', ['diff', '--name-only', baseline, packaging], { encoding: 'utf8' }).trim().split('\n');
+  const gateFiles = [
+    '.github/workflows/v1-ci.yml',
+    '.github/workflows/v1-release-gate.yml',
+    'docs/version-history/2026-12-04-marketclaw-15-release-gate.md',
+    'scripts/marketclaw-lifecycle-release-scope.json',
+    'scripts/security-patch-contract.test.js',
+    'scripts/wecom-p0-release-scope.js',
+    'scripts/wecom-p0-release-scope.test.js'
+  ];
+  const expectedFiles = [...new Set([...applicationFiles, ...gateFiles])];
+  assertScope(expectedFiles, profile.version, baseline);
+  assert.throws(() => assertScope(expectedFiles.filter(file => file !== 'Dockerfile'), profile.version, baseline), /exact reviewed/);
+  assert.throws(() => assertScope([...expectedFiles, 'prisma/migrations/unreviewed.sql'], profile.version, baseline), /exact reviewed/);
+  assert.throws(() => assertScope(expectedFiles, profile.version, packaging), /incorrect reviewed baseline/);
+});
+
+test('MarketClaw lifecycle gate selects only PR 124 and carries forward every prior workflow', () => {
+  const { execFileSync } = require('node:child_process');
+  const { readFileSync } = require('node:fs');
+  const selector = "(github.event_name == 'pull_request' && github.repository == 'yinuocheng123-cloud/qiweimarket' && github.event.pull_request.number == 124 && github.base_ref == 'main' && github.head_ref == 'codex/marketclaw-15-lifecycle' && github.event.pull_request.head.repo.full_name == 'yfccccc/qiweimarket') && 'v1.4.41-marketclaw-lifecycle-test' || ";
+  // Workflow comparison stays on the original packaging anchor; the app repair does not alter workflows.
+  const packaging = 'c82003a79d247e2bdf5bdafa3591206ed958cca1';
+  for (const [filename, uses] of [['v1-ci.yml', 2], ['v1-release-gate.yml', 1]]) {
+    const workflow = '.github/workflows/' + filename;
+    const before = execFileSync('git', ['show', packaging + ':' + workflow], { encoding: 'utf8' });
+    const after = readFileSync(require('node:path').join(__dirname, '..', workflow), 'utf8');
+    const chunks = after.split(selector);
+    assert.equal(chunks.length - 1, uses);
+    assert.equal(chunks.join('').replace(/\r\n/g, '\n'), before.replace(/\r\n/g, '\n'));
+    const expression = '$' + '{{ ';
+    for (const chunk of chunks.slice(0, -1)) assert.ok(chunk.endsWith(expression));
+  }
+});

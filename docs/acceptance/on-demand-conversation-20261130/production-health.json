@@ -1,0 +1,9 @@
+{
+  "observedAtUtc": "2026-11-30T08:17:42.9126326Z",
+  "url": "https://market.zhengmu.cn/api/health",
+  "statusCode": 200,
+  "bodyStatus": "ok",
+  "release": "v1.4.40",
+  "exactCommitCurrentlyObserved": false,
+  "method": "read-only HTTPS health endpoint"
+}

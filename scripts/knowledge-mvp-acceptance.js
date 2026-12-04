@@ -123,16 +123,31 @@ function analysisFixture() {
   assert.equal(forgedResponse.status, 400);
   assert.equal(routeStore.rows.length, 1);
 
-  const citations = await knowledge.retrieveKnowledgeSources(store, "TENANT_001", "你们原木板材为什么稳定？");
-  assert.equal(citations.length, 1);
-  assert.equal(citations[0].name, "原配精材工艺介绍");
-  assert.equal(citations[0].location, "第2段");
-  assert.match(citations[0].excerpt, /二阶稳定/);
+  // 原问题保留。原资料只有“二阶稳定”关键词、没有原因：关键词召回不等于支持因果回答，应为 0 条。
+  const question = "你们原木板材为什么稳定？";
+  assert.equal((await knowledge.retrieveKnowledgeSources(store, "TENANT_001", question)).length, 0);
+  const ungrounded = knowledge.groundAnalysisWithKnowledge(analysisFixture(), []);
+  assert.deepEqual(ungrounded.replies, analysisFixture().replies);
+  assert.equal((ungrounded.knowledgeCitations || []).length, 0);
+  // 原资料对直接匹配的工艺步骤问题仍可正确取用。
+  const steps = await knowledge.retrieveKnowledgeSources(store, "TENANT_001", "二阶稳定、三阶精配是什么意思？");
+  assert.deepEqual(steps.map(item => [item.sourceId, item.location, item.excerpt]), [[inserted.id, "第2段", "一阶选材、二阶稳定、三阶精配。"]]);
+  // 同一数据集合加入只谈配送周期稳定的无关资料，以及其他企业的高相关资料：本企业均不得取用。
+  await knowledge.createKnowledgeSource(store, "TENANT_001", knowledge.prepareKnowledgeSource({ name: "配送安排", text: "配送安排\n本地订单的配送周期稳定，通常按约定日期送达。" }));
+  const otherCausal = await knowledge.createKnowledgeSource(store, "TENANT_B", knowledge.prepareKnowledgeSource({ name: "窑干养护记录", text: "窑干养护\n原木板材经窑内控温干燥后再养护，内部应力释放，所以尺寸稳定。" }));
+  assert.equal((await knowledge.retrieveKnowledgeSources(store, "TENANT_001", question)).length, 0);
+  assert.deepEqual((await knowledge.retrieveKnowledgeSources(store, "TENANT_B", question)).map(item => item.sourceId), [otherCausal.id]);
+  // 语义相关正例（合成测试资料，标题不复述问题）：只返回这份资料第 2 段、含明确原因的原文。
+  const causalSentence = "本组原木板材先分段干燥，再静置调湿。板材内部的含水率差减小，所以在同一环境下尺寸较稳定。";
+  const causalPrepared = knowledge.prepareKnowledgeSource({ name: "干燥调湿工序", text: `干燥调湿工序\n${causalSentence}` });
+  const causal = await knowledge.createKnowledgeSource(store, "TENANT_001", causalPrepared);
+  const citations = await knowledge.retrieveKnowledgeSources(store, "TENANT_001", question);
+  assert.deepEqual(citations.map(item => [item.sourceId, item.contentHash, item.location, item.excerpt]), [[causal.id, causalPrepared.contentHash, "第2段", causalSentence]]);
   const grounded = knowledge.groundAnalysisWithKnowledge(analysisFixture(), citations);
   // Citation attachment preserves actual generated replies; it must not invent replacements.
   assert.deepEqual(grounded.replies, analysisFixture().replies);
   assert.doesNotMatch(grounded.replies.standard, /根据《|YF-|YAI-|风险边界|不得由\s*AI|system|prompt|context/i);
-  assert.equal(grounded.knowledgeCitations[0].location, "第2段");
+  assert.deepEqual(grounded.knowledgeCitations.map(item => [item.sourceId, item.location]), [[causal.id, "第2段"]]);
 
   const other = knowledge.prepareKnowledgeSource({ name: "企业B私有资料", text: "北辰企业采用五步恒温工艺。" });
   await knowledge.createKnowledgeSource(store, "TENANT_B", other);
@@ -167,6 +182,7 @@ function analysisFixture() {
   if (previousFlag === undefined) delete process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED;
   else process.env.MARKETCLAW_KNOWLEDGE_V1_ENABLED = previousFlag;
   assert.equal(knowledge.knowledgeMvpEnabled(), false);
+  assert.deepEqual(await knowledge.retrieveKnowledgeSources(store, "TENANT_001", question), []);
 
   const routeSource = fs.readFileSync(path.join(root, "app", "api", "admin", "knowledge", "route.ts"), "utf8");
   const adminSource = fs.readFileSync(path.join(root, "components", "admin-knowledge-panel.tsx"), "utf8");
@@ -186,6 +202,10 @@ function analysisFixture() {
     uploadTest: "PASS",
     databaseWriteTest: "PASS",
     retrievalTest: "PASS",
+    keywordOnlySourceForCausalQuestion: "0_CITATIONS",
+    unrelatedDeliveryStability: "0_CITATIONS",
+    causalSourceParagraph2: "PASS",
+    processStepQuestion: "PASS",
     citationDisplayTest: "PASS",
     tenantIsolationTest: "PASS",
     duplicateRejectionTest: "PASS",

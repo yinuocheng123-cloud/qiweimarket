@@ -23,9 +23,17 @@ function Run([string]$File, [string[]]$Arguments) {
 }
 function Assert-ServerCapacity {
   if ($CapacityExceptionPath) {
-    Run node @((Join-Path $root 'scripts/release-capacity-exception.cjs'),'validate',$CapacityExceptionPath,$Version,$Commit,$ImageDigest)
-    # The remote one-use supervisor measures and enforces the full dynamic budget
-    # before the runner can pull, back up, migrate or start a container.
+    $exceptionScript = Join-Path $root 'scripts/release-capacity-exception.cjs'
+    if ($Version -eq 'v1.4.39') {
+      if ($ImageSource -ne 'Offline') { throw 'measured pilot requires the fixed offline archive' }
+      $approval = [Convert]::ToBase64String([IO.File]::ReadAllBytes($CapacityExceptionPath))
+      $probe = (Get-Content -LiteralPath $exceptionScript -Raw).Replace([string][char]13, '') +
+        [char]10 + "main(['preflight','$Version','$Commit','$ImageDigest','$approval']).catch(reportFailure);" + [char]10
+      $probe | & ssh @sshOptions $ServerTarget 'node -'
+      if ($LASTEXITCODE -ne 0) { throw 'measured pilot capacity preflight failed; release transfer is blocked' }
+    } else {
+      Run node @($exceptionScript,'validate',$CapacityExceptionPath,$Version,$Commit,$ImageDigest)
+    }
     return
   }
   $capacityScript = (Get-Content -Raw -LiteralPath (Join-Path $root 'deployment/shared-host/scripts/common.sh')).Replace([string][char]13, '') + [char]10 + 'capacity_gate' + [char]10
@@ -78,6 +86,7 @@ try {
   if ($ImageSource -eq 'Offline') {
     Run scp ($scpOptions + @($ArchivePath,($ServerTarget + ":$archiveArg")))
     Run scp ($scpOptions + @($checksum,($ServerTarget + ":$checksumArg")))
+    Run ssh ($sshOptions + @($ServerTarget,"chmod 600 -- '$archiveArg' '$checksumArg'"))
   }
   $remoteCommand = "MARKETCLAW_FORMAL_RELEASE_APPROVED=RELEASE_APPROVED_MARKETCLAW_ONLY MARKETCLAW_FORMAL_SLOT_PROFILE=/opt/marketclaw/release-runner/production.env sh '$remote/release-formal-slot.sh' '$Version' '$Commit' '$remote/release-build.json' '$archiveArg' '$checksumArg' '$remote/release-production-smoke.cjs' '$ImageDigest'"
   if ($CapacityExceptionPath) {

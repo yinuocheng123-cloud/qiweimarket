@@ -1,0 +1,65 @@
+{
+  "kind": "SYNTHETIC_SDK_HTTP_REAL_REACT_BROWSER",
+  "results": [
+    {
+      "name": "A hidden sidebar zero AI",
+      "status": "PASS"
+    },
+    {
+      "name": "B first open once and idle no prepare",
+      "status": "PASS"
+    },
+    {
+      "name": "C new message updates current customer",
+      "status": "PASS"
+    },
+    {
+      "name": "D five messages coalesce latest",
+      "status": "PASS"
+    },
+    {
+      "name": "E closed sidebar no AI or observation",
+      "status": "PASS"
+    },
+    {
+      "name": "F reopen latest once unchanged reuse",
+      "status": "PASS"
+    },
+    {
+      "name": "G duplicate notification no prepare",
+      "status": "PASS"
+    },
+    {
+      "name": "H switched customer rejects late response",
+      "status": "PASS"
+    },
+    {
+      "name": "I manual draft survives late response",
+      "status": "PASS"
+    },
+    {
+      "name": "J unmount stops work",
+      "status": "PASS"
+    },
+    {
+      "name": "K pagehide stops work without visibility event",
+      "status": "PASS"
+    },
+    {
+      "name": "M draft survives focus and reopen of same customer",
+      "status": "PASS"
+    },
+    {
+      "name": "N closed sidebar never probes or analyzes a switched customer",
+      "status": "PASS"
+    },
+    {
+      "name": "O new burst during old analysis is not lost",
+      "status": "PASS"
+    },
+    {
+      "name": "L no message zero AI",
+      "status": "PASS"
+    }
+  ]
+}

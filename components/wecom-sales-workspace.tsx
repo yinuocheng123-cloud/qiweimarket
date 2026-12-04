@@ -16,6 +16,7 @@ import styles from "./wecom-sales-workspace.module.css";
 type Customer = { id: string; name: string; stage?: string; stageLabel?: string; currentStageId?: string; coreNeed?: string; nextAction?: string; nextFollowUpAt?: string; lastFollowUpAt?: string; owner?: { id: string; name: string } | null };
 type Draft = { id: string; fields: FollowupFields; actualAction?: string; actualResult?: string; customerResponse?: string; followUpAt?: string; planMode?: FollowupPlanMode };
 type History = { pending: Draft[]; confirmed: Array<Draft & { confirmedBy: string; confirmedAt: string; sourceReference: string }>; previousRecords?: Array<{ id: string; operator: string; originalCommunication: string; actionTaken: string; nextAction: string; createdAt: string; usedWeapons: Array<{ id: string; title: string }> }> };
+type HistoryResult = History & { customer: Customer | null };
 type Material = {
   id: string; title: string; category: string; description: string; script: string; sourceAssetId?: string | null; url: string;
   applicableStage?: string; applicableStageCode?: string; audience?: string; useScenario?: string; nextAction?: string; knowledgeReference?: string;
@@ -41,6 +42,7 @@ const messages: Record<string, string> = {
   NETWORK_ERROR: "网络异常，请稍后重试。", CONTEXT_CHANGED: "当前客户已切换，请核对客户后再操作。",
   WECOM_CHAT_CONTEXT_REQUIRED: "请从企业微信外部单聊工具栏打开当前客户会话。",
   BLOCKED_DATAZONE_PERMISSION: "DataZone 权限尚未开通（48002）。",
+  DATAZONE_PROTOCOL_MISMATCH: "专区返回协议不匹配。当前试点需要三档独立回复及逐档引用，请核对已发布模型和程序版本。",
   DUPLICATE_SEND_BLOCKED: "本条回复已发送或正在发送，已阻止重复操作。",
   SEND_CHAT_MESSAGE_FAILED: "发送失败，回复内容已保留，可重试。"
 };
@@ -54,7 +56,6 @@ function SalesTabIcon({ tab }: { tab: SalesTab }) {
   </svg>;
 }
 
-function wait(milliseconds: number) { return new Promise(resolve => window.setTimeout(resolve, milliseconds)); }
 
 const weaponCategoryLabels: Record<string, string> = {
   product_weapon: "产品资料",
@@ -96,23 +97,42 @@ function WeaponCards({ items, copy, customerId = "" }: { items: Material[]; copy
 function manualAnalysisStorageKey(memberId: string, customerId: string) {
   return `marketclaw:analysis-session:${memberId}:${customerId}`;
 }
-async function api(path: string, body?: unknown) {
-  const response = await fetch(path, body === undefined ? { cache: "no-store", signal: AbortSignal.timeout(35000) } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(35000) });
+async function api(path: string, body?: unknown, signal?: AbortSignal) {
+  const response = await fetch(path, body === undefined ? { cache: "no-store", signal: signal ?? AbortSignal.timeout(35000) } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: signal ?? AbortSignal.timeout(35000) });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) throw new Error(result?.code || (response.status === 401 ? "AUTH_INVALID" : response.status === 403 ? "MEMBER_FORBIDDEN" : "NETWORK_ERROR"));
   return result;
 }
+async function probeApi(path: string, body: unknown, controller: AbortController) {
+  const timeout = window.setTimeout(() => controller.abort(new Error("NETWORK_ERROR")), 35000);
+  try { return await api(path, body, controller.signal); }
+  finally { window.clearTimeout(timeout); }
+}
+// One history request for manual refreshes and native probes. It only reads;
+// the caller decides when the result may be shown.
+function fetchHistory(id: string, controller?: AbortController): Promise<HistoryResult> {
+  const url = `/api/sales/followups?customerId=${encodeURIComponent(id)}`;
+  return controller ? probeApi(url, undefined, controller) : api(url);
+}
 export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, initialCustomer, initialManual = false }: { initialTab: SalesTab; enterpriseName: string; memberId: string; initialCustomer?: Customer; initialManual?: boolean }) {
   const [tab, setTab] = useState(initialTab);
   const [context, setContext] = useState<Context>({ ...emptyContext, status: "LOADING" });
+  const [contextChecking, setContextChecking] = useState(false);
   const activeContext = useRef(context);
   const revisions = useRef(new ContextRevision());
   const currentRevision = useRef(0);
-  const probing = useRef<Promise<boolean> | null>(null);
+  const probing = useRef<{ promise: Promise<boolean>; controller: AbortController } | null>(null);
   const mounted = useRef(true);
+  const sidebarVisible = useRef(true);
   const activeAnalysisSession = useRef("");
   const userOwnsReply = useRef(false);
   const replyRequestVersion = useRef(0);
+  const replyFlight = useRef<AbortController | null>(null);
+  const replyFailures = useRef(0);
+  const publishedReply = useRef("");
+  const observedWork = useRef("");
+  const pendingWork = useRef({ key: "", since: 0 });
+  const replyCheck = useRef<((regenerate?: boolean) => void) | null>(null);
   const [manualInputActive, setManualInputActive] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [historyRevision, setHistoryRevision] = useState(0);
@@ -142,6 +162,11 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
     activeAnalysisSession.current = "";
     userOwnsReply.current = false; setManualInputActive(false);
     replyRequestVersion.current += 1;
+    replyFlight.current?.abort();
+    replyFailures.current = 0;
+    publishedReply.current = "";
+    observedWork.current = "";
+    pendingWork.current = { key: "", since: 0 };
     activeContext.current = next; setContext(next);
     setAnalysis(null); setMaterials([]); setReply(""); setManualMessage(""); setCurrentReply(null); setReplyStatus("loading"); setReplyError(""); setHistory({ pending: [], confirmed: [] });
     setCustomerRecommendation(null);
@@ -150,21 +175,28 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
   }, []);
   const valid = useCallback((revision: number) => mounted.current && revisions.current.current(revision), []);
   const refreshHistory = useCallback(async (id: string, revision: number) => {
-    const result = await api(`/api/sales/followups?customerId=${encodeURIComponent(id)}`);
+    const result = await fetchHistory(id);
     if (valid(revision)) { setHistory(result); setCustomer(result.customer); }
   }, [valid]);
+  const cancelProbe = useCallback(() => {
+    probing.current?.controller.abort();
+    probing.current = null;
+  }, []);
   const probe = useCallback((): Promise<boolean> => {
+    if (!sidebarVisible.current || document.visibilityState !== "visible") return Promise.resolve(false);
     // An explicitly selected local customer is an offline record context. Native
     // SDK probes must not replace it or import another chat's communication.
     if (activeContext.current.status === "MATCHED" && !activeContext.current.externalUserId) return Promise.resolve(true);
-    if (probing.current) return probing.current;
+    if (probing.current) return probing.current.promise;
+    const controller = new AbortController();
+    const current = (revision: number) => valid(revision) && !controller.signal.aborted;
     const original = activeContext.current;
     const before = currentRevision.current;
     let requestRevision = before;
     const operation = (async () => {
       try {
         const external = await readCurrentExternalContact();
-        if (!valid(before)) return false;
+        if (!current(before)) return false;
         if (!external) {
           if (original.status === "LOADING" && !original.externalUserId && initialCustomer && !/wxwork/i.test(navigator.userAgent)) {
             const revision = updateContext({ ...emptyContext, status: "MATCHED", customerId: initialCustomer.id, customerName: initialCustomer.name });
@@ -175,62 +207,120 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
         if (original.externalUserId === external && original.status !== "LOADING") return true;
         const revision = updateContext({ ...emptyContext, externalUserId: external, status: "LOADING" });
         requestRevision = revision;
-        const result = await api("/api/sales/context", { externalUserId: external, action: "resolve" });
-        if (!valid(revision)) return false;
+        const result = await probeApi("/api/sales/context", { externalUserId: external, action: "resolve" }, controller);
+        if (!current(revision)) return false;
         // The native conversation can change while the server is resolving the first ID.
         if (await readCurrentExternalContact() !== external) throw new Error("CONTEXT_CHANGED");
-        if (!valid(revision)) return false;
+        if (!current(revision)) return false;
+        // Keep the history in a local until the visible chat is verified again:
+        // it can switch to another customer while this request is in flight.
+        let loaded: HistoryResult | null = null;
+        if (result.customerId) {
+          loaded = await fetchHistory(result.customerId, controller);
+          if (!current(revision)) return false;
+          if (await readCurrentExternalContact() !== external) throw new Error("CONTEXT_CHANGED");
+          if (!current(revision)) return false;
+        }
+        // No await below: context, history and customer are shown together.
         activeContext.current = result; setContext(result); setManual(false);
-        if (result.customerId) await refreshHistory(result.customerId, revision);
+        if (loaded) { setHistory(loaded); setCustomer(loaded.customer); }
         return false;
       } catch (caught) {
-        if (valid(requestRevision)) {
+        if (valid(requestRevision) && probing.current?.controller === controller) {
           if (activeContext.current.externalUserId || activeContext.current.status === "LOADING") updateContext({ ...emptyContext });
           setError(caught instanceof Error ? caught.message : "CUSTOMER_CONTEXT_FAILED");
         }
         return !original.externalUserId && original.status === "MATCHED";
       }
     })();
-    probing.current = operation;
-    void operation.finally(() => { if (probing.current === operation) probing.current = null; });
+    probing.current = { promise: operation, controller };
+    void operation.finally(() => { if (probing.current?.controller === controller) probing.current = null; });
     return operation;
   }, [refreshHistory, updateContext, valid, initialCustomer]);
-  const loadCurrentReply = useCallback(async (regenerate = false) => {
+  // One bounded request per check; the effect owns the next check and its lifecycle.
+  const loadCurrentReply = useCallback(async (regenerate = false): Promise<number | null> => {
     const snapshot = activeContext.current;
     const revision = currentRevision.current;
-    if (snapshot.status !== "MATCHED" || !snapshot.customerId || !snapshot.externalUserId || userOwnsReply.current) return;
+    if (!sidebarVisible.current || document.visibilityState !== "visible" || snapshot.status !== "MATCHED" || !snapshot.customerId || !snapshot.externalUserId) return null;
+    if (userOwnsReply.current) return null; // Human ownership pauses work until this draft is copied successfully or discarded.
+    if (replyFlight.current) return 1200;
+    const controller = new AbortController();
+    replyFlight.current = controller;
     const requestVersion = ++replyRequestVersion.current;
-    const requestIsCurrent = () => valid(revision) && !userOwnsReply.current && replyRequestVersion.current === requestVersion;
-    setReplyStatus("loading"); setReplyError("");
+    const requestIsCurrent = () => document.visibilityState === "visible" && valid(revision) && !controller.signal.aborted && !userOwnsReply.current && replyRequestVersion.current === requestVersion;
+    const timeout = window.setTimeout(() => controller.abort(new Error("NETWORK_ERROR")), 35000);
+    if (!publishedReply.current) setReplyStatus("loading");
+    setReplyError("");
     try {
       const native = await readCurrentWecomContext();
-      if (!requestIsCurrent()) return;
+      if (!requestIsCurrent()) return 5000;
       if (native.entry !== "single_chat_tools" || native.externalUserId !== snapshot.externalUserId) throw new Error("WECOM_CHAT_CONTEXT_REQUIRED");
-      for (let attempt = 0; attempt < 20; attempt += 1) {
-        const result = await api("/api/sales/current-conversation-reply", {
-          customerId: snapshot.customerId,
-          externalUserId: snapshot.externalUserId,
-          regenerate: regenerate && attempt === 0
-        });
-        if (!requestIsCurrent()) return;
-        if (result.status === "READY") {
-          const standard = result.analysis.recommendedReply;
-          const analysisSessionId = result.analysisSessionId || result.messageId;
-          const normalized = { ...result, analysisSessionId, primaryQuestion: result.primaryQuestion || result.analysis.summary || "", customerReply: result.customerReply ?? { short: standard, standard, detailed: standard } };
-          setCurrentReply(normalized); setReply(normalized.customerReply.standard); setReplyStatus("ready"); return;
-        }
-        if (result.status === "WAITING_FOR_CUSTOMER_MESSAGE") { setReplyStatus("waiting"); return; }
-        await wait(1200);
-        if (!requestIsCurrent()) return;
+      const observed = await api("/api/sales/current-conversation-reply", {
+        customerId: snapshot.customerId, externalUserId: snapshot.externalUserId, observeOnly: true
+      }, controller.signal);
+      if (!requestIsCurrent()) return null;
+      if (observed.status !== "OBSERVED" || typeof observed.workKey !== "string") throw new Error("DATAZONE_PROTOCOL_MISMATCH");
+      if (!observed.workKey) {
+        if (!publishedReply.current) setReplyStatus("waiting");
+        return 5000;
       }
-      throw new Error("DATAZONE_UNAVAILABLE");
+      if (!regenerate && !observed.pending && observed.workKey === observedWork.current) return 5000;
+      // Wait for a short quiet period, then analyze the latest complete state.
+      // Repeated notifications only change this cursor; they do not create AI jobs.
+      if (!observed.pending) {
+        if (pendingWork.current.key !== observed.workKey) pendingWork.current = { key: observed.workKey, since: Date.now() };
+        if (Date.now() - pendingWork.current.since < 750) return 750;
+      }
+      if (await readCurrentExternalContact() !== snapshot.externalUserId) { void probe(); return null; }
+      if (!requestIsCurrent()) return null;
+      const result = await api("/api/sales/current-conversation-reply", {
+        customerId: snapshot.customerId, externalUserId: snapshot.externalUserId, regenerate
+      }, controller.signal);
+      if (!requestIsCurrent()) return 5000;
+      // A native chat may change before the periodic identity probe resolves.
+      if (await readCurrentExternalContact() !== snapshot.externalUserId) { void probe(); return 5000; }
+      if (!requestIsCurrent()) return 5000;
+      replyFailures.current = 0;
+      if (result.status === "READY") {
+        const analysisSessionId = result.analysisSessionId || result.messageId;
+        const modes = ["short", "standard", "detailed"] as const;
+        if (result.replyContract !== "three-strategy-v4" || !result.optionStatus || !result.optionCitations) throw new Error("DATAZONE_PROTOCOL_MISMATCH");
+        if (!result.customerReply || modes.some(key => typeof result.customerReply[key] !== "string")) throw new Error("DATAZONE_RESULT_FAILED");
+        const readyTexts = modes.filter(key => result.optionStatus[key] === "ready").map(key => result.customerReply[key].trim());
+        if (readyTexts.some(text => !text) || new Set(readyTexts).size !== readyTexts.length) throw new Error("DATAZONE_RESULT_FAILED");
+        const normalized = { ...result, analysisSessionId, primaryQuestion: result.primaryQuestion || result.analysis.summary || "" };
+        if (publishedReply.current !== analysisSessionId) {
+          publishedReply.current = analysisSessionId;
+          setCurrentReply(normalized); setReply(normalized.customerReply.standard);
+        }
+        setReplyStatus("ready");
+        observedWork.current = observed.workKey;
+        return 5000;
+      }
+      if (result.status === "WAITING_FOR_CUSTOMER_MESSAGE") {
+        if (!publishedReply.current) setReplyStatus("waiting");
+        observedWork.current = observed.workKey;
+        return 5000;
+      }
+      if (result.status === "ANALYZING") return 1200;
+      throw new Error("DATAZONE_RESULT_FAILED");
     } catch (caught) {
-      if (!requestIsCurrent()) return;
-      const code = caught instanceof Error ? caught.message : "DATAZONE_UNAVAILABLE";
+      if (!valid(revision) || userOwnsReply.current || replyRequestVersion.current !== requestVersion) return 5000;
+      // Lifecycle cancellation is silent; a deadline is a retryable network failure.
+      if (controller.signal.aborted && controller.signal.reason?.message !== "NETWORK_ERROR") return 5000;
+      const code = controller.signal.aborted || caught instanceof TypeError ? "NETWORK_ERROR" : caught instanceof Error ? caught.message : "DATAZONE_UNAVAILABLE";
       setReplyError(code);
-      setReplyStatus(code === "BLOCKED_DATAZONE_PERMISSION" || code === "WECOM_CHAT_CONTEXT_REQUIRED" ? "blocked" : code === "DATAZONE_NO_NOTIFICATION" || code === "DATAZONE_NOT_CONFIGURED" ? "disconnected" : "error");
+      setReplyStatus(["BLOCKED_DATAZONE_PERMISSION", "WECOM_CHAT_CONTEXT_REQUIRED", "DATAZONE_PILOT_MEMBER_FORBIDDEN"].includes(code) ? "blocked" : code === "DATAZONE_NO_NOTIFICATION" || code === "DATAZONE_NOT_CONFIGURED" ? "disconnected" : "error");
+      if (code === "DATAZONE_NO_NOTIFICATION") return 5000;
+      // Unknown/safety errors stop. Only known temporary failures are retried.
+      if (!["NETWORK_ERROR", "DATAZONE_UNAVAILABLE", "DATAZONE_KNOWLEDGE_PENDING", "DATAZONE_HTTP_429", "DATAZONE_HTTP_502", "DATAZONE_HTTP_503", "DATAZONE_HTTP_504"].includes(code)) return null;
+      replyFailures.current = Math.min(replyFailures.current + 1, 4);
+      return Math.min(5000 * 2 ** (replyFailures.current - 1), 30000);
+    } finally {
+      window.clearTimeout(timeout);
+      if (replyFlight.current === controller) replyFlight.current = null;
     }
-  }, [valid]);
+  }, [probe, valid]);
   const loadManualReply = useCallback(async () => {
     const snapshot = activeContext.current;
     const revision = currentRevision.current;
@@ -291,6 +381,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
   }, [manualMessage, memberId, probe, valid]);
   function editManualMessage(value: string) {
     replyRequestVersion.current += 1;
+    replyFlight.current?.abort();
     userOwnsReply.current = true; setManualInputActive(true);
     activeAnalysisSession.current = "";
     setManualMessage(value); setBusy(false); setAnalysis(null); setMaterials([]);
@@ -298,32 +389,83 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
   }
   useEffect(() => {
     mounted.current = true;
+    sidebarVisible.current = document.visibilityState === "visible";
     if (initialCustomer && (initialManual || !/wxwork/i.test(navigator.userAgent)) && activeContext.current.status === "LOADING" && !activeContext.current.externalUserId) {
       const revision = updateContext({ ...emptyContext, status: "MATCHED", customerId: initialCustomer.id, customerName: initialCustomer.name });
       void refreshHistory(initialCustomer.id, revision).catch(caught => { if (valid(revision)) setError(caught instanceof Error ? caught.message : "NETWORK_ERROR"); });
     } else void probe();
     const nativeContext = () => Boolean(activeContext.current.externalUserId) || activeContext.current.status === "LOADING";
-    const foreground = () => { if (document.visibilityState === "visible") void probe(); };
-    const visibility = () => {
-      if (document.visibilityState !== "visible" && /wxwork/i.test(navigator.userAgent) && nativeContext()) {
-        updateContext({ ...emptyContext, status: "LOADING" });
-        probing.current = null;
-      } else foreground();
+    const foreground = () => { if (sidebarVisible.current && document.visibilityState === "visible") void probe(); };
+    let contextTimer: number | undefined;
+    const startContextChecks = () => {
+      window.clearInterval(contextTimer);
+      if (sidebarVisible.current && document.visibilityState === "visible") contextTimer = window.setInterval(foreground, 2500);
     };
-    const restore = (event: PageTransitionEvent) => { if (event.persisted && nativeContext()) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; foreground(); } };
+    let check = 0;
     const focus = () => {
-      // Some native clients only deliver focus when returning from another chat.
-      // Hide the old customer's data before waiting for the native bridge.
-      if (/wxwork/i.test(navigator.userAgent) && nativeContext()) { updateContext({ ...emptyContext, status: "LOADING" }); probing.current = null; }
-      foreground();
+      if (!sidebarVisible.current || document.visibilityState !== "visible") return;
+      const currentCheck = ++check;
+      if (/wxwork/i.test(navigator.userAgent) && nativeContext()) {
+        // Conceal the previous customer's view during native revalidation, but
+        // retain a human draft when the verified customer has not changed.
+        setContextChecking(true); replyFlight.current?.abort(); replyRequestVersion.current += 1;
+      }
+      void probe().finally(() => { if (mounted.current && currentCheck === check) setContextChecking(false); });
     };
+    const hide = () => {
+      sidebarVisible.current = false;
+      check += 1;
+      cancelProbe();
+      window.clearInterval(contextTimer);
+      replyFlight.current?.abort();
+      replyRequestVersion.current += 1;
+    };
+    const visibility = () => { if (document.visibilityState === "visible") { sidebarVisible.current = true; startContextChecks(); focus(); } else hide(); };
+    const restore = () => { sidebarVisible.current = document.visibilityState === "visible"; startContextChecks(); if (nativeContext()) focus(); };
+    window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", restore);
     window.addEventListener("focus", focus); document.addEventListener("visibilitychange", visibility);
-    const timer = window.setInterval(foreground, 2500);
-    return () => { mounted.current = false; currentRevision.current = revisions.current.advance(); window.clearInterval(timer); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pageshow", restore); };
-  }, [probe, updateContext, initialCustomer, initialManual, refreshHistory, valid]);
+    startContextChecks();
+    return () => { mounted.current = false; hide(); currentRevision.current = revisions.current.advance(); window.removeEventListener("pagehide", hide); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pageshow", restore); };
+  }, [probe, cancelProbe, updateContext, initialCustomer, initialManual, refreshHistory, valid]);
   useEffect(() => {
-    if (tab === "reply" && context.status === "MATCHED" && context.externalUserId) void loadCurrentReply();
+    if (tab !== "reply" || context.status !== "MATCHED" || !context.externalUserId) return;
+    let active = true, suspended = false, running = false, pending = false, regenerateNext = false;
+    let timer: number | undefined;
+    const schedule = (delay: number) => {
+      window.clearTimeout(timer);
+      if (active && !suspended && document.visibilityState === "visible") timer = window.setTimeout(() => void run(), delay);
+    };
+    const run = async (regenerate = false) => {
+      if (!active || suspended || !sidebarVisible.current || document.visibilityState !== "visible") return;
+      regenerateNext ||= regenerate;
+      if (running) { pending = true; return; }
+      window.clearTimeout(timer);
+      running = true; pending = false;
+      const requestedRegeneration = regenerateNext; regenerateNext = false;
+      const delay = await loadCurrentReply(requestedRegeneration);
+      running = false;
+      if (delay !== null) schedule(pending ? Math.min(delay, 1200) : delay);
+    };
+    const pause = () => {
+      suspended = true;
+      window.clearTimeout(timer);
+      replyFlight.current?.abort();
+    };
+    const resume = () => { suspended = false; observedWork.current = ""; void run(); };
+    const visibility = () => { if (document.visibilityState === "visible") resume(); else pause(); };
+    replyCheck.current = run;
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", resume);
+    void run();
+    return () => {
+      active = false; pause();
+      if (replyCheck.current === run) replyCheck.current = null;
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", resume);
+    };
   }, [tab, context.status, context.customerId, context.externalUserId, loadCurrentReply]);
   useEffect(() => {
     if (context.status !== "MATCHED" || !context.customerId || context.externalUserId) return;
@@ -396,6 +538,17 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
     setNotice(copied ? "已复制" : "复制失败，请长按文字手动复制。");
     return copied;
   }
+  async function copyCurrentReply(): Promise<boolean> {
+    const revision = currentRevision.current;
+    const draftVersion = replyRequestVersion.current;
+    const copied = await copy(reply);
+    // A late clipboard completion must not release a newer draft or another customer.
+    if (copied && valid(revision) && draftVersion === replyRequestVersion.current && userOwnsReply.current) {
+      userOwnsReply.current = false;
+      replyCheck.current?.();
+    }
+    return copied;
+  }
   const matched = context.status === "MATCHED";
   const manualReplyMode = !matched || !context.externalUserId || manualInputActive;
   const recommendedMaterials = analysis ? materials : (customerRecommendation?.weapons ?? []);
@@ -407,11 +560,12 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
     && (typeFilter === "all" || item.category === typeFilter)
   ));
   const currentStageName = customer?.stageLabel || "阶段待确认";
+  if (contextChecking) return <main className={styles.workspace}><p role="status">正在识别当前客户…</p></main>;
   return <main className={styles.workspace}>
     <header className={styles.header}><h1>{enterpriseName}</h1><a href={matched && !context.externalUserId ? `/?customerId=${encodeURIComponent(context.customerId)}` : "/"}>工作台</a></header>
     <section className={styles.context} aria-label="当前客户" data-context-status={context.status}>
       <div className={styles.contextIdentity}><small>当前客户</small><strong>{context.status === "LOADING" ? "正在识别…" : matched || context.status === "NEW_CUSTOMER" ? context.customerName || "已识别客户" : "暂未识别"}</strong>{matched && customer ? <span>{currentStageName}</span> : null}</div>
-      {matched && !context.externalUserId && <><small>手动选客模式 · 记录仅关联上方客户，不自动读取企微会话</small><div className={styles.actions}><button className={styles.secondary} onClick={() => void openManualCustomers()}>更换客户</button><button className={styles.secondary} onClick={() => { updateContext({ ...emptyContext }); probing.current = null; setManual(false); void probe(); }}>识别当前企微会话</button></div></>}
+      {matched && !context.externalUserId && <><small>手动选客模式 · 记录仅关联上方客户，不自动读取企微会话</small><div className={styles.actions}><button className={styles.secondary} onClick={() => void openManualCustomers()}>更换客户</button><button className={styles.secondary} onClick={() => { updateContext({ ...emptyContext }); cancelProbe(); setManual(false); void probe(); }}>识别当前企微会话</button></div></>}
       {context.status === "NEW_CUSTOMER" && <><p>状态：尚未建档</p><p>已识别当前企业微信客户，建立档案后即可开始持续跟进。</p>{!deferred ? <div className={styles.actions}><button disabled={busy} onClick={async () => {
         const revision = currentRevision.current; const external = context.externalUserId; setBusy(true);
         try { if (!await probe() || !valid(revision)) return; const result = await api("/api/sales/context", { externalUserId: external, action: "create" }); if (!valid(revision)) return; const latestExternal = await readCurrentExternalContact(); if (!valid(revision)) return; if (latestExternal !== external) { updateContext({ ...emptyContext }); setError("CONTEXT_CHANGED"); return; } activeContext.current = result; setContext(result); await refreshHistory(result.customerId, revision); }
@@ -455,10 +609,10 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
         result={currentReply}
         errorCode={replyError}
         busy={busy}
-        onReplyChange={value => { userOwnsReply.current = true; replyRequestVersion.current += 1; setReply(value); }}
-        onRegenerate={() => void loadCurrentReply(true)}
-        onDiscard={() => { activeAnalysisSession.current = ""; userOwnsReply.current = false; setManualInputActive(false); setManualMessage(""); if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(memberId, context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); if (context.externalUserId) void loadCurrentReply(); }}
-        onConfirmSend={() => copy(reply)}
+        onReplyChange={(value, source) => { if (source !== "selection") userOwnsReply.current = true; replyRequestVersion.current += 1; replyFlight.current?.abort(); setReply(value); }}
+        onRegenerate={() => replyCheck.current?.(true)}
+        onDiscard={() => { activeAnalysisSession.current = ""; userOwnsReply.current = false; setManualInputActive(false); setManualMessage(""); if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(memberId, context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); if (context.externalUserId) { publishedReply.current = ""; observedWork.current = ""; replyCheck.current?.(); } }}
+        onConfirmSend={copyCurrentReply}
         mode={manualReplyMode ? "manual" : "wecom"}
         manualMessage={manualMessage}
         onManualMessageChange={editManualMessage}

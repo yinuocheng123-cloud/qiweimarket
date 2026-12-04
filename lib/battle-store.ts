@@ -1498,6 +1498,92 @@ function citationText(item: KnowledgeCitation) {
   return `${item.name}\n${item.excerpt}`;
 }
 
+type KnowledgeReplyResult = { analysis: AdvisorAnalysis; templateCitations: KnowledgeCitation[]; handled: boolean };
+
+function statesKnowledgeGap(excerpt: string) {
+  return /尚未记载|未记载|没有记载|未说明|未发现|资料没有|无相关记载|待补|暂无|(?:仅|只)(?:为|是|登记|记录|列出|有)[^。！？\n]{0,10}名称/.test(excerpt);
+}
+
+function knowledgeSentences(excerpt: string) {
+  return excerpt.split(/(?<=[。！？；])|\n+/).map(value => value.trim()).filter(Boolean);
+}
+
+// Scope limits such as "不代表…", "不等于…" or "不高于12%" narrow a statement; they do not deny it.
+function affirmativeStatement(sentence: string) {
+  const core = sentence
+    .replace(/无水压贴|是否/g, "")
+    .replace(/不(?:高于|超过|大于)/g, "")
+    .replace(/不(?:代表|等于|意味着|能直接|可直接|宜直接)[^，。；！？]*/g, "");
+  return !statesKnowledgeGap(sentence) && !/[不没未无非否]/.test(core);
+}
+
+function asSentence(text: string) {
+  const value = text.trim();
+  return /[。！？]$/.test(value) ? value : `${value.replace(/[；;，,]+$/, "")}。`;
+}
+
+const CAUSAL_COMMERCIAL_TOPIC = /发货|备货|物流|交期|交货|交付|报价|价格|订单|库存|这批|本批|多少|几天/;
+// Price, delivery and compensation questions never take a knowledge-only draft, even when combined with a process topic.
+const COMMERCIAL_QUESTION_TOPIC = /报价|价格|多少钱|费用|成本|优惠|折扣|交期|交货|交付|发货|到货|排期|赔付|赔偿|理赔|索赔|补偿/;
+const INTERNAL_EXCERPT = /仅限内部|仅供内部|内部(?:资料|说明|使用|文件|参考|安排|培训|材料)/;
+const REGISTRY_ONLY = /目录|培训|标题|名称|登记|标签|清单/;
+const MOISTURE_LIMIT = /(?:≤|<=|不高于|不超过|不大于)\s*\d+(?:\.\d+)?\s*[%％]|\d+(?:\.\d+)?\s*[%％]\s*(?:以下|以内)|执行[^，。；！？]{0,20}标准/;
+
+// The body may answer "why is X stable" only if every sentence stays on X (or its head noun right
+// after X was named), the cause is explicit, and nothing is negated, internal, compared or about orders.
+function causalStabilityEvidence(excerpt: string, subject: string) {
+  const text = excerpt.trim();
+  // Short drafts are capped at 100 characters; leave room for the closing full stop.
+  if (text.length > 98 || /\n|[：:]/.test(text)) return false;
+  if (statesKnowledgeGap(text) || /[不没未无非否]/.test(text) || CAUSAL_COMMERCIAL_TOPIC.test(text)) return false;
+  if (/仅限内部|仅供内部|内部(?:资料|说明|使用|文件|参考|安排)|已安排|(?:只|仅)(?:在|限|用于|供)员工培训|不得对外|不可对外|勿对外/.test(text)) return false;
+  // A comparison or a switched referent (后者, 另一组) may carry the cause for a different object.
+  if (/对比|后者|前者|另一(?:个|种|类|组)/.test(text)) return false;
+  const head = subject.slice(-2);
+  const determiner = "(?:本组|该组|这组|该|这|此|其)?";
+  const sentences = knowledgeSentences(text);
+  if (!sentences.length || sentences.length > 3) return false;
+  if (!new RegExp(`^${determiner}${subject}`).test(sentences[0])) return false;
+  if (!sentences.slice(1).every(value => new RegExp(`^${determiner}(?:${subject}|${head})`).test(value))) return false;
+  // A clause opening with another material (e.g. 泡沫板) has a different subject.
+  const clauses = text.split(/[，,。；！？]/).map(value => value.replace(/^(?:本组|该组|这组|该|这|此|其|所以|因此|因而|从而|再|并|且|先|又)+/, "")).filter(Boolean);
+  if (clauses.some(value => !value.startsWith(subject) && !value.startsWith(head) && /^[一-鿿]{0,3}[板材料木品件]/.test(value))) return false;
+  const causal = text.match(/(?:所以|因此|因而|从而)([^，。；！？]{0,16}?)(?:尺寸|形状|含水率?)(?:较|更|相对)?稳定/);
+  if (!causal) return false;
+  return !/[板材料木品件]/.test(causal[1].split(subject).join("").split(head).join(""));
+}
+
+// A single "why is X stable" question may reuse one retrieved body that passes the evidence check.
+function applyCausalKnowledgeReply(analysis: AdvisorAnalysis, communication: string, citations: KnowledgeCitation[]): KnowledgeReplyResult {
+  const unchanged = { analysis, templateCitations: [] as KnowledgeCitation[], handled: false };
+  const compact = communication.replace(/\s+/g, "");
+  const questions = compact.split(/[？?]+/).filter(Boolean);
+  if (questions.length !== 1 || CAUSAL_COMMERCIAL_TOPIC.test(compact) || COMMERCIAL_QUESTION_TOPIC.test(compact)) return unchanged;
+  const subject = questions[0].match(/^(?:你们的?|贵司的?)?([一-鿿]{2,12}?)为什么(?:会|能|比较|这么|那么)?稳定$/)?.[1];
+  if (!subject) return unchanged;
+  const evidence = citations.find(item => causalStabilityEvidence(item.excerpt, subject));
+  if (!evidence) return unchanged;
+  // The body is at most 98 characters, so the short draft keeps the full fact after formatting.
+  const body = asSentence(evidence.excerpt);
+  const replies: Record<ReplyMode, string> = {
+    short: body,
+    standard: `资料中的说明是：${body}以上仅限资料所述范围，其他产品或使用条件需另行核对。`,
+    detailed: `资料中的说明是：${body}这一说明只适用于资料所述范围，不扩展到其他产品、批次或使用条件。如果您关心具体产品或使用条件，我再按对应资料核对后回复。`
+  };
+  return {
+    analysis: {
+      ...analysis,
+      realNeed: `说明${subject}稳定的资料依据`,
+      possibility: "资料说明了所述范围内较稳定的原因；不扩展到其他产品、批次或条件。",
+      recommendedAction: "如客户继续询问具体产品或使用条件，再按对应资料核对",
+      recommendedReply: replies.standard,
+      replies
+    },
+    templateCitations: [evidence],
+    handled: true
+  };
+}
+
 function selectRuleCitations(citations: KnowledgeCitation[], communication: string, analysis: AdvisorAnalysis) {
   if (!citations.length) return [];
   const compact = communication.replace(/\s+/g, "");
@@ -1522,47 +1608,108 @@ function selectRuleCitations(citations: KnowledgeCitation[], communication: stri
   }).slice(0, 1);
 }
 
-function applyYuanpeiKnowledgeReplies(analysis: AdvisorAnalysis, communication: string, citations: KnowledgeCitation[], businessPackId: string) {
-  if (businessPackId !== "yuanpei-manual-acceptance-pack") return analysis;
+// Only a body sentence that affirmatively states the fact may select and cite a fixed template.
+function applyYuanpeiKnowledgeReplies(analysis: AdvisorAnalysis, communication: string, citations: KnowledgeCitation[], businessPackId: string): KnowledgeReplyResult {
+  const unchanged = { analysis, templateCitations: [] as KnowledgeCitation[], handled: false };
+  if (businessPackId !== "yuanpei-manual-acceptance-pack") return unchanged;
   const compact = communication.replace(/\s+/g, "");
-  const hasCitation = (pattern: RegExp) => citations.some(item => pattern.test(citationText(item)));
-  const withReplies = (replies: Record<ReplyMode, string>, realNeed: string, possibility: string, action: string): AdvisorAnalysis => ({
-    ...analysis,
-    realNeed,
-    possibility,
-    recommendedAction: action,
-    recommendedReply: replies.standard,
-    replies
+  if (COMMERCIAL_QUESTION_TOPIC.test(compact)) return unchanged;
+  // An excerpt marked for internal use is rejected as a whole, even if one sentence looks usable.
+  const usable = citations.filter(item => !INTERNAL_EXCERPT.test(item.excerpt));
+  const statedIn = (item: KnowledgeCitation, test: (sentence: string) => boolean) => knowledgeSentences(item.excerpt).find(sentence => affirmativeStatement(sentence) && test(sentence));
+  const withReplies =(templateCitations: KnowledgeCitation[], replies: Record<ReplyMode, string>, realNeed: string, possibility: string, action: string) => ({
+    analysis: {
+      ...analysis,
+      realNeed,
+      possibility,
+      recommendedAction: action,
+      recommendedReply: replies.standard,
+      replies,
+      // Without a usable body the drafts only ask to verify, so the evidence gap stays open.
+      ...(templateCitations.length ? {} : { approvedSourceGap: true })
+    },
+    templateCitations,
+    handled: true
   });
-  if (/二次烘干/.test(compact) && hasCitation(/二次烘干/)) {
+  if (/二次烘干/.test(compact)) {
+    // The sentence itself must say what 二次烘干 is used for or does; lists, titles and labels do not count.
+    const purposeSentence = (item: KnowledgeCitation) => statedIn(item, sentence => sentence.length <= 98
+      && /[。！？；]$/.test(sentence) && !/[：:#《》【】]/.test(sentence) && !REGISTRY_ONLY.test(sentence) && /含水|稳定/.test(sentence)
+      && /二次烘干(?:的)?(?:主要)?(?:目的|作用)?(?:是|在于)?[，,]?(?:在[^，,。；！？]{1,12}?基础上[，,]?)?(?:再次|重新)?(?:用于|用来|为了|以|从而|可以|能够|能|可|通过|会|将|把|使|让|帮助|进一步|降低|减少|稳定|控制|调整|平衡|后)/.test(sentence));
+    const purpose = usable.filter(item => purposeSentence(item));
+    // A parameter boundary may be cited for verification; a bare registration may not.
+    const parameterSources = usable.filter(item => purposeSentence(item)
+      || (/二次烘干/.test(citationText(item)) && statedIn(item, sentence => /温度|时长|参数|曲线|工艺文件/.test(sentence))));
     if (/温度|多少度|几度|多久|时长|小时|曲线|参数/.test(compact)) {
-      return withReplies({
+      return withReplies(parameterSources, {
         short: "二次烘干的温度和时长要按具体产品及正式工艺文件确认，现在不能直接报一个通用参数。",
         standard: "二次烘干没有可以直接套用到所有产品的温度和时长。需要先确认产品、木种和规格，再按正式工艺文件核对；资料未确认前我不随意报参数。",
         detailed: "二次烘干的温度、时长和工艺曲线会受产品、木种、规格、厚度及当前材料状态影响，不能把某一批次的参数当成所有产品的通用标准。您把具体产品、木种、规格和目前的材料状态发我，我会按对应的正式工艺文件核对适用条件，再回复可执行的参数；没有文件依据的数字不会随意提供。"
-      }, "确认二次烘干参数的正式适用条件", "二次烘干的目的和价值已有依据，具体温度、时长与曲线仍需按正式工艺文件核对。", "确认产品、木种和规格后，查询正式工艺文件中的适用参数");
+      }, "确认二次烘干参数的正式适用条件", "具体温度、时长与曲线需按正式工艺文件核对，当前不报通用参数。", "确认产品、木种和规格后，查询正式工艺文件中的适用参数");
     }
-    return withReplies({
-      short: "二次烘干主要是再次调整木料的含水状态，让材料更稳定，降低后续变形和开裂的风险。",
-      standard: "二次烘干是在原有干燥基础上，再调整木料的含水状态。主要作用是提高材料稳定性，降低后续加工、运输和使用中变形、开裂的风险。",
-      detailed: "二次烘干是在原有干燥基础上，根据产品和生产要求再次调整木料的含水状态。这样做主要是让材料内部状态更均匀、稳定，降低后续加工、运输和使用中因含水不均或应力释放带来的变形、开裂风险。它不是对任何产品都套用同一参数；如果您想确认某批产品是否需要做，请把木种、规格和使用场景发我，我再按正式工艺资料核对。"
-    }, "说明二次烘干的用途和价值", "现有正式知识可以说明二次烘干的目的，但不支持补造温度、时长或绝对效果。", "如客户继续询问某批产品，再确认产品与规格并核对正式工艺文件");
+    if (purpose.length) {
+      // Drafts repeat the source sentence; no effect beyond what it states is added.
+      const stated = asSentence(purposeSentence(purpose[0])!);
+      return withReplies(purpose.slice(0, 1), {
+        short: stated,
+        standard: `资料中的说明是：${stated}具体产品是否适用，需要按正式工艺资料核对。`,
+        detailed: `资料中的说明是：${stated}这是资料对二次烘干用途的说明，不代表所有产品都套用同一参数。如果您想确认某批产品是否需要做，请把木种、规格和使用场景发我，我再按正式工艺资料核对。`
+      }, "说明二次烘干的用途", "资料说明了二次烘干的用途；温度、时长和其他效果未在该说明中给出，不补充。", "如客户继续询问某批产品，再确认产品与规格并核对正式工艺文件");
+    }
+    return withReplies([], {
+      short: "二次烘干的作用，现有资料没有可以直接引用的说明，我先核对正式工艺资料再回复您。",
+      standard: "关于二次烘干的作用，现有资料还没有可以直接引用的说明。我先按正式工艺资料核对，确认后再给您准确回复，不先下结论。",
+      detailed: "关于二次烘干的作用，目前查到的资料没有给出可以直接引用的说明，我不凭经验先下结论。您方便的话把关注的产品、木种和规格发我，我按正式工艺资料核对后再回复您。"
+    }, "核对二次烘干用途的正式资料", "现有资料没有可直接引用的二次烘干用途说明，不能给出肯定解释。", "按正式工艺资料核对二次烘干的用途和适用产品后再回复");
   }
-  if (/含水率/.test(compact) && hasCitation(/所有产品.{0,12}(?:≤|不高于)?12%|ALL_PRODUCTS/)) {
-    return withReplies({
-      short: "原配精材所有产品的含水率标准都是≤12%。",
-      standard: "原配精材所有产品统一执行含水率≤12%，这是当前正式品质口径。具体复测工具、取样位置和复测频次需要按正式质检要求另行核对。",
-      detailed: "原配精材所有产品统一执行含水率≤12%，这个标准适用于全部产品。含水率会影响木材后续加工和使用时的稳定性，因此需要按正式品质要求控制。如果现场复测结果不同，也不能只看一个数字直接判断责任；请记录产品批次、复测工具、取样位置、环境和时间，我们会交由品质人员按对应记录复核后再给出结论。"
-    }, "确认所有产品适用的正式含水率标准", "已有正式企业知识确认≤12%适用于全部产品，现场复测细节仍需按正式质检要求核对。", "如涉及现场复测，记录使用工具、取样位置、环境和时间并交由品质人员复核");
+  const moistureQuestion = /含水率/.test(compact);
+  // Only a body sentence naming all products, moisture and an explicit limit or standard counts; scope labels and test results do not.
+  const moistureSentence = (item: KnowledgeCitation) => statedIn(item, sentence => sentence.length <= 60
+    && /(?:所有|全部)的?产品/.test(sentence) && /含水率/.test(sentence) && MOISTURE_LIMIT.test(sentence)
+    && !/抽测|抽检|实测|测得|检测结果|上次|本次|这次|曾/.test(sentence));
+  const moisture = moistureQuestion ? usable.filter(item => moistureSentence(item)) : [];
+  if (moisture.length) {
+    // Drafts repeat the source value and scope only, plus how to verify a batch.
+    const stated = asSentence(moistureSentence(moisture[0])!);
+    return withReplies(moisture, {
+      short: `资料写明：${stated}具体批次需按正式质检记录核对。`,
+      standard: `资料中的说明是：${stated}这里只注明资料写明的数值和范围。如需确认具体批次，请提供产品批次、复测工具和取样位置，我们按正式质检要求核对。`,
+      detailed: `资料中的说明是：${stated}这里只转述资料写明的数值和适用范围，不补充其他结论。如果现场复测结果不同，请记录产品批次、复测工具、取样位置、环境和时间，交由品质人员按对应记录复核后再给出结论。`
+    }, "确认所有产品适用的正式含水率标准", "资料写明了所有产品适用的含水率限值或执行标准；资料未写明的结论不补充，现场复测细节仍需按正式质检要求核对。", "如涉及现场复测，记录使用工具、取样位置、环境和时间并交由品质人员复核");
   }
-  if (/无水压贴|恒心无水压贴/.test(compact) && hasCitation(/无水压贴/)) {
-    return withReplies({
-      short: "无水压贴是在压贴时尽量减少额外水分影响，让结合、平整度和后续使用更稳定。",
-      standard: "无水压贴是正式名称。它是在压贴过程中尽量减少额外水分因素，并通过受控压贴提高结合稳定性、平整性和后续使用稳定性；不等于零含水或完全防水。",
-      detailed: "无水压贴是原配精材的正式工艺名称，历史名称只作为检索别名。它是在压贴过程中尽量减少额外水分因素，并通过受控压贴提升结合稳定性、平整性和后续使用稳定性；这样可以降低额外水分对木材状态的影响，但不代表零含水、完全防水或永久稳定。如果您想确认某款产品是否适用，还需要结合产品、材料和正式工艺要求再核对。"
-    }, "解释无水压贴的正式定义和价值", "正式名称、定义和价值已有依据，具体材料、压力与时间仍需正式SOP。", "如客户询问具体参数，再按产品和正式SOP核对");
+  if (/无水压贴|恒心无水压贴/.test(compact)) {
+    // The body must describe the process or define it; a name, label or registration is not evidence.
+    const pressingSentence = (item: KnowledgeCitation) => statedIn(item, sentence => {
+      const rest = sentence.replace(/无水压贴/g, "");
+      return sentence.length <= 98 && /无水压贴/.test(sentence) && !REGISTRY_ONLY.test(sentence)
+        && /通过|用于|减少|降低|提高|控制|受控|是指|指的是|是一种|是在|方式|工艺|采用|利用/.test(rest)
+        && /压贴|压合|贴合|水分|含水|胶|压力|温度/.test(rest);
+    });
+    const pressing = usable.filter(item => pressingSentence(item));
+    if (pressing.length) {
+      // Drafts repeat the source sentence; effects it does not state are not added.
+      const stated = asSentence(pressingSentence(pressing[0])!);
+      return withReplies(pressing, {
+        short: stated,
+        standard: `无水压贴是正式名称。资料中的说明是：${stated}这不等于零含水或完全防水；具体产品是否适用，需要按正式工艺资料核对。`,
+        detailed: `无水压贴是原配精材的正式工艺名称，历史名称只作为检索别名。资料中的说明是：${stated}这里只转述资料写明的工艺做法，不代表零含水或完全防水，也不补充资料未写明的效果。如果您想确认某款产品是否适用，还需要结合产品、材料和正式工艺要求再核对。`
+      }, "解释无水压贴的正式定义和做法", "资料说明了无水压贴的工艺做法；资料未写明的效果不补充，具体材料、压力与时间仍需正式SOP。", "如客户询问具体参数，再按产品和正式SOP核对");
+    }
+    return withReplies([], {
+      short: "无水压贴的具体做法，现有资料没有可以直接引用的说明，我先核对正式工艺资料再回复您。",
+      standard: "关于无水压贴的具体工艺，现有资料还没有可以直接引用的说明。我先按正式工艺资料核对，确认后再给您准确回复，不先下结论。",
+      detailed: "关于无水压贴的具体工艺和定义，目前查到的资料没有给出可以直接引用的说明，我不凭经验先下结论。您方便的话把关注的产品和材料发我，我按正式工艺资料核对后再回复您。"
+    }, "核对无水压贴的正式工艺说明", "现有资料没有可直接引用的无水压贴工艺或定义说明，不能给出肯定解释。", "按正式工艺资料核对无水压贴的做法和适用产品后再回复");
   }
-  return analysis;
+  // Retrieved moisture material without a usable limit is not cited and no value is stated.
+  if (moistureQuestion && citations.some(item => /含水率/.test(citationText(item)))) {
+    return withReplies([], {
+      short: "含水率现有资料没有可以直接引用的统一限值，我先按具体产品和批次的正式记录核对后再回复您。",
+      standard: "现有资料没有可以直接引用的统一含水率限值，不能把某次抽测结果或资料范围标签当成所有产品的标准。请告诉我您关注的产品或批次，我按正式含水率记录核对后准确回复。",
+      detailed: "目前查到的资料没有写明可以直接引用的统一含水率限值或执行标准，不能把某个产品、批次或某次抽测的数据套用到全部产品。请告诉我您关注的木种、产品或批次，以及使用环境；我会按对应的正式含水率记录核对适用数值和条件，再给您准确回复。"
+    }, "核对含水率的正式限值或执行标准", "现有资料没有写明所有产品统一适用的含水率限值或执行标准；范围标签和抽测结果不能当作标准引用。", "确认产品、批次和使用环境后，按正式含水率记录核对");
+  }
+  return unchanged;
 }
 
 function buildSalesReply(mode: ReplyMode, customer: Customer, communication: string, guidance: { realNeed: string; action: string }, signals: SalesSignals, intentCount = 0) {
@@ -2145,7 +2292,11 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
       : SALES_REPLY_PRIORITY[scenario];
   const scopedPhrases = phrasePriority.map(id => phrases.find(item => item.id === id)).filter((item): item is ScopedReplyPhrase => Boolean(item));
   let localAnalysis = analyzeCommunication(customer, input.communication, recommendedArsenalIds, scopedPhrases, signalAnalysis, domain);
-  localAnalysis = applyYuanpeiKnowledgeReplies(localAnalysis, input.communication, knowledgeCitations, businessPackId);
+  const yuanpeiReplies = applyYuanpeiKnowledgeReplies(localAnalysis, input.communication, knowledgeCitations, businessPackId);
+  const knowledgeReplies = yuanpeiReplies.handled || domain === "cnas"
+    ? yuanpeiReplies
+    : applyCausalKnowledgeReply(localAnalysis, input.communication, knowledgeCitations);
+  localAnalysis = knowledgeReplies.analysis;
   localAnalysis.recommendedArsenalReasons = buildGroundedArsenalReasons(currentTurnArsenal.filter(item => recommendedArsenalIds.includes(item.id)), retrievalSignals, domain);
   localAnalysis.grounding = {
     enterpriseId: input.enterpriseId,
@@ -2161,7 +2312,10 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
   const localLeakage = unauthorizedDomainTerms(localAnalysis, input.communication, domain);
   if (localLeakage.length) throw new Error(`BusinessPack grounding violation: ${localLeakage.join(", ")}`);
   if (input.providerMode === "rules_only") {
-    const ruleCitations = selectRuleCitations(knowledgeCitations, input.communication, localAnalysis);
+    // Same sources as V2 for a handled topic (an evidence gap cites nothing); gap notes never become citations.
+    const ruleCitations = knowledgeReplies.handled
+      ? knowledgeReplies.templateCitations
+      : selectRuleCitations(knowledgeCitations.filter(item => !statesKnowledgeGap(item.excerpt)), input.communication, localAnalysis);
     const groundedAnalysis = groundAnalysisWithKnowledge(sanitizeAdvisorVisibleOutput(localAnalysis), ruleCitations);
     assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
     return groundedAnalysis;
@@ -2218,13 +2372,15 @@ export async function analyzeCustomer(input: { enterpriseId: string; customerId:
     allowedMaterialIds: arsenal.map(item => item.id)
   });
   const v2SelectedAnalysis = sanitizeAdvisorVisibleOutput(localAnalysis);
-  const selectedAnalysis = sanitizeAdvisorVisibleOutput(selectVisibleAdvisorAnalysis({
+  const selectedAnalysis = selectVisibleAdvisorAnalysis({
     v2: v2SelectedAnalysis,
     shadow: v3Shadow,
     mode: architectureMode,
     candidateValidated
-  }));
-  const groundedAnalysis = groundAnalysisWithKnowledge(selectedAnalysis, knowledgeCitations);
+  });
+  // A different set of reply drafts must not inherit the fixed template's citations.
+  const visibleCitations = selectedAnalysis.replies === v2SelectedAnalysis.replies ? knowledgeReplies.templateCitations : [];
+  const groundedAnalysis = groundAnalysisWithKnowledge(sanitizeAdvisorVisibleOutput(selectedAnalysis), visibleCitations);
   assertAdvisorCustomerFacingBoundary(groundedAnalysis, { businessPackId, customerId: customer.id });
   return groundedAnalysis;
 }

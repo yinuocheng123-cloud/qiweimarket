@@ -1,0 +1,639 @@
+{
+  "UNIQUE_GOAL": "MarketClaw全平台统一按需智能会话引擎",
+  "baseline": "5e21061809d6fa3991da13aae4f3cab24c148a9f",
+  "kind": "LOCAL_SYNTHETIC_ACCEPTANCE_NOT_PASS_REAL",
+  "uniqueTests": 120,
+  "passed": 120,
+  "tests": [
+    {
+      "name": "current customer is verified exactly before analysis",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "price, objection and consideration intents are model output fields",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "consecutive inbound messages are bounded and outbound messages are rejected",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "same or older message reuses scoped cached result without another model task",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "customer switching cannot cross-read another customer's result",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "tenant and member permissions are server-side",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "DataZone 48002 fails closed",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "AI failure remains retryable and does not send",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "reply is editable and duplicate regeneration is rejected",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "three reply levels remain available in WeCom and reuse existing selection logic",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "actual reply component selects distinct values and blocks duplicate DataZone variants",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "safe copy is the only WeCom reply action",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "native send capability is not registered and server send route is closed",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "manual failure retains reply; DataZone failure explains knowledge block without claiming no message",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "manual input is explicit and never populated from DataZone content",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "message plaintext and decrypted keys are not persisted",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "corp-specific configuration forbids global key and knowledge fallback",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "mobile reply copy only confirms success after a browser API succeeds",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "actual service delivers three distinct goals and independently resolved tenant citations",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "one explicit pilot sales binding is required before the customer or provider boundary",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "one model tier failure or missing evidence never borrows another tier",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "unknown source, stale hash, fabricated quote and other tenant fail only affected tier",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "source identity matches never claim content support and return no document text",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "duplicate and title-only copied replies are not three independent successes",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "missing conversation output, knowledge failure and legacy single-output contract fail closed",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "tenant employee customer and external identity remain in service selection and task scope",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "actual panel switches citation sets and disables a failed tier without copying another tier",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "official ToUserName maps only through active suite+corp authorization; duplicates and tenants remain separate",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "wrong event, sender, ambiguous enterprise, duplicate field and stale notification fail before lookup",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "client rejects incomplete batches before claiming no message and rejects employee/robot directions",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "client reply length agrees with Python Unicode code points per tier",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "real service code releases enterprise notifications for another customer after empty selection or model failure",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "RSA registration is verified before analysis creation",
+      "passed": true,
+      "evidence": "regression-final.log"
+    },
+    {
+      "name": "effective revision scopes start/result to tenant, customer and original task; unavailable providers fail before analysis",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "SDK failure is separate from manual customer history, focus and customer switching",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "explicit customer link works inside WeCom despite unavailable SDK",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "a URL customer alone never overrides the native chat; explicit manual mode is required",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "unknown customer can generate without borrowing previous identity or saving followup",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "current recommendation including empty result takes precedence over customer history",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "WeCom disconnected panel exposes existing manual input and generation",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "explicit input submits for WeCom customer; edit and copy reuse current result (transport double)",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "late automatic result cannot overwrite manually entered text or become manual request text",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "automatic success remains automatic without manual action",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "customer switch clears manual content and rejects late previous-customer result",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "manual AI failure preserves input and never fabricates a recommendation",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "editing a question during generation rejects the obsolete manual response",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "late automatic failure does not replace successful manual result or edited reply",
+      "passed": true,
+      "evidence": "manual-final.log"
+    },
+    {
+      "name": "A no open request creates no knowledge/prepare/AI work",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "read-only observation does not sync knowledge, prepare, or create records",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "B first open starts one analysis; same version is reused without prepare",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "C second notification with changed message starts one next analysis",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "D five notifications coalesce into latest complete snapshot and one AI task",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "E closed request cannot start knowledge or AI work",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "F cancellation after prepare caches encrypted envelope; reopen never re-prepares",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "G duplicate notify and distinct notify with unchanged message never duplicate AI",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "concurrent requests serialize prepare across tabs/process claims",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "SYNCING resumes existing scan without starting premature AI",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "multi-tenant, multi-member and knowledge snapshots remain separate",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "ungranted enterprise/member/admin rejected before provider reads",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "duplicate or malformed grants fail closed; legacy single grant stays valid",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "provider customer relationship denies observation and analysis",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "stale knowledge result fails closed rather than reusing a wrong hash/version",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "closing while knowledge status resolves prevents media upload and further synchronization",
+      "passed": true,
+      "evidence": "service-final.log"
+    },
+    {
+      "name": "keeps the existing-tenant authorization entry server-derived and additive",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "binding intents are expiring, one-time, and fixed to the impersonated tenant",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "WeCom scope is signed, carries separate versions and retains expiry protection",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "malformed WeCom scope and non-enterprise subjects cannot pass signature-only parsing",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "ordinary website and platform sessions retain their current claims and forced-change state",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "signs a distinct platform impersonation context without converting it into an enterprise user",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "keeps platform, enterprise and impersonation identities server-derived and mutually exclusive",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "binds entry, exit, UI and admin writes to the explicit impersonation contract",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "phone identity public paths do not expose platform creation, confirmation or ordinary administration",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "all four real WeCom toolbar entries start OAuth instead of showing email login",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "acceptance evidence is opt-in, stable for A→B→A, tenant scoped and excludes source values",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "context endpoint uses server actor and records evidence only after verified resolution",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "new contact discovery is read-only; only explicit create persists verified name",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "invalid identifier, foreign contact and inactive authorization fail closed",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "missing or ambiguous employee binding never uses browser enterprise identity",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "same display name never selects a different external ID; disabled pack rejects mapping",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "legacy context uses the verified member relation and never creates or reassigns a customer",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "manual creation accepts its existing fields and rejects external association",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "history and tenant come from server, never client",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "unassigned analysis ignores client tenant, pack and history and returns no customer context",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "AI failure returns an explicit error without generating rule recommendations",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "knowledge outage warns explicitly and allows knowledge-free suggestions",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "expired authentication and denied role stop before any data access",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "oversize and empty communication are rejected",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "imported material cannot bypass its existing live authorization and copy workflow",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "staging recovers only the exact scoped deduplication race without reviving or swallowing faults",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "provider verifies external ID and bound follower, including pagination",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "provider rejects other member and wrong contact instead of trusting name",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "missing optional display name does not erase a verified customer identity",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "provider preserves license failure code without exposing provider message",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "cancelled authorization is rechecked even when access token is cached",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "automatic sales onboarding requires an exact official scope member; malformed replies deny",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "missing agent metadata reads exact authorization and rejects ambiguous or revoked results",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "SDK signature stays under session tenant and permitted page origin",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "SDK classifies missing login, missing member, inactive auth and unavailable license",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "missing cached app ID is recovered through the same authorized enterprise, not reported as customer denial",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "four entrances with advisor secondary customer view",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "extract source spans without inventing facts",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "questions and conditional statements stay source proposals, not declarations",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "edit validation rejects empty summary, missing fields, excess length",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "A → B → A rejects both previous requests even with same customer ID",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "request boundary rejects cross-origin, text/plain, malformed JSON and oversize",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "errors expose classifications only, not credentials or provider payloads",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "diagnostic log has operation/status/codes but never raw request or provider message",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "PC/mobile client adapter uses official userId only; ordinary browsers and unsupported contexts never invent identity",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "formal transition action renders only for a platform administrator in an existing bound enterprise",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "builds one MarketClaw entry from the configured origin",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "routes every toolbar entry through WeCom OAuth and returns to its own function",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "keeps platform helper while enterprise administrators see connection state and exact copyable production links",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "platform administrators receive only the static toolbar helper",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "signs the OAuth destination into state and rejects destination tampering",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "starts OAuth with the requested allowlisted function and safe reply fallback",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "documents the exact enterprise onboarding toolbar SOP",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "one exact public entry defaults to reply while all historical target mappings survive",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "real callback handler returns to reply and each historical target using trusted existing identity (provider/DB simulated)",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "mismatched tenant, disabled member, cancelled grant and invalid state never mint sessions",
+      "passed": true,
+      "evidence": "npm-test.log"
+    },
+    {
+      "name": "new notification during an old analysis is not acknowledged by the old result",
+      "passed": true,
+      "evidence": "service-final.log"
+    }
+  ],
+  "sourceHashes": {
+    "app/api/sales/current-conversation-reply/route.ts": "491ff69019fd367c0877c37b2ae9ee8d1a6cdfdff8b075070d1094e568a053e0",
+    "components/wecom-sales-workspace.tsx": "4fbd290d8f1f95675cbd532d5e31faf8fd48d9e32601ce6bf6fcc6861373ee86",
+    "lib/sales/current-conversation-reply.ts": "7392019dd950fc943e9258d8284717314bb6a02b0f59906276077e64dafc2f91",
+    "lib/wecom/datazone-client.ts": "56f1dd54d3657ed728c30e986cf146c4492f64dacf749179ed87315d0599ab16",
+    "lib/wecom/datazone-knowledge.ts": "6825f79d63cf1fbd8df300c85f50fa8e4513f311a74c6d158d9560190c6f1803",
+    "package.json": "8b47c6e0dd799ba048979c0d1fbb962dd815c04cf7e8fb3d507df3a4d7ea0e38",
+    "scripts/current-conversation-p0.test.js": "f6b4def70e8842dc54e7578b325ba0b9799f5466d77f7bcbd5e8367ad43d1b6d",
+    "scripts/datazone-protocol.test.js": "f7d7d317a2c7dca747dd20fb23b7d92c531f93b5ebed8581b4061c92487cc815",
+    "scripts/datazone-rsa-registration.test.js": "2dd2d3ebff2accd76251e0e9c24db225339ee7ea5e8b330db64541f57d94600b",
+    "scripts/datazone-runtime-revision.test.js": "e592e913029a1e040f993508375831cf1d745f06016ac2a59faf99b6d9c23f02",
+    "scripts/manual-wecom-reply.test.js": "d7c1992e633971e124ba217904aafaca35ea295a10397141b46fe6463c809fd7",
+    "scripts/three-tier-current-reply.test.js": "c552c9249af0aa7fcaee2b057ea017f21c7fbdf1b7cccb0f63a83e22cc1ed0f4",
+    "scripts/continuous-current-reply-browser.test.cjs": "a0ae0fde3a193dae3107454beb3e1abe198778f6079b2fd3b389b3380e66ae81",
+    "scripts/on-demand-conversation.test.js": "925b885eff76721f8d65e12ddb105848b71d63c5345415299ec9a8d47ea7711a",
+    "scripts/prepare-receipt-fixture.js": "09633983f4d2a71bc9059f6985fce1be3c582e8a01be8c772f24af3ba1d09afa"
+  },
+  "realDatabaseConcurrency": "NOT_RUN",
+  "realRequestAbortPropagation": "NOT_VERIFIED",
+  "phoneOAuth": "BLOCKED_OWNER_ACCEPTANCE_MISSING",
+  "realDataZone": "NOT_VERIFIED",
+  "newCI": "NOT_RUN",
+  "productionChange": "NONE",
+  "autoSend": false,
+  "browser": {
+    "tests": 15,
+    "passed": 15,
+    "kind": "SYNTHETIC_SDK_HTTP_REAL_REACT_BROWSER"
+  },
+  "replayNote": "Default npm suite 105 passed; final pending-analysis cursor correction covered by 17 actual-service tests and 15 browser scenarios. Repeated test names counted once."
+}

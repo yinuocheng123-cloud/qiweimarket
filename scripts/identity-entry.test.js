@@ -72,7 +72,7 @@ test('real identity functions and page boundary retain subject, enabled, role, a
     session={subject:'platform',email:'synthetic-platform@example.invalid'};await assert.rejects(workspace('/'),e=>e===error);await assert.rejects(platformLayout({children:null}),e=>e===error);
   }finally{if(saved===undefined)delete process.env.AUTH_MODE;else process.env.AUTH_MODE=saved;}
 });
-test('website/platform sessions and enterprise lifecycle remain protected with scoped WeCom revocation',()=>{
+test('website/platform sessions and enterprise lifecycle remain protected with scoped WeCom revocation',async()=>{
   const originalSession=execFileSync('git',['show',lifecycleBaseline+':lib/auth/session.ts'],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n');
   const session=read('lib/auth/session.ts').replace(/\r\n/g,'\n');
   const unchangedBoundary='export async function createPlatformImpersonationSession';
@@ -80,8 +80,38 @@ test('website/platform sessions and enterprise lifecycle remain protected with s
   assert.match(session,/const SESSION_MAX_AGE_SECONDS = 8 \* 60 \* 60/);
   const proxy=read('proxy.ts');
   assert.match(proxy,/const wecomTarget = wecomOAuthTargetForDestination\(pathname\)/);
-  assert.match(proxy,/wecomTarget && !oauthReturn && \(!session \|\| isWecomClient\(request\)\)/);
-  assert.match(proxy,/entry\.searchParams\.set\("target", wecomTarget\)/);
+  // What the real middleware does, with sessions signed by the real session module, in place of two patterns
+  // over the middleware source: a sidebar entry re-enters WeCom OAuth under its own fixed target when there is
+  // no validly signed session or the client is WeCom, while a signed website or platform session in an ordinary
+  // browser is kept and an OAuth return is not sent round again. The per-entry and manual-selection cases
+  // live in wecom-real-entry-routing.test.js.
+  const savedMode=process.env.AUTH_MODE,savedSecret=process.env.MARKETCLAW_SESSION_SECRET;
+  process.env.AUTH_MODE='required';process.env.MARKETCLAW_SESSION_SECRET='synthetic-identity-entry-secret-at-least-32-bytes';
+  try{
+    const middleware=loadTypescriptModule(path.join(root,'proxy.ts'),{'@/lib/wecom/oauth-observability':{logWecomOAuth:()=>{}}});
+    const {createMarketClawSession}=loadTypescriptModule(path.join(root,'lib/auth/session.ts'));
+    const visit=async(pathname,userAgent,cookie)=>{
+      const nextUrl=new URL('https://market.zhengmu.cn'+pathname);nextUrl.clone=()=>new URL(nextUrl.href);
+      const response=await middleware.proxy({nextUrl,headers:{get:name=>name.toLowerCase()==='user-agent'?userAgent:null},cookies:{get:name=>name==='marketclaw_v1_session'&&cookie?{value:cookie}:undefined}});
+      return [response.status,response.headers.get('location')];
+    };
+    const browser='Mozilla/5.0 Chrome/140',wecom='Mozilla/5.0 MicroMessenger/8.0 wxwork/4.1';
+    const enterprise=await createMarketClawSession('synthetic-sales@example.invalid','enterprise');
+    const platform=await createMarketClawSession('synthetic-platform@example.invalid','platform');
+    const forged=platform.split('.')[0]+'.'+enterprise.split('.')[1];
+    for(const target of ['reply','customer-sandbox']){
+      const page='/wecom-sidebar/'+target,oauth=[307,'https://market.zhengmu.cn/wecom?target='+target];
+      for(const agent of [browser,wecom])for(const cookie of [undefined,forged])assert.deepEqual(await visit(page,agent,cookie),oauth);
+      for(const cookie of [enterprise,platform]){
+        assert.deepEqual(await visit(page,wecom,cookie),oauth);
+        assert.deepEqual(await visit(page,browser,cookie),[200,null]);
+        assert.deepEqual(await visit(page+'?wecomOauth=1',wecom,cookie),[200,null]);
+      }
+    }
+  }finally{
+    if(savedMode===undefined)delete process.env.AUTH_MODE;else process.env.AUTH_MODE=savedMode;
+    if(savedSecret===undefined)delete process.env.MARKETCLAW_SESSION_SECRET;else process.env.MARKETCLAW_SESSION_SECRET=savedSecret;
+  }
   assert.match(proxy,/wecomTarget && request\.nextUrl\.searchParams\.get\("wecomOauth"\) === "1"/);
   assert.match(proxy,/const session = await verifyMarketClawSession/);
   assert.match(proxy,/if \(session\)/);

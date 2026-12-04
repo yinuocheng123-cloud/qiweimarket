@@ -1,0 +1,15 @@
+{
+  "kind": "SYNTHETIC_SDK_HTTP_REAL_REACT_BROWSER",
+  "results": [
+    {
+      "name": "W tier selection keeps continuous reading",
+      "status": "FAIL",
+      "error": "page.waitForFunction: Timeout 5000ms exceeded."
+    },
+    {
+      "name": "W successful copy resumes after protecting the edited draft",
+      "status": "FAIL",
+      "error": "page.waitForFunction: Timeout 5000ms exceeded."
+    }
+  ]
+}
