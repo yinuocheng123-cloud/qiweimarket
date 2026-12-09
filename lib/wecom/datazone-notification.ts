@@ -33,7 +33,8 @@ export function parseDataZoneNotification(xml: string, now = Date.now()) {
   return { corpId, notifyId };
 }
 
-export async function captureDataZoneNotification(xml: string) {
+export async function captureDataZoneNotification(xml: string, observer?: (status: "INSERTED" | "DUPLICATE" | "ERROR") => void) {
+  const observe = (status: "INSERTED" | "DUPLICATE" | "ERROR") => { try { observer?.(status); } catch { /* Diagnostics only. */ } };
   const suiteId = configuredSuiteId();
   const parsed = parseDataZoneNotification(xml);
   if (!suiteId || !parsed) return false;
@@ -43,7 +44,7 @@ export async function captureDataZoneNotification(xml: string) {
     select: { enterpriseId: true }
   });
   if (!authorization) return false;
-  await prisma.wecomDataZoneNotification.createMany({
+  const inserted = await prisma.wecomDataZoneNotification.createMany({
     data: [{
       enterpriseId: authorization.enterpriseId,
       suiteId,
@@ -52,6 +53,7 @@ export async function captureDataZoneNotification(xml: string) {
       notifyIdCiphertext: encryptWecomCredential(notifyId)
     }],
     skipDuplicates: true
-  });
+  }).catch(error => { observe("ERROR"); throw error; });
+  observe(inserted.count === 0 ? "DUPLICATE" : "INSERTED");
   return true;
 }

@@ -106,8 +106,10 @@ export async function callDataZoneProgram(
   input: Record<string, unknown>,
   notifyId = "",
   fetcher: Fetcher = fetch,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onResponse?: (httpStatus: number, tencentCode: number | null) => void
 ) {
+  const observe = (httpStatus: number, tencentCode: number | null) => { try { onResponse?.(httpStatus, tencentCode); } catch { /* Diagnostics only. */ } };
   const assertOpen = () => { if (signal?.aborted) throw new DataZoneError("DATAZONE_CONVERSATION_CLOSED"); };
   assertOpen();
   const configuration = dataZoneConfiguration(corpId);
@@ -128,18 +130,28 @@ export async function callDataZoneProgram(
     assertOpen();
     throw error;
   });
-  if (!response.ok) throw new DataZoneError(`DATAZONE_HTTP_${response.status}`);
+  if (!response.ok) { observe(response.status, null); throw new DataZoneError(`DATAZONE_HTTP_${response.status}`); }
   const payload = await response.json().catch(() => { assertOpen(); return null; });
+  observe(response.status, typeof payload?.errcode === "number" && Number.isSafeInteger(payload.errcode) ? payload.errcode : null);
   return safeReply(payload);
 }
 
-export function decryptDataZoneSecretKey(message: PreparedMessage, corpId: string) {
+export function decryptDataZoneSecretKey(message: PreparedMessage, corpId: string, onVersion?: (matched: boolean, code?: string) => void) {
+  let reported = false;
+  const report = (matched: boolean, code?: string) => {
+    reported = true;
+    try { onVersion?.(matched, code); } catch { /* Observer cannot affect RSA or business results. */ }
+  };
   const configuration = dataZoneConfiguration(corpId);
   const version = String(message.public_key_ver);
   const key = configuration.privateKeys[version];
-  if (typeof key !== "string" || !key.trim()) throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
+  if (typeof key !== "string" || !key.trim()) {
+    report(false, "DATAZONE_PRIVATE_KEY_MISSING");
+    throw new DataZoneError("DATAZONE_PRIVATE_KEY_MISSING");
+  }
   const registered = configuration.registeredPublicKeyFingerprints?.[version];
   if (typeof registered !== "string" || !/^[a-f0-9]{64}$/.test(registered)) {
+    report(false, "DATAZONE_PUBLIC_KEY_REGISTRATION_MISSING");
     throw new DataZoneError("DATAZONE_PUBLIC_KEY_REGISTRATION_MISSING");
   }
   try {
@@ -148,11 +160,13 @@ export function decryptDataZoneSecretKey(message: PreparedMessage, corpId: strin
     const registeredFormat = createPublicKey(privateKey).export({ type: "spki", format: "der" });
     const fingerprint = createHash("sha256").update(registeredFormat).digest("hex");
     if (fingerprint !== registered) throw new DataZoneError("DATAZONE_PUBLIC_KEY_MISMATCH");
+    report(true);
     return privateDecrypt(
       { key: privateKey, padding: constants.RSA_PKCS1_PADDING },
       Buffer.from(message.encrypted_secret_key, "base64")
     ).toString("utf8");
   } catch (error) {
+    if (!reported) report(false, error instanceof DataZoneError ? error.code : "DATAZONE_SECRET_KEY_DECRYPT_FAILED");
     if (error instanceof DataZoneError) throw error;
     throw new DataZoneError("DATAZONE_SECRET_KEY_DECRYPT_FAILED");
   }
