@@ -1,0 +1,36 @@
+name: C-H application diagnostic preparation
+
+on:
+  push:
+    branches: [codex/ch-diagnostics-prod-20261209]
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic-port:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.23.2
+          cache: npm
+      - run: npm ci
+      - name: Validate only the production-baseline diagnostic port
+        run: node --test --test-reporter=tap scripts/ch-production-port.test.cjs
+      - name: Generate candidate types
+        run: |
+          npx prisma generate
+          npx next typegen
+        env:
+          DATABASE_URL: postgresql://unused:unused@127.0.0.1:1/unused
+      - name: Compile the isolated candidate
+        run: npx tsc --noEmit --incremental false
+      - name: Verify exact committed scope
+        run: git diff --check c82003a79d247e2bdf5bdafa3591206ed958cca1 HEAD

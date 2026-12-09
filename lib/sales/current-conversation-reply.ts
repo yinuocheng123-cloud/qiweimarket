@@ -1,3 +1,4 @@
+import { beginGate2Trace, gate2Enabled } from "@/lib/wecom/callback-observability";
 import { ensureDataZoneKnowledge, assertKnowledgeCurrent, resolveDataZoneCitations, type KnowledgeSnapshot } from "@/lib/wecom/datazone-knowledge";
 import { prisma } from "@/lib/prisma";
 import { configuredSuiteId } from "@/lib/wecom/configuration";
@@ -76,6 +77,9 @@ function parseStored(value: string, current: string) {
 
 export async function currentConversationReply(actor: Actor, input: { customerId: string; externalUserId: string; regenerate?: boolean; observeOnly?: boolean }, signal?: AbortSignal) {
   const assertOpen = () => { if (signal?.aborted) throw new DataZoneError("DATAZONE_CONVERSATION_CLOSED"); };
+  const gate2 = beginGate2Trace();
+  const modelResponse: {httpStatus?: number; tencentCode?: number} = {};
+  let jobReported = false;
   let receiptId = "";
   let receiptStatus = "prepare_failed";
   try {
@@ -92,6 +96,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
     if (bindings.length !== 1) throw pilotDenied();
     const binding = bindings[0];
     if (binding.corpId !== pilot.corpId || binding.wecomUserId !== pilot.wecomUserId) throw pilotDenied();
+    gate2.scope(binding.corpId);
     const customer = await prisma.customer.findFirst({
       where: { id: input.customerId, enterpriseId: actor.enterpriseId, wecomExternalUserId: input.externalUserId, businessPack: { enabled: true } },
       select: { id: true }
@@ -114,6 +119,10 @@ export async function currentConversationReply(actor: Actor, input: { customerId
       where: { enterpriseId: actor.enterpriseId, suiteId, corpId: binding.corpId, receivedAt: { gt: new Date(Date.now() - WINDOW_MS) } },
       orderBy: [{ receivedAt: "desc" }, { id: "desc" }]
     });
+    if (notification && gate2Enabled()) {
+      try { gate2.bind(binding.corpId, decryptWecomCredential(notification.notifyIdCiphertext)); }
+      catch { gate2.emit("EMPLOYEE_MAPPING_RESULT", "ERROR", {errorCode: "NOTIFICATION_BIND_FAILED"}); }
+    }
     const prepareMessageId = notification ? `prepare:${opaqueHash(`${conversationScope}:${notification.notifyIdHash}`)}` : "";
     const receipt = notification ? await prisma.wecomSmartReplyResult.findFirst({ where: { ...prepareScope, messageId: prepareMessageId } }) : null;
     if (input.observeOnly) {
@@ -148,6 +157,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
         throw new DataZoneError("DATAZONE_ANALYSIS_TIMEOUT");
       }
       if (!latest.jobId) return progress();
+      gate2.emit("ANALYSIS_JOB_OBSERVED", "RECEIVED", {jobId: latest.jobId});
       const result = parseAnalysis(await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.result, { action: "get_analysis", contract_version: DATAZONE_REPLY_CONTRACT, knowledge_revision: taskRevision, jobid: latest.jobId, ...zoneScope }, "", undefined, signal));
       if (result.status === "pending") return progress();
       await assertKnowledgeCurrent(actor.enterpriseId, taskRevision);
@@ -207,16 +217,29 @@ export async function currentConversationReply(actor: Actor, input: { customerId
       return await publish(latest.id, latest.messageId, parseStored(latest.analysisJson, knowledge.revision), true);
     }
     // Verify every message key before creating an analysis record or calling the model.
-    const messages = prepared.map(item => ({
-      msgid: item.msgid,
-      secret_key: decryptDataZoneSecretKey(item, binding.corpId)
-    }));
+    const messages = prepared.map(item => {
+      try {
+        const secret_key = decryptDataZoneSecretKey(item, binding.corpId, (matched, errorCode) => {
+          gate2.emit("RSA_VERSION_DETECTED", matched ? "PASS" : "FAIL", {version: item.public_key_ver,
+            versionMatch: matched ? "MATCH" : errorCode === "DATAZONE_SECRET_KEY_DECRYPT_FAILED" ? "UNVERIFIED" : "MISMATCH", errorCode});
+        });
+        gate2.emit("RSA_DECRYPT_RESULT", "PASS", {version: item.public_key_ver});
+        return {msgid: item.msgid, secret_key};
+      } catch (error) {
+        gate2.emit("RSA_DECRYPT_RESULT", "FAIL", {version: item.public_key_ver, errorCode: safeDataZoneError(error)});
+        throw error;
+      }
+    });
     const unique = { ...scope, messageId: newest.msgid };
     assertOpen();
     const result = await prisma.wecomSmartReplyResult.upsert({
       where: { enterpriseId_customerId_conversationScope_messageId: unique }, update: {},
       create: { ...unique, messageSentAt: new Date(newest.send_time * 1000), status: "queued", analysisJson: JSON.stringify({ knowledge_revision: knowledge.revision }) }
+    }).catch(error => {
+      gate2.emit("DATABASE_INSERT_RESULT", "ERROR", {operation: "analysis_record", errorCode: "DATABASE_WRITE_FAILED"});
+      throw error;
     });
+    gate2.emit("DATABASE_INSERT_RESULT", "PASS", {operation: "analysis_record"});
     taskKnowledgeRevision(result.analysisJson, knowledge.revision);
     if (result.status === "ready") { receiptStatus = "prepared"; return await publish(result.id, result.messageId, parseStored(result.analysisJson, knowledge.revision), true); }
     if (result.status === "failed") throw new DataZoneError("DATAZONE_ANALYSIS_FAILED");
@@ -231,12 +254,26 @@ export async function currentConversationReply(actor: Actor, input: { customerId
         knowledge_base_id: knowledge.kbId, knowledge_revision: knowledge.revision,
         source_documents: knowledge.sources.map(row => ({ source_id: row.id, content_hash: row.contentHash, text: row.normalizedText })),
         messages
-      }, "", undefined, signal);
+      }, "", undefined, signal, (httpStatus, tencentCode) => {
+        modelResponse.httpStatus = httpStatus; modelResponse.tencentCode = tencentCode ?? undefined;
+      });
       if (started.status !== "ANALYSIS_STARTED" || typeof started.jobid !== "string") throw new DataZoneError("DATAZONE_START_FAILED");
-      await prisma.wecomSmartReplyResult.updateMany({ where: { id: result.id, ...scope, status: "pending" }, data: { jobId: started.jobid } });
+      // Preserve the deployed jobid contract; diagnostics do not change validation.
+      gate2.emit("ANALYSIS_JOB_CREATED", started.jobid.trim() ? "CREATED" : "ERROR",
+        {...modelResponse, jobId: started.jobid, errorCode: started.jobid.trim() ? undefined : "DATAZONE_START_FAILED"});
+      jobReported = true;
+      try {
+        const saved = await prisma.wecomSmartReplyResult.updateMany({ where: { id: result.id, ...scope, status: "pending" }, data: { jobId: started.jobid } });
+        gate2.emit("DATABASE_INSERT_RESULT", saved.count === 1 ? "PASS" : "FAIL", {operation: "job_id_persistence",
+          errorCode: saved.count === 1 ? undefined : "DATABASE_WRITE_FAILED"});
+      } catch (error) {
+        gate2.emit("DATABASE_INSERT_RESULT", "ERROR", {operation: "job_id_persistence", errorCode: "DATABASE_WRITE_FAILED"});
+        throw error;
+      }
       receiptStatus = "prepared";
       return progress();
     } catch (error) {
+      if (!jobReported) gate2.emit("ANALYSIS_JOB_CREATED", "ERROR", {...modelResponse, errorCode: safeDataZoneError(error)});
       if (signal?.aborted && error instanceof DataZoneError && error.code === "DATAZONE_CONVERSATION_CLOSED") {
         await prisma.wecomSmartReplyResult.updateMany({ where: { id: result.id, ...scope, status: "pending", jobId: null }, data: { status: "queued" } });
         throw error;
@@ -247,7 +284,8 @@ export async function currentConversationReply(actor: Actor, input: { customerId
   } catch (error) {
     if (error instanceof SalesFlowError) throw error;
     const code = safeDataZoneError(error);
-    console.warn("[datazone] current_conversation", code);
+    try { console.warn("[datazone] current_conversation", code); }
+    catch { gate2.emit("DIAGNOSTIC_SINK_UNAVAILABLE", "ERROR", {errorCode: "STDOUT_WRITE_FAILED"}); }
     throw new SalesFlowError(code, code === "BLOCKED_DATAZONE_PERMISSION" || code === "MEMBER_FORBIDDEN" ? 403 : 503,
       code === "DATAZONE_PROTOCOL_MISMATCH" ? "专区返回协议不匹配：试点要求三档独立回复及逐档引用，不能使用旧单条结果" : code.startsWith("DATAZONE_KNOWLEDGE_") ? "当前企业专区知识未就绪（" + code + "），已暂停专区回复；不会使用旧知识，请在同步完成后重试" : code === "DATAZONE_NO_NOTIFICATION" ? "尚无有效会话通知，链路接通状态未确认" : "当前会话分析不可用，请按错误状态核对接入配置");
   } finally {
