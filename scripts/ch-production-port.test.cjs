@@ -56,10 +56,10 @@ const service=load(path.join(root,'lib/sales/current-conversation-reply.ts'),ove
 const call=()=>service.currentConversationReply({enterpriseId:'tenant',userId:'sales',role:'sales'},{customerId:'customer',externalUserId:'external'});
 const records=()=>stdout.map(x=>JSON.parse(x)).filter(x=>x.event==='marketclaw_gate2');
 const diskRecords=()=>[...files.values()].flatMap(x=>x.trim().split('\n').filter(Boolean).map(x=>JSON.parse(x)));
-function reset(){stdout.length=stderr.length=0;files.clear();fileMode=stdoutMode='';stderrBroken=false;opens=closes=activeFile=0;rows=[];calls=[];receipts.length=0;dbFails=persistFails=recordFails=badVersion=badCipher=false;active=true;count=1;runtime.registeredPublicKeyFingerprints[2]=fingerprint;startOutput={status:'ANALYSIS_STARTED',jobid:'TEST_JOB_SECRET'};process.env.WECOM_DATAZONE_CORPS_JSON=JSON.stringify({[corp]:runtime});process.env.WECOM_DATAZONE_PILOT_JSON=JSON.stringify(pilot);process.env.WECOM_POST_DIAGNOSTIC_START=new Date(Date.now()-1000).toISOString();process.env.WECOM_POST_DIAGNOSTIC_END=new Date(Date.now()+60000).toISOString();delete process.env.WECOM_POST_DIAGNOSTIC_CORP_ID;}
-function request(bad=false){
- const xml=`<xml><ToUserName>${corp}</ToUserName><FromUserName>sys</FromUserName><CreateTime>${Math.floor(Date.now()/1000)}</CreateTime><MsgType>event</MsgType><Event>program_notify</Event><NotifyId>${notify}</NotifyId></xml>`;
- const size=Buffer.alloc(4);size.writeUInt32BE(Buffer.byteLength(xml));let bytes=Buffer.concat([Buffer.alloc(16),size,Buffer.from(xml),Buffer.from(corp)]);const padding=32-bytes.length%32;bytes=Buffer.concat([bytes,Buffer.alloc(padding,padding)]);
+function reset(){stdout.length=stderr.length=0;files.clear();fileMode=stdoutMode='';stderrBroken=false;opens=closes=activeFile=0;rows=[];calls=[];receipts.length=0;dbFails=persistFails=recordFails=badVersion=badCipher=false;active=true;count=1;runtime.registeredPublicKeyFingerprints[2]=fingerprint;startOutput={status:'ANALYSIS_STARTED',jobid:'TEST_JOB_SECRET'};process.env.WECOM_DATAZONE_CORPS_JSON=JSON.stringify({[corp]:runtime});process.env.WECOM_DATAZONE_PILOT_JSON=JSON.stringify(pilot);process.env.WECOM_POST_DIAGNOSTIC_START=new Date(Date.now()-1000).toISOString();process.env.WECOM_POST_DIAGNOSTIC_END=new Date(Date.now()+60000).toISOString();process.env.WECOM_POST_DIAGNOSTIC_CORP_ID=corp;}
+function request(bad=false,eventCorp=corp){
+ const xml=`<xml><ToUserName>${eventCorp}</ToUserName><FromUserName>sys</FromUserName><CreateTime>${Math.floor(Date.now()/1000)}</CreateTime><MsgType>event</MsgType><Event>program_notify</Event><NotifyId>${notify}</NotifyId></xml>`;
+ const size=Buffer.alloc(4);size.writeUInt32BE(Buffer.byteLength(xml));let bytes=Buffer.concat([Buffer.alloc(16),size,Buffer.from(xml),Buffer.from(eventCorp)]);const padding=32-bytes.length%32;bytes=Buffer.concat([bytes,Buffer.alloc(padding,padding)]);
  const cipher=crypto.createCipheriv('aes-256-cbc',key,key.subarray(0,16));cipher.setAutoPadding(false);const encrypted=Buffer.concat([cipher.update(bytes),cipher.final()]).toString('base64');
  const sig=bad?'0'.repeat(40):crypto.createHash('sha1').update([token,'1700000000','TEST_NONCE',encrypted].sort().join('')).digest('hex');
  return new Request('http://localhost/api/wecom/events?'+new URLSearchParams({msg_signature:sig,timestamp:'1700000000',nonce:'TEST_NONCE'}),{method:'POST',headers:{'content-type':'application/xml','x-correlation-id':'FORGED_EXTERNAL_ID'},body:`<xml><Encrypt>${encrypted}</Encrypt></xml>`});
@@ -82,7 +82,7 @@ test('production port preserves deployed response, model input, writes and legac
 });
 test('candidate callback retains success/rejection/DB failure HTTP behavior and C/D/G records',async()=>{
  reset();assert.equal((await route.POST(request())).status,200);assert.ok(records().some(r=>r.stage==='DATABASE_INSERT_RESULT'&&r.status==='INSERTED'));
- reset();assert.equal((await route.POST(request(true))).status,403);assert.ok(records().some(r=>r.stage==='WEBHOOK_HTTP_RESPONSE'&&r.http_status===403));
+ reset();assert.equal((await route.POST(request(true))).status,403);assert.equal(records().length,0);
  reset();dbFails=true;assert.equal((await route.POST(request())).status,503);assert.ok(records().some(r=>r.stage==='DATABASE_INSERT_RESULT'&&r.status==='ERROR'));
 });
 test('ported RSA and job observation preserve safe metadata and async association',async()=>{
@@ -104,4 +104,43 @@ test('candidate allowlist excludes DataZone, dependencies, config, Prisma, UI an
  const oldClient=execFileSync('git',['show',baseline+':lib/wecom/datazone-client.ts'],{cwd:root,encoding:'utf8'}).replace(/\r\n/g,'\n');
  assert.equal(clientSource.slice(clientSource.indexOf('export function dataZoneConfiguration'),clientSource.indexOf('export async function callDataZoneProgram')),oldClient.slice(oldClient.indexOf('export function dataZoneConfiguration'),oldClient.indexOf('export async function callDataZoneProgram')));
  assert.equal(clientSource.slice(clientSource.indexOf('export function parsePreparedMessages')),oldClient.slice(oldClient.indexOf('export function parsePreparedMessages')));
+});
+
+function assertNoTargetDiagnostics(){assert.equal(records().length,0);assert.equal(files.size,0);assert.equal(opens,0);assert.equal(stderr.length,0);}
+test('tenant A: missing, empty or whitespace target disables all C-H sinks',async()=>{
+ for(const target of [undefined,'',' \t ']){
+  reset();if(target===undefined)delete process.env.WECOM_POST_DIAGNOSTIC_CORP_ID;else process.env.WECOM_POST_DIAGNOSTIC_CORP_ID=target;
+  assert.equal(logger.gate2Enabled(),false);assert.equal((await route.POST(request())).status,200);await call();assertNoTargetDiagnostics();
+ }
+});
+test('tenant B: signed other-enterprise webhook produces no early metadata or sink attempts',async()=>{
+ reset();fileMode='ENOSPC';assert.equal((await route.POST(request(false,'other-enterprise'))).status,200);assertNoTargetDiagnostics();
+ const trace=logger.beginGate2Trace();trace.emit('WEBHOOK_RECEIVED','UNVERIFIED');trace.bind('other-enterprise',notify);trace.emit('WEBHOOK_HTTP_RESPONSE','RETURNED',{httpStatus:200});assertNoTargetDiagnostics();
+});
+test('tenant C: configured target with valid signature produces C-H after verification',async()=>{
+ reset();const originalVerify=adapter.verifyWecomCallbackPost;
+ adapter.verifyWecomCallbackPost=async(...args)=>{assertNoTargetDiagnostics();const result=await originalVerify(...args);assertNoTargetDiagnostics();return result;};
+ try{assert.equal((await route.POST(request())).status,200);}finally{adapter.verifyWecomCallbackPost=originalVerify;}
+ await call();for(const stage of ['WEBHOOK_RECEIVED','WEBHOOK_HTTP_RESPONSE','RSA_VERSION_DETECTED','RSA_DECRYPT_RESULT','DATABASE_INSERT_RESULT','ANALYSIS_JOB_CREATED'])assert.ok(records().some(r=>r.stage===stage),stage);
+ assert.equal(records()[0].stage,'WEBHOOK_RECEIVED');assert.equal(records()[0].status,'PASS');assert.ok(records()[0].notification_ref);assert.ok(diskRecords().length>0);
+});
+test('tenant D: invalid target signature and verifier exception cannot emit target diagnostics',async()=>{
+ reset();assert.equal((await route.POST(request(true))).status,403);assertNoTargetDiagnostics();
+ const originalVerify=adapter.verifyWecomCallbackPost;adapter.verifyWecomCallbackPost=async()=>{throw Error('SYNTHETIC_VERIFY_FAILURE');};
+ try{await assert.rejects(()=>route.POST(request()),/SYNTHETIC_VERIFY_FAILURE/);}finally{adapter.verifyWecomCallbackPost=originalVerify;}assertNoTargetDiagnostics();
+});
+test('tenant E: filtering preserves callback results, analysis result and general security log',async()=>{
+ const outcomes=[];
+ for(const target of [undefined,'other-enterprise',corp]){
+  reset();if(target===undefined)delete process.env.WECOM_POST_DIAGNOSTIC_CORP_ID;else process.env.WECOM_POST_DIAGNOSTIC_CORP_ID=target;
+  const ok=await route.POST(request()),bad=await route.POST(request(true));dbFails=true;const failed=await route.POST(request());dbFails=false;
+  outcomes.push({ok:[ok.status,await ok.text()],bad:[bad.status,await bad.text()],failed:[failed.status,await failed.text()],analysis:await call(),calls});
+ }
+ assert.deepEqual(outcomes[0],outcomes[1]);assert.deepEqual(outcomes[1],outcomes[2]);
+ reset();delete process.env.WECOM_POST_DIAGNOSTIC_CORP_ID;const warnings=[],oldWarn=console.warn;console.warn=(...args)=>warnings.push(args);
+ try{logger.logWecomCallbackVerificationFailure({route:'events',status:'INVALID_SIGNATURE',httpStatus:403,elapsedMs:1});}finally{console.warn=oldWarn;}
+ assert.equal(warnings[0][0],'wecom_callback_verification_failure');assert.equal(warnings[0][1].status,'INVALID_SIGNATURE');assertNoTargetDiagnostics();
+});
+test('tenant identity must remain equal to the current configured target across awaits',async()=>{
+ reset();const trace=logger.beginGate2Trace();trace.scope(corp);await Promise.resolve();process.env.WECOM_POST_DIAGNOSTIC_CORP_ID='other-enterprise';trace.emit('ANALYSIS_JOB_CREATED','CREATED',{jobId:'synthetic'});assertNoTargetDiagnostics();
 });

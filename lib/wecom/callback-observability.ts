@@ -120,6 +120,7 @@ export function logWecomCallbackVerificationSuccess(route: CallbackRoute, elapse
 
 // GATE 2: bounded opt-in metadata only; never pass payloads or exception messages.
 export function gate2Enabled(now = Date.now()) {
+  if (!process.env.WECOM_POST_DIAGNOSTIC_CORP_ID?.trim()) return false;
   if (![process.env.WECOM_POST_DIAGNOSTIC_START, process.env.WECOM_POST_DIAGNOSTIC_END]
     .every(value => value && /(?:Z|[+-]\d{2}:\d{2})$/.test(value))) return false;
   const start = Date.parse(process.env.WECOM_POST_DIAGNOSTIC_START || "");
@@ -140,12 +141,14 @@ export function beginGate2Trace() {
   const started = Date.now(), requestId = randomUUID();
   const correlationId = `app-${requestId}`;
   let notificationRef: string | null = null, taskIdHash: string | null = null;
-  let targetAllowed = true;
+  // Only bind identities established by signature or server-side authorization checks.
+  // Unverified ingress must never reach either diagnostic sink.
+  let verifiedCorpId: string | null = null;
   function emit(stage: Gate2Stage, status: Gate2Status, detail: {
     httpStatus?: number; tencentCode?: number; version?: number; jobId?: string; at?: number; failureNode?: string;
     errorCode?: string; versionMatch?: "MATCH" | "MISMATCH" | "UNVERIFIED"; operation?: "notification_insert" | "analysis_record" | "job_id_persistence";
   } = {}) {
-    if (!gate2Enabled() || !targetAllowed) return;
+    if (!gate2Enabled() || !verifiedCorpId || verifiedCorpId !== process.env.WECOM_POST_DIAGNOSTIC_CORP_ID) return;
     const at = detail.at ?? Date.now();
     try {
       if (typeof detail.jobId === "string") taskIdHash = createHash("sha256").update(detail.jobId).digest("hex");
@@ -175,11 +178,9 @@ export function beginGate2Trace() {
     } catch { pendingSinkFailures++; /* Bounded, safe recovery marker on the next successful record. */ }
   }
   return {emit, started, scope(corpId: string) {
-    const target = process.env.WECOM_POST_DIAGNOSTIC_CORP_ID;
-    targetAllowed = !target || target === corpId;
+    verifiedCorpId = corpId;
   }, bind(corpId: string, notifyId: string) {
-    const target = process.env.WECOM_POST_DIAGNOSTIC_CORP_ID;
-    targetAllowed = !target || target === corpId;
+    verifiedCorpId = corpId;
     notificationRef = notificationCorrelation(corpId, notifyId);
   }};
 }

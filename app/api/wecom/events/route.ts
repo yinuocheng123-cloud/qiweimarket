@@ -21,7 +21,6 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const gate2 = beginGate2Trace();
-  gate2.emit("WEBHOOK_RECEIVED", "UNVERIFIED", {at: gate2.started});
   const finish = <T extends Response>(response: T, errorCode?: string): T => {
     gate2.emit("WEBHOOK_HTTP_RESPONSE", response.status >= 400 ? "FAIL" : "RETURNED", {httpStatus: response.status, errorCode});
     return response;
@@ -30,20 +29,14 @@ export async function POST(request: Request) {
     gate2.emit("DATABASE_INSERT_RESULT", status, {operation: "notification_insert",
       errorCode: status === "ERROR" ? "DATABASE_WRITE_FAILED" : undefined});
   };
-  const result = await verifyWecomCallbackPost(request, "data").catch(error => {
-    gate2.emit("WEBHOOK_RECEIVED", "FAIL", {errorCode: "CALLBACK_VERIFICATION_FAILED"});
-    // No Response was returned: leave HTTP status unknown, preserve framework handling.
-    gate2.emit("WEBHOOK_HTTP_RESPONSE", "ERROR", {errorCode: "CALLBACK_VERIFICATION_FAILED"});
-    throw error;
-  });
+  const result = await verifyWecomCallbackPost(request, "data");
   if (!result.ok) {
-    gate2.emit("WEBHOOK_RECEIVED", "FAIL", {errorCode: result.status});
     return finish(NextResponse.json({ status: result.status }, { status: result.httpStatus }), result.status);
   }
   const notification = parseDataZoneNotification(result.message);
   if (notification) {
     gate2.bind(notification.corpId, notification.notifyId);
-    // Same receipt timestamp and request_id link the unverified ingress to this verified notification.
+    // Emit only after signature/receiver verification; retain the actual arrival time.
     gate2.emit("WEBHOOK_RECEIVED", "PASS", {at: gate2.started});
   }
   try {
