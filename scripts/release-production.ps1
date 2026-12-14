@@ -9,12 +9,27 @@ param(
   [string]$ArchivePath,
   [switch]$ApproveDeployment,
   [string]$CapacityExceptionPath,
+  [ValidateSet('DEFAULT','NO_DATABASE_MIGRATION')][string]$ReleaseMode = 'DEFAULT',
+  [ValidatePattern('^(/[A-Za-z0-9_][A-Za-z0-9_.-]*)+$')][string]$ConfigSnapshotRoot,
   [switch]$PlanOnly
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $root
 $stages = @('fixed-artifact-identity','server-capacity-before-transfer','artifact-acquire','server-backup-and-restore','candidate','production','technical-acceptance','owner-business-acceptance')
+$modePrefix = ''
+$zeroMigrationCandidate = '315b7bd1abd445867deaf01e9297b63414bea6e9'
+if ($Commit -ceq $zeroMigrationCandidate -and $ReleaseMode -ne 'NO_DATABASE_MIGRATION') {
+  throw 'the approved V2 application commit requires zero-migration mode'
+}
+if ($ReleaseMode -eq 'NO_DATABASE_MIGRATION') {
+  if ($Commit -cne $zeroMigrationCandidate) { throw 'zero-migration mode requires the approved V2 application commit' }
+  if (-not $ConfigSnapshotRoot) { throw 'an approved external configuration snapshot root is required' }
+  $modePrefix = "RELEASE_MODE=NO_DATABASE_MIGRATION MARKETCLAW_CONFIG_SNAPSHOT_ROOT='$ConfigSnapshotRoot' "
+  $stages = @('fixed-artifact-identity','server-capacity-before-transfer','pinned-baseline-prisma-and-ledger','server-backup-and-restore-without-migration','artifact-acquire-and-candidate-prisma','isolated-ledger-and-external-config-snapshot','candidate','production','technical-acceptance-and-ledger','owner-business-acceptance')
+} elseif ($ConfigSnapshotRoot) {
+  throw 'the external snapshot root is only accepted in zero-migration mode'
+}
 if ($PlanOnly) { Write-Output ('oneClickPlan=' + ($stages -join ' -> ')); exit 0 }
 # Consume an already delivered artifact. Never push, tag or build.
 function Run([string]$File, [string[]]$Arguments) {
@@ -72,6 +87,9 @@ try {
     Copy-Item -LiteralPath $CapacityExceptionPath -Destination (Join-Path $temporary 'capacity-exception.json')
     $files += (Join-Path $temporary 'capacity-exception.json')
   }
+  if ($ReleaseMode -eq 'NO_DATABASE_MIGRATION') {
+    $files += (Join-Path $root 'scripts/release-no-database-migration.cjs')
+  }
   $archiveArg = '-'; $checksumArg = '-'
   if ($ImageSource -eq 'Offline') {
     $checksum = Join-Path $temporary 'image.tar.sha256'
@@ -88,10 +106,10 @@ try {
     Run scp ($scpOptions + @($checksum,($ServerTarget + ":$checksumArg")))
     Run ssh ($sshOptions + @($ServerTarget,"chmod 600 -- '$archiveArg' '$checksumArg'"))
   }
-  $remoteCommand = "MARKETCLAW_FORMAL_RELEASE_APPROVED=RELEASE_APPROVED_MARKETCLAW_ONLY MARKETCLAW_FORMAL_SLOT_PROFILE=/opt/marketclaw/release-runner/production.env sh '$remote/release-formal-slot.sh' '$Version' '$Commit' '$remote/release-build.json' '$archiveArg' '$checksumArg' '$remote/release-production-smoke.cjs' '$ImageDigest'"
+  $remoteCommand = "${modePrefix}MARKETCLAW_FORMAL_RELEASE_APPROVED=RELEASE_APPROVED_MARKETCLAW_ONLY MARKETCLAW_FORMAL_SLOT_PROFILE=/opt/marketclaw/release-runner/production.env sh '$remote/release-formal-slot.sh' '$Version' '$Commit' '$remote/release-build.json' '$archiveArg' '$checksumArg' '$remote/release-production-smoke.cjs' '$ImageDigest'"
   if ($CapacityExceptionPath) {
     Run ssh ($sshOptions + @($ServerTarget,"chmod 600 '$remote/capacity-exception.json'"))
-    $remoteCommand = "MARKETCLAW_FORMAL_RELEASE_APPROVED=RELEASE_APPROVED_MARKETCLAW_ONLY node '$remote/release-capacity-exception.cjs' run '$remote/capacity-exception.json' '$Version' '$Commit' '$ImageDigest' '$remote/release-formal-slot.sh' '$remote/release-build.json' '$archiveArg' '$checksumArg' '$remote/release-production-smoke.cjs'"
+    $remoteCommand = "${modePrefix}MARKETCLAW_FORMAL_RELEASE_APPROVED=RELEASE_APPROVED_MARKETCLAW_ONLY node '$remote/release-capacity-exception.cjs' run '$remote/capacity-exception.json' '$Version' '$Commit' '$ImageDigest' '$remote/release-formal-slot.sh' '$remote/release-build.json' '$archiveArg' '$checksumArg' '$remote/release-production-smoke.cjs'"
   }
   Run ssh ($sshOptions + @($ServerTarget,$remoteCommand))
 } finally {
