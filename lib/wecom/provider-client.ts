@@ -4,6 +4,8 @@ import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
 import { decryptWecomCredential } from "@/lib/wecom/secret-store";
 
 type Fetcher = typeof fetch;
+export type WecomResponseObserver = (httpStatus: number, errcode: number | null) => void;
+export type SuiteTokenSource = "cache" | "refresh" | "shared_refresh";
 type CachedValue = { value: string; expiresAt: number };
 type WecomReply = Record<string, unknown> & { errcode?: number; errmsg?: string };
 
@@ -28,33 +30,46 @@ function numberValue(value: unknown, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-async function parseReply(response: Response): Promise<WecomReply> {
-  if (!response.ok) throw new WecomProviderError(`HTTP_${response.status}`);
+async function parseReply(response: Response, onResponse?: WecomResponseObserver): Promise<WecomReply> {
+  if (!response.ok && !onResponse) throw new WecomProviderError(`HTTP_${response.status}`);
   const reply = await response.json().catch(() => null) as WecomReply | null;
+  if (onResponse) {
+    const code = reply?.errcode;
+    const safeCode = typeof code === "number" && Number.isInteger(code) && Math.abs(code) <= 2_147_483_647 ? code : null;
+    onResponse(response.status, safeCode);
+  }
+  if (!response.ok) throw new WecomProviderError(`HTTP_${response.status}`);
   if (!reply || typeof reply !== "object") throw new WecomProviderError("INVALID_RESPONSE");
   if (reply.errcode && reply.errcode !== 0) throw new WecomProviderError(`WECOM_${reply.errcode}`);
   return reply;
 }
 
-async function post(path: string, body: unknown, fetcher: Fetcher) {
+async function post(path: string, body: unknown, fetcher: Fetcher, onResponse?: WecomResponseObserver) {
   return parseReply(await fetcher(`${API_ORIGIN}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store"
-  }));
+  }), onResponse);
 }
 
-async function get(path: string, fetcher: Fetcher) {
-  return parseReply(await fetcher(`${API_ORIGIN}${path}`, { cache: "no-store" }));
+async function get(path: string, fetcher: Fetcher, onResponse?: WecomResponseObserver) {
+  return parseReply(await fetcher(`${API_ORIGIN}${path}`, { cache: "no-store" }), onResponse);
 }
 
-async function cached(key: string, loader: () => Promise<{ value: string; expiresIn: number }>) {
+async function cached(key: string, loader: () => Promise<{ value: string; expiresIn: number }>, onSource?: (source: SuiteTokenSource) => void) {
   const now = Date.now();
   const current = tokenCache.get(key);
-  if (current && current.expiresAt - now > 120_000) return current.value;
+  if (current && current.expiresAt - now > 120_000) {
+    onSource?.("cache");
+    return current.value;
+  }
   const existing = pending.get(key);
-  if (existing) return existing;
+  if (existing) {
+    onSource?.("shared_refresh");
+    return existing;
+  }
+  onSource?.("refresh");
   const operation = loader().then(result => {
     tokenCache.set(key, { value: result.value, expiresAt: Date.now() + Math.max(60, result.expiresIn) * 1_000 });
     return result.value;
@@ -63,7 +78,11 @@ async function cached(key: string, loader: () => Promise<{ value: string; expire
   return operation;
 }
 
-export async function getSuiteAccessToken(fetcher: Fetcher = fetch, options?: { requireFreshTicket: boolean }) {
+export async function getSuiteAccessToken(fetcher: Fetcher = fetch, options?: {
+  requireFreshTicket?: boolean;
+  onResponse?: WecomResponseObserver;
+  onSource?: (source: SuiteTokenSource) => void;
+}) {
   const { suiteId, suiteSecret } = thirdPartyConfiguration();
   return cached(`suite:${suiteId}`, async () => {
     const credential = await prisma.wecomSuiteCredential.findUnique({ where: { suiteId } });
@@ -77,16 +96,19 @@ export async function getSuiteAccessToken(fetcher: Fetcher = fetch, options?: { 
       suite_id: suiteId,
       suite_secret: suiteSecret,
       suite_ticket: decryptWecomCredential(credential.suiteTicketCiphertext)
-    }, fetcher);
+    }, fetcher, options?.onResponse);
     const value = stringValue(reply.suite_access_token);
     if (!value) throw new WecomProviderError("SUITE_TOKEN_MISSING");
     return { value, expiresIn: numberValue(reply.expires_in, 7_200) };
-  });
+  }, options?.onSource);
 }
 
 export async function getPreAuthCode(fetcher: Fetcher = fetch) {
-  const token = await getSuiteAccessToken(fetcher);
-  const reply = await get(`/cgi-bin/service/get_pre_auth_code?suite_access_token=${encodeURIComponent(token)}`, fetcher);
+  return getPreAuthCodeWithSuiteToken(await getSuiteAccessToken(fetcher), fetcher);
+}
+
+export async function getPreAuthCodeWithSuiteToken(token: string, fetcher: Fetcher, onResponse?: WecomResponseObserver) {
+  const reply = await get(`/cgi-bin/service/get_pre_auth_code?suite_access_token=${encodeURIComponent(token)}`, fetcher, onResponse);
   const preAuthCode = stringValue(reply.pre_auth_code);
   if (!preAuthCode) throw new WecomProviderError("PRE_AUTH_CODE_MISSING");
   return preAuthCode;
