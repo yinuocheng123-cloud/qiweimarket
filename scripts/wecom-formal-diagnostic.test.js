@@ -11,6 +11,7 @@ const companies = {
   yuanpei: { id: "synthetic-yuanpei", corpId: "y".repeat(32), status: "active" },
   advantage: { id: "synthetic-advantage", corpId: "a".repeat(32), status: "cancelled" }
 };
+const otherCompany = { id: "synthetic-other-same-suite", corpId: "o".repeat(32), status: "active" };
 const sensitive = {
   secret: "synthetic-suite-secret",
   ticket: "synthetic-suite-ticket",
@@ -32,6 +33,7 @@ process.env.WECOM_SUITE_SECRET = sensitive.secret;
 process.env.MARKETCLAW_SESSION_SECRET = "synthetic-marketclaw-signing-key-only";
 
 let db, baseline, writes, calls, events, replies, session, originalFetch, originalInfo, authorizationReadError;
+let trustedTenantFingerprint, previousAllowedTenantId, authorizationReads;
 const timestamp = 1_700_000_000_000;
 
 function deniedAccess(scope, allowed) {
@@ -57,6 +59,7 @@ const prisma = deniedAccess("prisma", {
   }),
   wecomAuthorization: deniedAccess("wecomAuthorization", {
     findMany: async ({ where, take }) => {
+      authorizationReads += 1;
       if (authorizationReadError) throw authorizationReadError;
       return db.authorizations.filter(row => row.enterpriseId === where.enterpriseId && row.suiteId === where.suiteId
         && where.authorizationStatus.in.includes(row.authorizationStatus)).slice(0, take).map(row => ({ corpId: row.corpId }));
@@ -71,8 +74,13 @@ const prisma = deniedAccess("prisma", {
   customer: deniedAccess("customer", {})
 });
 
+const actualConfiguration = loadTypescriptModule(path.join(root, "lib/wecom/configuration.ts"));
 const overrides = {
   "@/lib/prisma": { prisma },
+  "@/lib/wecom/configuration": {
+    ...actualConfiguration,
+    get FORMAL_DIAGNOSTIC_ADVANTAGE_TENANT_FINGERPRINT() { return trustedTenantFingerprint; }
+  },
   "@/lib/wecom/secret-store": { decryptWecomCredential: () => sensitive.ticket },
   "next/headers": { cookies: async () => ({ get: () => ({ value: sensitive.cookie }) }) },
   "@/lib/auth/session": {
@@ -97,8 +105,15 @@ function useCompany(company) {
   };
 }
 
+function allowSyntheticCompany(company) {
+  process.env.WECOM_FORMAL_DIAGNOSTIC_TENANT_ID = company.id;
+  trustedTenantFingerprint = fp(company.id);
+}
+
 test.beforeEach(() => {
-  const all = Object.values(companies);
+  const all = [...Object.values(companies), otherCompany];
+  previousAllowedTenantId = process.env.WECOM_FORMAL_DIAGNOSTIC_TENANT_ID;
+  allowSyntheticCompany(companies.advantage);
   db = {
     admins: [{ id: "synthetic-admin", email: "admin@example.invalid", enabled: true,
       identity: { id: "synthetic-identity", enabled: true, authVersion: 1, mustChangePassword: false } }],
@@ -121,6 +136,7 @@ test.beforeEach(() => {
   calls = [];
   events = [];
   replies = {};
+  authorizationReads = 0;
   authorizationReadError = null;
   useCompany(companies.advantage);
   provider.clearWecomProviderCaches();
@@ -149,16 +165,18 @@ test.beforeEach(() => {
 });
 
 test.afterEach(() => {
+  if (previousAllowedTenantId === undefined) delete process.env.WECOM_FORMAL_DIAGNOSTIC_TENANT_ID;
+  else process.env.WECOM_FORMAL_DIAGNOSTIC_TENANT_ID = previousAllowedTenantId;
   global.fetch = originalFetch;
   console.info = originalInfo;
   assert.deepEqual(writes, [], "Database writes and unapproved queries must stay at zero");
   assert.deepEqual(db, baseline, "Tenants, existing members, data and intent history must remain unchanged");
 });
 
-async function diagnose(company = companies.advantage, { expected = {}, requestOrigin = origin } = {}) {
-  const response = await route.POST(new NextRequest(origin + "/api/admin/wecom/connect/diagnostic", {
+async function diagnose(company = companies.advantage, { expected = {}, requestOrigin = origin, query = "", headers = {} } = {}) {
+  const response = await route.POST(new NextRequest(origin + "/api/admin/wecom/connect/diagnostic" + query, {
     method: "POST",
-    headers: { origin: requestOrigin, "content-type": "application/json" },
+    headers: { origin: requestOrigin, "content-type": "application/json", ...headers },
     body: JSON.stringify({
       tenant_fingerprint: fp(company.id), suite_fingerprint: fp(suiteId), corp_fingerprint: fp(company.corpId), ...expected
     })
@@ -173,7 +191,7 @@ async function diagnose(company = companies.advantage, { expected = {}, requestO
   assert.deepEqual(matchingLogs, body.steps.map(step => ["wecom_formal_diagnostic_step", step]));
   assert.equal(body.steps.at(-1).step_name, "stop_before_binding");
   const output = JSON.stringify({ body, matchingLogs });
-  for (const value of [...Object.values(sensitive), suiteId, ...Object.values(companies).flatMap(c => [c.id, c.corpId])]) {
+  for (const value of [...Object.values(sensitive), suiteId, ...[...Object.values(companies), otherCompany].flatMap(c => [c.id, c.corpId])]) {
     assert.equal(output.includes(value), false, "Logs and JSON are limited to anonymized fields");
   }
   for (const step of body.steps) {
@@ -296,6 +314,8 @@ test("formal State uses 218 UTF-8 bytes for realistic Suite and Corp sizes and c
 
 for (const [name, company] of Object.entries(companies)) {
   test("identifies the existing " + name + " tenant without writing an intent or changing members", async () => {
+    // Exercise the original diagnostic behavior in a separately approved synthetic scope.
+    allowSyntheticCompany(company);
     useCompany(company);
     const { step } = await diagnose(company);
     assert.equal(step("target_binding").tenant_fingerprint, fp(company.id));
@@ -305,6 +325,78 @@ for (const [name, company] of Object.entries(companies)) {
     assert.equal(db.intents.some(intent => intent.outcome === "formal_pending"), false);
   });
 }
+
+function assertScopeDenied({ status, body, step }, expectedAuthorizationReads = 0) {
+  assert.equal(status, 403);
+  assert.equal(body.oauth_state, null);
+  assert.equal(step("admin_session").result, "ok");
+  assert.equal(step("tenant_allowlist").result, "failed");
+  assert.equal(step("tenant_allowlist").sanitized_error_category, "DIAGNOSTIC_TENANT_NOT_ALLOWED");
+  assert.equal(step("tenant_allowlist").http_status, null);
+  assert.equal(step("tenant_allowlist").tencent_errcode, null);
+  assert.equal(step("target_binding"), undefined);
+  assert.equal(step("suite_token"), undefined);
+  assert.equal(step("pre_auth_code"), undefined);
+  assert.deepEqual(calls, []);
+  assert.equal(authorizationReads, expectedAuthorizationReads);
+}
+
+test("the server scope pins the Advantage tenant fingerprint from production reconciliation", () => {
+  assert.equal(actualConfiguration.FORMAL_DIAGNOSTIC_ADVANTAGE_TENANT_FINGERPRINT, "c7a58ec8c12b3004");
+});
+
+test("the approved synthetic Advantage tenant passes the scope before accessing Tencent", async () => {
+  const { body, step } = await diagnose();
+  assert.equal(step("tenant_allowlist").result, "ok");
+  assert.equal(step("tenant_allowlist").tenant_fingerprint, fp(companies.advantage.id));
+  assert.deepEqual(body.steps.slice(0, 5).map(s => s.step_name),
+    ["admin_session", "tenant_allowlist", "target_binding", "suite_token", "pre_auth_code"]);
+  assert.equal(step("formal_session_config").result, "skipped");
+  assert.deepEqual(calls, ["get_suite_token", "get_pre_auth_code"]);
+});
+
+test("valid Yuanpei impersonation with correct proofs is rejected before any Tencent call", async () => {
+  useCompany(companies.yuanpei);
+  assertScopeDenied(await diagnose(companies.yuanpei));
+});
+
+test("a same-Suite tenant cannot select Advantage through the URL, body, or headers, including with a warm token", async () => {
+  const warm = await diagnose(companies.advantage);
+  assert.equal(warm.step("pre_auth_code").result, "ok");
+  const initialReads = authorizationReads;
+  calls.length = 0;
+  useCompany(otherCompany);
+  assertScopeDenied(await diagnose(otherCompany), initialReads);
+  assertScopeDenied(await diagnose(companies.advantage, {
+    query: "?tenantId=" + companies.advantage.id + "&tenant_fingerprint=" + fp(companies.advantage.id),
+    expected: { tenantId: companies.advantage.id, enterpriseId: companies.advantage.id, corpId: companies.advantage.corpId },
+    headers: { "x-tenant-id": companies.advantage.id, "x-enterprise-id": companies.advantage.id, "x-corp-id": companies.advantage.corpId }
+  }), initialReads);
+});
+
+test("a missing server allowlist denies even an otherwise valid Advantage session", async () => {
+  delete process.env.WECOM_FORMAL_DIAGNOSTIC_TENANT_ID;
+  assertScopeDenied(await diagnose());
+});
+
+test("misconfiguring the allowance to Yuanpei cannot transfer the fixed Advantage scope", async () => {
+  process.env.WECOM_FORMAL_DIAGNOSTIC_TENANT_ID = companies.yuanpei.id;
+  useCompany(companies.yuanpei);
+  assertScopeDenied(await diagnose(companies.yuanpei));
+  useCompany(companies.advantage);
+  assertScopeDenied(await diagnose());
+});
+
+test("changing a cookie tenant claim cannot transfer an existing impersonation to Advantage", async () => {
+  useCompany(otherCompany);
+  session = { ...session, enterpriseId: companies.advantage.id };
+  const { status, step } = await diagnose();
+  assert.equal(status, 401);
+  assert.equal(step("admin_session").sanitized_error_category, "PLATFORM_IMPERSONATION_REQUIRED");
+  assert.equal(step("tenant_allowlist"), undefined);
+  assert.deepEqual(calls, []);
+  assert.equal(authorizationReads, 0);
+});
 
 test("cross-tenant, wrong Corp, and wrong Suite proofs are rejected before Tencent traffic", async () => {
   const cases = [

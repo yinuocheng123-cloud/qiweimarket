@@ -1,3 +1,4 @@
+- [WECOM_FORMAL_DIAGNOSTIC_TENANT_SCOPE_20261214](2026-12-14-wecom-formal-diagnostic-tenant-scope.md) V2 诊断入口仅放行整木智库原租户，待负责人审阅。
 - [WECOM_FORMAL_DIAGNOSTIC_V2_20261214](2026-12-14-wecom-formal-diagnostic-v2.md) 以 v1.4.41 为基线的独立无落库正式授权诊断候选，待负责人审阅。
 - [MARKETCLAW_15_GROUNDED_REPLY_20261204](2026-12-04-marketclaw-15-grounded-reply.md) 三档销售草稿采用能回答当前问题的资料，修复原配工艺模板误引，本地闭环通过。
 - [MARKETCLAW_15_KNOWLEDGE_GROUNDING_20261203](2026-12-03-marketclaw-15-knowledge-grounding.md) 本地核对销售分析采用的企业资料、引用段落和证据不足标记。

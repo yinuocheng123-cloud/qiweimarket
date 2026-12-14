@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AuthenticationRequiredError, requirePlatformImpersonationIdentity } from "@/lib/auth-mode";
 import { prisma } from "@/lib/prisma";
 import { createWecomFormalInstallState, verifiedWecomFormalInstallBinding } from "@/lib/wecom/browser-state";
-import { thirdPartyConfiguration, WecomConfigurationError } from "@/lib/wecom/configuration";
+import { FORMAL_DIAGNOSTIC_ADVANTAGE_TENANT_FINGERPRINT, thirdPartyConfiguration, WecomConfigurationError } from "@/lib/wecom/configuration";
 import { getPreAuthCodeWithSuiteToken, getSuiteAccessToken, WecomProviderError, type WecomResponseObserver, type SuiteTokenSource } from "@/lib/wecom/provider-client";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const STATE_LIMIT = 128;
 const FINGERPRINT = /^[a-f0-9]{16}$/;
 
-type DiagnosticStage = "admin_session" | "target_binding" | "suite_token" | "pre_auth_code" | "formal_session_config" | "oauth_state" | "stop_before_binding";
+type DiagnosticStage = "admin_session" | "tenant_allowlist" | "target_binding" | "suite_token" | "pre_auth_code" | "formal_session_config" | "oauth_state" | "stop_before_binding";
 type Result = "ok" | "failed" | "skipped";
 type StepEvidence = {
   step_name: DiagnosticStage;
@@ -131,6 +131,16 @@ export async function POST(request: NextRequest) {
     return existing;
   });
   if (!identity) return respond();
+
+  const allowed = await run("tenant_allowlist", async () => {
+    const allowedTenantId = process.env.WECOM_FORMAL_DIAGNOSTIC_TENANT_ID?.trim();
+    if (!allowedTenantId || identity.enterpriseId !== allowedTenantId
+      || tenantFingerprint !== FORMAL_DIAGNOSTIC_ADVANTAGE_TENANT_FINGERPRINT) {
+      throw new DiagnosticFailure(403, "DIAGNOSTIC_TENANT_NOT_ALLOWED");
+    }
+    return true;
+  });
+  if (!allowed) return respond();
 
   const binding = await run("target_binding", async () => {
     const { suiteId, appOrigin } = thirdPartyConfiguration();
