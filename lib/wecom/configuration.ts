@@ -1,3 +1,6 @@
+// The approved Advantage tenant fingerprint from the read-only production reconciliation.
+export const FORMAL_DIAGNOSTIC_ADVANTAGE_TENANT_FINGERPRINT = "c7a58ec8c12b3004";
+
 export class WecomConfigurationError extends Error {
   constructor(message = "WeCom third-party configuration is unavailable") {
     super(message);
