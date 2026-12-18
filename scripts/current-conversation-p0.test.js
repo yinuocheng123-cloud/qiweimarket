@@ -31,7 +31,8 @@ test("consecutive inbound messages are bounded and outbound messages are rejecte
 });
 
 test("same or older message reuses scoped cached result without another model task", () => {
-  assert.match(service, /latest\.messageId === newest\.msgid/);
+  assert.match(service, /!handled\.has\(item\.msgid\)/);
+  assert.match(service, /item\.send_time \* 1000 >= latest\.messageSentAt\.getTime\(\)/);
   assert.match(service, /publish\(latest\.id, latest\.messageId, parseStored/);
 });
 
@@ -64,7 +65,7 @@ test("three reply levels remain available in WeCom and reuse existing selection 
   assert.match(panel, /useState<ReplyMode>\("standard"\)/);
   assert.match(panel, /if \(result\?\.analysisSessionId\) setReplyMode\("standard"\)/);
   assert.match(panel, /const nextReply = result\?\.customerReply\[nextMode\]/);
-  assert.match(panel, /if \(nextReply !== undefined\) onReplyChange\(nextReply\)/);
+  assert.match(panel, /if \(nextReply !== undefined\) onReplyChange\(nextReply, "selection"\)/);
   assert.match(panel, /aria-label=\{mode === "wecom" \? "回复策略" : "回复详细程度"\}/);
   assert.doesNotMatch(panel, /mode === "manual" \? <div className=\{styles.replyModeTabs\}/);
   for (const label of ["简短", "标准", "详细"]) assert.ok(panel.includes(`label: "${label}"`));

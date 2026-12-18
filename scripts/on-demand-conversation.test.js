@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { loadTypescriptModule: load } = require('./typescript-module-loader');
-let rows, notifications, events, versions, gate, startGate, syncing, denyContact, counter, lock;
+let rows, notifications, events, versions, gate, startGate, syncing, denyContact, counter, lock, resultError;
 const grants = [
   { enterpriseId:'tenant-a',userId:'sales-a',suiteId:'suite',corpId:'corp-a',agentId:'agent-a',wecomUserId:'member-a' },
   { enterpriseId:'tenant-a',userId:'sales-b',suiteId:'suite',corpId:'corp-a',agentId:'agent-a',wecomUserId:'member-b' },
@@ -53,7 +53,7 @@ const service=load(path.resolve(__dirname,'../lib/sales/current-conversation-rep
     opaqueHash:value=>crypto.createHash('sha256').update(value).digest('hex'),
     safeDataZoneError:error=>error.code||'DATAZONE_RESULT_FAILED',
     parseAnalysis:value=>value.status==='ANALYSIS_READY'?{status:'ready',analysis:value.analysis}:value,
-    parsePreparedMessages:value=>value.messages||[],
+    parsePreparedMessages:transport.parsePreparedMessages,
     decryptDataZoneSecretKey:()=> 'synthetic-decrypted-key',
     callDataZoneProgram:async(corp,kind,body,notify)=>{
       events.push({kind,corp,body,notify});
@@ -64,6 +64,7 @@ const service=load(path.resolve(__dirname,'../lib/sales/current-conversation-rep
         return {status:'KEYS_REQUIRED',messages:n.messages.map(m=>({...m}))};
       }
       if(kind==='start'){if(startGate)await startGate();return {status:'ANALYSIS_STARTED',jobid:'job-'+counter};}
+      if(resultError) throw new DataZoneError(resultError);
       return {status:'ready',analysis};
     }
   }
@@ -73,7 +74,46 @@ function notify(n,i=0,message=n){const g=grants[i];notifications.push({id:'notif
 const call = (i=0,extra={},signal) => service.currentConversationReply(actor(i),{...input(i),...extra},signal);
 const count=kind=>events.filter(e=>e.kind===kind).length;
 async function ready(i=0){assert.equal((await call(i)).status,'ANALYZING');assert.equal((await call(i)).status,'READY');}
-test.beforeEach(reset);
+test.beforeEach(()=>{reset();resultError=null;});
+
+// Regression fixtures for the December 7 recovery. No Tencent/model calls.
+test('same-second later arrival with a lower message ID starts a new analysis',async()=>{
+ notify(1);notifications[0].messages[0].msgid='z-first';await ready();
+ notify(2);notifications[1].messages=[{...notifications[0].messages[0]},{...notifications[0].messages[0],msgid:'a-next'}];
+ assert.equal((await call()).status,'ANALYZING');
+ assert.equal((await call()).messageId,'a-next');assert.equal(count('start'),2);
+ notify(3);notifications[2].messages=notifications[1].messages.map(m=>({...m}));
+ assert.equal((await call()).status,'READY');assert.equal(count('start'),2);
+});
+test('same-second complete burst does not generate again for an older context member',async()=>{
+ notify(1);const base=notifications[0].messages[0];notifications[0].messages=[{...base,msgid:'a'},{...base,msgid:'z'}];await ready();
+ notify(2);notifications[1].messages=notifications[0].messages.map(m=>({...m}));
+ assert.equal((await call()).status,'READY');assert.equal(count('start'),1);
+});
+test('terminal model result failure is persisted and a new message can proceed',async()=>{
+ notify(1);await call();resultError='DATAZONE_MODEL_RESULT_FAILED';
+ await assert.rejects(()=>call(),e=>e.code==='DATAZONE_MODEL_RESULT_FAILED');
+ assert.equal(rows.find(r=>r.jobId).status,'failed');
+ assert.equal((await call(0,{observeOnly:true})).pending,false);
+ resultError=null;notify(2);await ready();assert.equal(count('start'),2);
+});
+test('temporary result transport error preserves the accepted job and never restarts it',async()=>{
+ notify(1);await call();const job=rows.find(r=>r.jobId);resultError='DATAZONE_HTTP_503';
+ await assert.rejects(()=>call(),e=>e.code==='DATAZONE_HTTP_503');
+ assert.equal(job.status,'pending');
+ resultError=null;assert.equal((await call()).status,'READY');assert.equal(count('start'),1);
+});
+
+test('a lower-ID same-second message can supersede a terminally failed context',async()=>{
+ notify(1);notifications[0].messages[0].msgid='z-failed';await call();resultError='DATAZONE_MODEL_RESULT_FAILED';
+ await assert.rejects(()=>call(),e=>e.code==='DATAZONE_MODEL_RESULT_FAILED');resultError=null;
+ notify(2);notifications[1].messages=[{...notifications[0].messages[0]},{...notifications[0].messages[0],msgid:'a-followup'}];
+ assert.equal((await call()).status,'ANALYZING');assert.equal((await call()).messageId,'a-followup');assert.equal(count('start'),2);
+});
+test('a strictly older unseen message does not replace the latest ready reply',async()=>{
+ notify(10);await ready();notify(11,0,5);
+ assert.equal((await call()).messageId,'msg-10');assert.equal(count('start'),1);
+});
 test('A no open request creates no knowledge/prepare/AI work',()=>{notify(1);assert.deepEqual(events,[]);assert.deepEqual(rows,[]);});
 test('read-only observation does not sync knowledge, prepare, or create records',async()=>{notify(1);for(let i=0;i<5;i++)assert.equal((await call(0,{observeOnly:true})).status,'OBSERVED');assert.equal(count('knowledge'),0);assert.equal(count('prepare'),0);assert.equal(count('start'),0);assert.equal(rows.length,0);});
 test('B first open starts one analysis; same version is reused without prepare',async()=>{notify(1);await ready();const result=await call();assert.equal(result.reused,true);assert.equal(count('prepare'),1);assert.equal(count('start'),1);});

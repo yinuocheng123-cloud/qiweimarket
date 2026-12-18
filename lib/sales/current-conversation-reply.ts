@@ -74,6 +74,18 @@ function parseStored(value: string, current: string) {
   return parsed.analysis;
 }
 
+// IDs have no arrival order within a second. Keep the bounded set that the
+// previous job handled. Older rows still have their single known message ID.
+function handledMessageIds(value: string, messageId: string): string[] {
+  try {
+    const ids: unknown = JSON.parse(value).message_ids;
+    if (Array.isArray(ids) && ids.length <= 30 && ids.every(id => typeof id === "string" && id.length > 0)) {
+      return [...new Set([messageId, ...ids])];
+    }
+  } catch { /* Older rows may not have message metadata. */ }
+  return [messageId];
+}
+
 export async function currentConversationReply(actor: Actor, input: { customerId: string; externalUserId: string; regenerate?: boolean; observeOnly?: boolean }, signal?: AbortSignal) {
   const assertOpen = () => { if (signal?.aborted) throw new DataZoneError("DATAZONE_CONVERSATION_CLOSED"); };
   let receiptId = "";
@@ -148,10 +160,19 @@ export async function currentConversationReply(actor: Actor, input: { customerId
         throw new DataZoneError("DATAZONE_ANALYSIS_TIMEOUT");
       }
       if (!latest.jobId) return progress();
-      const result = parseAnalysis(await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.result, { action: "get_analysis", contract_version: DATAZONE_REPLY_CONTRACT, knowledge_revision: taskRevision, jobid: latest.jobId, ...zoneScope }, "", undefined, signal));
+      let result: ReturnType<typeof parseAnalysis>;
+      try {
+        result = parseAnalysis(await callDataZoneProgram(binding.corpId, DATAZONE_ABILITIES.result, { action: "get_analysis", contract_version: DATAZONE_REPLY_CONTRACT, knowledge_revision: taskRevision, jobid: latest.jobId, ...zoneScope }, "", undefined, signal));
+      } catch (error) {
+        // Only a terminal result releases this job. Keep it on transport failure or cancellation.
+        if (error instanceof DataZoneError && ["DATAZONE_MODEL_RESULT_FAILED", "DATAZONE_RESULT_FAILED", "DATAZONE_PROTOCOL_MISMATCH", "DATAZONE_MODEL_OUTPUT_NOT_ALLOWED"].includes(error.code)) {
+          await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "failed" } });
+        }
+        throw error;
+      }
       if (result.status === "pending") return progress();
       await assertKnowledgeCurrent(actor.enterpriseId, taskRevision);
-      await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "ready", analysisJson: JSON.stringify({ ...result.analysis, knowledge_revision: taskRevision }) } });
+      await prisma.wecomSmartReplyResult.updateMany({ where: { id: latest.id, ...scope, status: "pending" }, data: { status: "ready", analysisJson: JSON.stringify({ ...result.analysis, knowledge_revision: taskRevision, message_ids: handledMessageIds(latest.analysisJson, latest.messageId) }) } });
       return await publish(latest.id, latest.messageId, result.analysis, false);
     }
     if (!notification || receipt?.status === "prepared") {
@@ -201,10 +222,17 @@ export async function currentConversationReply(actor: Actor, input: { customerId
         ? await publish(latest.id, latest.messageId, parseStored(latest.analysisJson, knowledge.revision), true)
         : { status: "WAITING_FOR_CUSTOMER_MESSAGE" as const, autoChatReadStatus: "VERIFIED_BATCH_EMPTY", manualPasteRequired: false, autoSend: false };
     }
-    const newest = prepared[prepared.length - 1];
-    if (latest?.status === "ready" && (latest.messageId === newest.msgid || (latest.messageSentAt && latest.messageSentAt.getTime() > newest.send_time * 1000))) {
+    const finalized = latest?.status === "ready" || latest?.status === "failed";
+    const handled = finalized ? new Set(handledMessageIds(latest.analysisJson, latest.messageId)) : new Set<string>();
+    const candidates = finalized ? prepared.filter(item => !handled.has(item.msgid) && (!latest.messageSentAt || item.send_time * 1000 >= latest.messageSentAt.getTime())) : prepared;
+    const newest = candidates[candidates.length - 1];
+    if (!newest && latest?.status === "ready") {
       receiptStatus = "prepared";
       return await publish(latest.id, latest.messageId, parseStored(latest.analysisJson, knowledge.revision), true);
+    }
+    if (!newest) {
+      receiptStatus = "prepared";
+      throw new DataZoneError(latest?.status === "failed" ? "DATAZONE_ANALYSIS_FAILED" : "DATAZONE_PREPARE_FAILED");
     }
     // Verify every message key before creating an analysis record or calling the model.
     const messages = prepared.map(item => ({
@@ -215,7 +243,7 @@ export async function currentConversationReply(actor: Actor, input: { customerId
     assertOpen();
     const result = await prisma.wecomSmartReplyResult.upsert({
       where: { enterpriseId_customerId_conversationScope_messageId: unique }, update: {},
-      create: { ...unique, messageSentAt: new Date(newest.send_time * 1000), status: "queued", analysisJson: JSON.stringify({ knowledge_revision: knowledge.revision }) }
+      create: { ...unique, messageSentAt: new Date(newest.send_time * 1000), status: "queued", analysisJson: JSON.stringify({ knowledge_revision: knowledge.revision, message_ids: prepared.map(item => item.msgid) }) }
     });
     taskKnowledgeRevision(result.analysisJson, knowledge.revision);
     if (result.status === "ready") { receiptStatus = "prepared"; return await publish(result.id, result.messageId, parseStored(result.analysisJson, knowledge.revision), true); }

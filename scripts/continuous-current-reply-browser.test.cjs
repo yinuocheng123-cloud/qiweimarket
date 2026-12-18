@@ -4,7 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {createRequire}=require('node:module');
 const ROOT=path.resolve(__dirname,'..');
 const OUT=process.env.MARKETCLAW_TEST_EVIDENCE_DIR || path.join(ROOT,'docs/acceptance/on-demand-conversation-20261130');fs.mkdirSync(OUT,{recursive:true});
-const req=createRequire(path.join(ROOT,'package.json'));
+const DEPENDENCIES=process.env.MARKETCLAW_TEST_NODE_MODULES || path.join(ROOT,'node_modules');
+const req=createRequire(path.join(DEPENDENCIES,'..','package.json'));
 const ts=req('typescript'),{chromium}=req('playwright');
 const modules={};
 function add(name,file){modules[name]=ts.transpileModule(fs.readFileSync(path.join(ROOT,file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;}
@@ -12,7 +13,7 @@ add('workspace','components/wecom-sales-workspace.tsx');
 add('@/components/smart-reply-panel','components/smart-reply-panel.tsx');
 add('@/lib/sales/conversation','lib/sales/conversation.ts');
 add('@/lib/browser-clipboard','lib/browser-clipboard.ts');
-for(const [name,file] of Object.entries({'react':'react/cjs/react.production.js','react/jsx-runtime':'react/cjs/react-jsx-runtime.production.js','react-dom':'react-dom/cjs/react-dom.production.js','react-dom/client':'react-dom/cjs/react-dom-client.production.js','scheduler':'scheduler/cjs/scheduler.production.js'}))modules[name]=fs.readFileSync(path.join(ROOT,'node_modules',file),'utf8');
+for(const [name,file] of Object.entries({'react':'react/cjs/react.production.js','react/jsx-runtime':'react/cjs/react-jsx-runtime.production.js','react-dom':'react-dom/cjs/react-dom.production.js','react-dom/client':'react-dom/cjs/react-dom-client.production.js','scheduler':'scheduler/cjs/scheduler.production.js'}))modules[name]=fs.readFileSync(path.join(DEPENDENCIES,file),'utf8');
 modules['@/lib/sales/wecom-context-client']=`
 exports.readCurrentExternalContact = async () => {
   const external = fixture.external;
@@ -165,6 +166,62 @@ async function scenario(name,fn,config={}){
 
 (async()=>{
  browser=await chromium.launch({executablePath:process.env.MARKETCLAW_TEST_BROWSER || (process.platform==='win32' ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : undefined),headless:true});
+ await scenario('R terminal model failure resumes for a later message without refresh',async({page})=>{
+   await textHas(page,'A-1');
+   await page.evaluate(()=>{fixture.latest.A=2;fixture.errorCode='DATAZONE_MODEL_RESULT_FAILED';});
+   for(let tick=0;tick<24;tick++){await advance(page,500);if(await page.locator('[data-error-code="DATAZONE_MODEL_RESULT_FAILED"]').count())break;}
+   assert.equal(await page.locator('[data-error-code="DATAZONE_MODEL_RESULT_FAILED"]').count(),1,JSON.stringify(await page.evaluate(()=>({calls:fixture.calls,observations:fixture.observations,text:document.body.innerText}))));
+   const calls=await page.evaluate(()=>fixture.calls.length);
+   await advance(page,15000);assert.equal(await page.evaluate(()=>fixture.calls.length),calls);
+   await page.evaluate(()=>{fixture.errorCode=null;fixture.latest.A=3;});
+   for(let tick=0;tick<24;tick++){await advance(page,500);if(await page.evaluate(()=>fixture.generated.includes('A-3')))break;}await textHas(page,'A-3');
+ });
+ await scenario('W tier selection keeps continuous reading',async({page})=>{
+   await textHas(page,'A-1');
+   await page.getByRole('button',{name:'稳妥回应'}).click();
+   await page.evaluate(()=>fixture.latest.A=2);
+   await advance(page,7000);
+   await textHas(page,'A-2');
+ });
+ await scenario('W successful copy resumes after protecting the edited draft',async({page})=>{
+   await textHas(page,'A-1');
+   await page.locator('#reply-draft').fill('Sales edited draft');
+   await page.evaluate(()=>fixture.latest.A=2);
+   await advance(page,7000);
+   assert.equal(await page.locator('#reply-draft').inputValue(),'Sales edited draft');
+   await page.getByRole('button',{name:'复制回复',exact:true}).click();
+   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Sales edited draft');
+   await advance(page,7000);
+   await textHas(page,'A-2');
+ });
+ await scenario('W failed copy keeps the draft protected',async({page})=>{
+   await textHas(page,'A-1');
+   await page.locator('#reply-draft').fill('Draft not copied');
+   await page.evaluate(()=>{
+     document.execCommand=()=>false;
+     navigator.clipboard.writeText=async()=>{throw Error('Synthetic clipboard denied');};
+     fixture.latest.A=2;
+   });
+   await page.getByRole('button',{name:'复制回复',exact:true}).click();
+   await advance(page,7000);
+   assert.equal(await page.locator('#reply-draft').inputValue(),'Draft not copied');
+   assert.deepEqual(await page.evaluate(()=>fixture.generated),['A-1']);
+ });
+ await scenario('W late copy cannot release a newer edit',async({page})=>{
+   await textHas(page,'A-1');
+   await page.locator('#reply-draft').fill('First draft');
+   await page.evaluate(()=>{
+     document.execCommand=()=>false;
+     navigator.clipboard.writeText=()=>new Promise(resolve=>{fixture.releaseCopy=resolve;});
+   });
+   await page.getByRole('button',{name:'复制回复',exact:true}).click();
+   await page.waitForFunction(()=>typeof fixture.releaseCopy==='function');
+   await page.locator('#reply-draft').fill('Newer draft');
+   await page.evaluate(()=>{fixture.latest.A=2;fixture.releaseCopy();});
+   await advance(page,7000);
+   assert.equal(await page.locator('#reply-draft').inputValue(),'Newer draft');
+   assert.deepEqual(await page.evaluate(()=>fixture.generated),['A-1']);
+ });
  await scenario('A hidden sidebar zero AI',async({page})=>{await advance(page,30000);assert.equal(await page.evaluate(()=>fixture.calls.length),0);},{visibility:'hidden'});
  await scenario('B first open once and idle no prepare',async({page})=>{await textHas(page,'A-1');await advance(page,30000);assert.equal(await page.evaluate(()=>fixture.calls.length),1);});
  await scenario('C new message updates current customer',async({page})=>{await textHas(page,'A-1');await page.evaluate(()=>fixture.latest.A=2);await advance(page,6000);await textHas(page,'A-2');assert.deepEqual(await page.evaluate(()=>fixture.generated),['A-1','A-2']);});

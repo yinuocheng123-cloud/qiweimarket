@@ -49,7 +49,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
   result: CurrentReply | null;
   errorCode: string;
   busy: boolean;
-  onReplyChange: (value: string) => void;
+  onReplyChange: (value: string, source?: "selection") => void;
   onRegenerate: () => void;
   onDiscard: () => void;
   onConfirmSend: () => Promise<boolean>;
@@ -128,7 +128,7 @@ export function SmartReplyPanel({ status, reply, result, errorCode, busy, onRepl
     if (singleReplyOnly && nextMode !== "standard") return;
     setReplyMode(nextMode);
     const nextReply = result?.customerReply[nextMode];
-    if (nextReply !== undefined) onReplyChange(nextReply);
+    if (nextReply !== undefined) onReplyChange(nextReply, "selection");
     citationController.current?.abort();
     citationRequestId.current += 1;
     setCitationReader(null);

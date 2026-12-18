@@ -242,13 +242,14 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
     const snapshot = activeContext.current;
     const revision = currentRevision.current;
     if (!sidebarVisible.current || document.visibilityState !== "visible" || snapshot.status !== "MATCHED" || !snapshot.customerId || !snapshot.externalUserId) return null;
-    if (userOwnsReply.current) return null; // Human ownership pauses automatic work until explicit discard.
+    if (userOwnsReply.current) return null; // Human ownership pauses work until this draft is copied successfully or discarded.
     if (replyFlight.current) return 1200;
     const controller = new AbortController();
     replyFlight.current = controller;
     const requestVersion = ++replyRequestVersion.current;
     const requestIsCurrent = () => document.visibilityState === "visible" && valid(revision) && !controller.signal.aborted && !userOwnsReply.current && replyRequestVersion.current === requestVersion;
     const timeout = window.setTimeout(() => controller.abort(new Error("NETWORK_ERROR")), 35000);
+    let observedKey = "";
     if (!publishedReply.current) setReplyStatus("loading");
     setReplyError("");
     try {
@@ -265,6 +266,7 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
         return 5000;
       }
       if (!regenerate && !observed.pending && observed.workKey === observedWork.current) return 5000;
+      observedKey = observed.workKey;
       // Wait for a short quiet period, then analyze the latest complete state.
       // Repeated notifications only change this cursor; they do not create AI jobs.
       if (!observed.pending) {
@@ -312,6 +314,11 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
       setReplyError(code);
       setReplyStatus(["BLOCKED_DATAZONE_PERMISSION", "WECOM_CHAT_CONTEXT_REQUIRED", "DATAZONE_PILOT_MEMBER_FORBIDDEN"].includes(code) ? "blocked" : code === "DATAZONE_NO_NOTIFICATION" || code === "DATAZONE_NOT_CONFIGURED" ? "disconnected" : "error");
       if (code === "DATAZONE_NO_NOTIFICATION") return 5000;
+      // A terminal failure must not stop observation or resubmit the failed message.
+      if (observedKey && ["DATAZONE_MODEL_RESULT_FAILED", "DATAZONE_RESULT_FAILED", "DATAZONE_ANALYSIS_FAILED", "DATAZONE_ANALYSIS_TIMEOUT", "DATAZONE_MODEL_OUTPUT_NOT_ALLOWED"].includes(code)) {
+        observedWork.current = observedKey;
+        return 5000;
+      }
       // Unknown/safety errors stop. Only known temporary failures are retried.
       if (!["NETWORK_ERROR", "DATAZONE_UNAVAILABLE", "DATAZONE_KNOWLEDGE_PENDING", "DATAZONE_HTTP_429", "DATAZONE_HTTP_502", "DATAZONE_HTTP_503", "DATAZONE_HTTP_504"].includes(code)) return null;
       replyFailures.current = Math.min(replyFailures.current + 1, 4);
@@ -538,6 +545,17 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
     setNotice(copied ? "已复制" : "复制失败，请长按文字手动复制。");
     return copied;
   }
+  async function copyCurrentReply(): Promise<boolean> {
+    const revision = currentRevision.current;
+    const draftVersion = replyRequestVersion.current;
+    const copied = await copy(reply);
+    // A late clipboard completion must not release a newer draft or another customer.
+    if (copied && valid(revision) && draftVersion === replyRequestVersion.current && userOwnsReply.current) {
+      userOwnsReply.current = false;
+      replyCheck.current?.();
+    }
+    return copied;
+  }
   const matched = context.status === "MATCHED";
   const manualReplyMode = !matched || !context.externalUserId || manualInputActive;
   const recommendedMaterials = analysis ? materials : (customerRecommendation?.weapons ?? []);
@@ -598,10 +616,10 @@ export function WecomSalesWorkspace({ initialTab, enterpriseName, memberId, init
         result={currentReply}
         errorCode={replyError}
         busy={busy}
-        onReplyChange={value => { userOwnsReply.current = true; replyRequestVersion.current += 1; replyFlight.current?.abort(); setReply(value); }}
+        onReplyChange={(value, source) => { if (source !== "selection") userOwnsReply.current = true; replyRequestVersion.current += 1; replyFlight.current?.abort(); setReply(value); }}
         onRegenerate={() => replyCheck.current?.(true)}
         onDiscard={() => { activeAnalysisSession.current = ""; userOwnsReply.current = false; setManualInputActive(false); setManualMessage(""); if (context.customerId) sessionStorage.removeItem(manualAnalysisStorageKey(memberId, context.customerId)); setAnalysis(null); setMaterials([]); setCurrentReply(null); setReply(""); setReplyStatus("waiting"); setReplyError(""); if (context.externalUserId) { publishedReply.current = ""; observedWork.current = ""; replyCheck.current?.(); } }}
-        onConfirmSend={() => copy(reply)}
+        onConfirmSend={copyCurrentReply}
         mode={manualReplyMode ? "manual" : "wecom"}
         manualMessage={manualMessage}
         onManualMessageChange={editManualMessage}
