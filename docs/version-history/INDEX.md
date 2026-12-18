@@ -1,3 +1,4 @@
+- [WECOM_FORMAL_CONTINUOUS_GATE_20261218](2026-12-18-wecom-formal-continuous-gate.md) 本地登记统一候选的精确应用和门禁增量。
 - [WECOM_FORMAL_CONTINUOUS_LOCAL_20261218](2026-12-18-wecom-formal-continuous.md) 合并正式授权兼容修复与连续消息分析，保留原侧边栏入口和租户校验。
 - [WECOM_FORMAL_STATE_LOCAL_20261218](2026-12-18-wecom-formal-state.md) 正式授权 state 固定为 64 字节，原租户回调、加密入库与隔离在本地通过。
 - [MARKETCLAW_15_GROUNDED_REPLY_20261204](2026-12-04-marketclaw-15-grounded-reply.md) 三档销售草稿采用能回答当前问题的资料，修复原配工艺模板误引，本地闭环通过。

@@ -1,0 +1,30 @@
+{
+  "version": "v1.4.41-wecom-formal-continuous-test",
+  "baseline": "c82003a79d247e2bdf5bdafa3591206ed958cca1",
+  "application": "8d6f158b15bcc156d768c8b4b1d27ead1bb75c8f",
+  "files": [
+    ".github/workflows/v1-ci.yml",
+    ".github/workflows/v1-release-gate.yml",
+    "app/api/admin/wecom/connect/route.ts",
+    "app/api/wecom/install/callback/route.ts",
+    "components/smart-reply-panel.tsx",
+    "components/wecom-sales-workspace.tsx",
+    "docs/version-history/2026-12-18-wecom-formal-continuous-gate.md",
+    "docs/version-history/2026-12-18-wecom-formal-continuous.md",
+    "docs/version-history/2026-12-18-wecom-formal-state.md",
+    "docs/version-history/INDEX.md",
+    "lib/sales/current-conversation-reply.ts",
+    "lib/wecom/browser-state.ts",
+    "scripts/continuous-current-reply-browser.test.cjs",
+    "scripts/current-conversation-p0.test.js",
+    "scripts/customer-context-acceptance.js",
+    "scripts/on-demand-conversation.test.js",
+    "scripts/rc11-api-state-tenant-contract-acceptance.js",
+    "scripts/security-patch-contract.test.js",
+    "scripts/wecom-formal-continuous-release-scope.json",
+    "scripts/wecom-formal-transition-database.js",
+    "scripts/wecom-p0-release-scope.js",
+    "scripts/wecom-p0-release-scope.test.js",
+    "scripts/wecom-test-reauthorization.test.js"
+  ]
+}

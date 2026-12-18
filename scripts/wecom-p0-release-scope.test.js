@@ -7,6 +7,42 @@ const { TOOLBAR_VERSION, TOOLBAR_BASELINE, TOOLBAR_APPLICATION, TOOLBAR_FILES } 
 const { OAUTH_TOOLBAR_VERSION, OAUTH_TOOLBAR_BASELINE, OAUTH_TOOLBAR_APPLICATION, OAUTH_TOOLBAR_FILES } = require('./wecom-p0-release-scope');
 const { DATAZONE_V1410_VERSION, DATAZONE_V1410_BASELINE, DATAZONE_V1410_APPLICATION, DATAZONE_V1410_FILES } = require('./wecom-p0-release-scope');
 
+test('formal authorization and continuous reply gate binds only the reviewed application and registration', () => {
+  const { execFileSync } = require('node:child_process');
+  const scope = profileForVersion('v1.4.41-wecom-formal-continuous-test');
+  assert.equal(scope.baseline, 'c82003a79d247e2bdf5bdafa3591206ed958cca1');
+  assert.equal(scope.application, '8d6f158b15bcc156d768c8b4b1d27ead1bb75c8f');
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+  assert.equal(git('rev-parse', scope.application + '^'), '97c1d9a69e577781b44fbbd0600688bf501057cf');
+  assert.equal(git('rev-parse', scope.application + '^^'), scope.baseline);
+  const appFiles = git('diff', '--name-only', scope.baseline, scope.application).split(/\r?\n/);
+  const registration = [
+    '.github/workflows/v1-ci.yml',
+    '.github/workflows/v1-release-gate.yml',
+    'docs/version-history/2026-12-18-wecom-formal-continuous-gate.md',
+    'docs/version-history/INDEX.md',
+    'scripts/security-patch-contract.test.js',
+    'scripts/wecom-formal-continuous-release-scope.json',
+    'scripts/wecom-p0-release-scope.js',
+    'scripts/wecom-p0-release-scope.test.js'
+  ];
+  assert.equal(appFiles.length, 16);
+  const expected = [...new Set([...appFiles, ...registration])].sort();
+  assertScope(expected, scope.version, scope.baseline);
+  assert.throws(() => assertScope(expected.slice(1), scope.version, scope.baseline));
+  assert.throws(() => assertScope([...expected, 'app/api/admin/wecom/connect/diagnostic/route.ts'], scope.version, scope.baseline));
+  assert.throws(() => assertScope(expected, scope.version, scope.application));
+  const selector = "(github.event_name == 'workflow_dispatch' && github.repository == 'yinuocheng123-cloud/qiweimarket' && github.ref == 'refs/heads/codex/wecom-formal-continuous-gate') && 'v1.4.41-wecom-formal-continuous-test' || ";
+  for (const [workflow, count] of [['v1-ci.yml', 2], ['v1-release-gate.yml', 1]]) {
+    const name = '.github/workflows/' + workflow;
+    const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', name), 'utf8').replace(/\r\n/g, '\n');
+    const parts = source.split(selector);
+    assert.equal(parts.length - 1, count);
+    assert.ok(parts.slice(0, -1).every(s => s.endsWith('$' + '{{ ')));
+    assert.equal(parts.join('').trim(), git('show', scope.application + ':' + name).replace(/\r\n/g, '\n'));
+  }
+});
+
 test('PR115 pins the live baseline and independently accepted customer-loop runtime', () => {
   const version = 'v1.4.38-pr115-staging-test';
   const profile = profileForVersion(version);
