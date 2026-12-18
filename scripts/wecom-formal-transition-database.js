@@ -25,12 +25,13 @@ async function bounded(promise, ms = 15000) {
   let timer; try { return await Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("TEST_TIMEOUT")), ms); })]); }
   finally { clearTimeout(timer); }
 }
-function runtime(db, provider) {
+function runtime(db, provider, identity) {
   delete require.cache[require.resolve("./typescript-module-loader")];
   const { loadTypescriptModule } = require("./typescript-module-loader");
   const overrides = { "@/lib/prisma": { prisma: db }, "@/lib/wecom/provider-client": provider };
+  if (identity) overrides["@/lib/auth-mode"] = { requirePlatformImpersonationIdentity: async () => identity };
   const load = file => loadTypescriptModule(path.join(root, file), overrides);
-  return { service: load("lib/wecom/authorization-service.ts"), intents: load("lib/wecom/tenant-binding-intent.ts"),
+  return { load, service: load("lib/wecom/authorization-service.ts"), intents: load("lib/wecom/tenant-binding-intent.ts"),
     states: load("lib/wecom/browser-state.ts"), secrets: load("lib/wecom/secret-store.ts"),
     notifications: load("lib/wecom/authorization-notifications.ts") };
 }
@@ -133,12 +134,39 @@ async function main() {
     assert.equal(await db.wecomSuiteCredential.count(), 0, "ISOLATED_TEST_DATABASE_MUST_BE_EMPTY");
     await db.wecomSuiteCredential.create({ data: { suiteId, suiteTicketCiphertext: "synthetic-unused", ticketUpdatedAt: new Date() } });
     await db.platformAdmin.create({ data: { id: adminId, name: "Synthetic admin", email: `${adminId}@test.invalid`, passwordHash: "synthetic-unused", enabled: true } });
-    const isolated = await fixture("unrelated"), isolatedBefore = await business(isolated), isolatedAuth = await auth(isolated.corpId), isolatedGuards = await guards(isolated.enterpriseId);
+    const isolated = await fixture("unrelated", "active"), isolatedBefore = await business(isolated), isolatedAuth = await auth(isolated.corpId), isolatedGuards = await guards(isolated.enterpriseId);
 
     await check("NORMAL_FORMAL_TRANSITION_AND_SAME_NAME_ISOLATION", async () => {
-      const f = await fixture("normal"), before = await business(f), old = await guards(f.enterpriseId), state = await begin(f);
-      register("normal", f.corpId); await install(first, "normal", state);
-      assert.equal((await auth(f.corpId)).enterpriseId, f.enterpriseId); assert.equal((await auth(f.corpId)).authorizationStatus, "active");
+      const { NextRequest } = require("next/server");
+      const f = await fixture("normal"), before = await business(f), old = await guards(f.enterpriseId);
+      const browser = runtime(db, {
+        ...provider, getPreAuthCode: async () => "synthetic-preauth",
+        setFormalAuthorizationSession: async code => assert.equal(code, "synthetic-preauth")
+      }, { identitySource: "platform_impersonation", enterpriseId: f.enterpriseId, platformAdminId: adminId, impersonationId: f.impersonationId });
+      const entry = browser.load("app/api/admin/wecom/connect/route.ts");
+      const callback = browser.load("app/api/wecom/install/callback/route.ts");
+      const start = await entry.GET(new NextRequest(process.env.WECOM_APP_ORIGIN + "/api/admin/wecom/connect?transition=formal"));
+      assert.equal(start.status, 302);
+      const params = new URL(start.headers.get("location")).searchParams;
+      const state = params.get("state"), cookie = start.cookies.get(browser.states.WECOM_INSTALL_STATE_COOKIE);
+      assert.ok(/^[a-z0-9]{64}$/.test(state));
+      const redirect = new URL(params.get("redirect_uri"));
+      assert.equal(redirect.href, process.env.WECOM_APP_ORIGIN + "/api/wecom/install/callback");
+      register("normal", f.corpId);
+      redirect.search = new URLSearchParams({ state, auth_code: "normal" }).toString();
+      const result = await callback.GET(new NextRequest(redirect, { headers: { cookie: cookie.name + "=" + cookie.value } }));
+      assert.equal(new URL(result.headers.get("location")).searchParams.get("code"), "AUTHORIZED_EXISTING_TENANT");
+      const saved = await auth(f.corpId);
+      assert.equal(saved.enterpriseId, f.enterpriseId); assert.equal(saved.authorizationStatus, "active");
+      assert.equal(saved.cancelledAt, null); assert.equal(calls.get("normal"), 1);
+      assert.ok(saved.permanentCodeCiphertext.startsWith("v1."));
+      assert.ok(first.secrets.decryptWecomCredential(saved.permanentCodeCiphertext) === "synthetic-" + hash("normal"));
+      const intent = await db.wecomTenantBindingIntent.findUniqueOrThrow({ where: { stateHash: hash(cookie.value) } });
+      assert.equal(intent.outcome, "formal_completed"); assert.ok(intent.consumedAt);
+      assert.equal(intent.claimedAuthCodeHash, saved.lastAuthCodeHash);
+      assert.equal((await db.wecomAuthorizationAttempt.findUniqueOrThrow({ where: { authCodeHash: hash("normal") } })).status, "completed");
+      assert.equal(before.bindings.length, 2);
+      assert.equal(await db.enterprise.count(), 2);
       assert.deepEqual(await business(f), before);
       const after = await guards(f.enterpriseId);
       assert.equal(after.length, 2);

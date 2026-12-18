@@ -9,7 +9,7 @@ process.env.NODE_ENV = "production";
 process.env.MARKETCLAW_SESSION_SECRET = randomBytes(48).toString("base64url");
 const root = path.resolve(__dirname, "..");
 const suiteId = "suite-synthetic";
-const corpId = "corp-synthetic";
+const corpId = "corp-synthetic".padEnd(35, "x"); // Reproduce the 218-byte signed formal state with synthetic IDs.
 const appOrigin = "https://test.marketclaw.invalid";
 let configuredOrigin = appOrigin, identityTenant = "tenant-a";
 let db, calls, sessionReply, exchangeCorp, failCommit, failExchange, authorized, redeemed;
@@ -134,7 +134,9 @@ const businessData = () => JSON.stringify([db.enterprises, db.customers, db.know
 async function beginFormal() {
   const response = await entry.GET(request("/api/admin/wecom/connect?transition=formal&enterpriseId=tenant-b&corpId=forged"));
   assert.equal(response.status, 302);
-  return { response, state: new URL(response.headers.get("location")).searchParams.get("state") };
+  const redirectState = new URL(response.headers.get("location")).searchParams.get("state");
+  const state = response.cookies.get(states.WECOM_INSTALL_STATE_COOKIE).value;
+  return { response, state, redirectState };
 }
 function historicalTestInstallation() {
   const old = new Date(Date.now() - 86400000);
@@ -158,12 +160,16 @@ test("formal transition revives the original cancelled tenant and retires only i
   historicalTestInstallation(); addIndependentEnterprise();
   db.intents.push({ stateHash: "other-tenant-guard", suiteId, enterpriseId: "tenant-b", outcome: "test_pending" });
   const before = businessData(), originalGuards = structuredClone(db.intents.slice(0, 2));
-  const { state, response } = await beginFormal();
+  const { state, redirectState, response } = await beginFormal();
+  assert.equal(Buffer.byteLength(state), 218);
+  assert.ok(/^[A-Za-z0-9]{1,128}$/.test(redirectState) && Buffer.byteLength(redirectState) === 64);
+  assert.ok(!response.headers.get("location").includes(state));
+  assert.equal(db.intents.at(-1).stateHash, createHash("sha256").update(state).digest("hex"));
   assert.deepEqual(states.verifiedWecomFormalInstallBinding(state), { suiteId, corpId });
   assert.deepEqual(calls.at(-1).body.session_info, { auth_type: 0 });
   assert.match(response.headers.get("set-cookie"), /HttpOnly/);
   assert.equal(db.intents.at(-1).enterpriseId, "tenant-a");
-  const result = await callback.GET(callbackRequest(state, state, "fresh-formal"));
+  const result = await callback.GET(callbackRequest(redirectState, state, "fresh-formal"));
   assert.match(result.headers.get("location"), /AUTHORIZED_EXISTING_TENANT/);
   assert.match(result.headers.get("set-cookie"), /Path=\/api\/wecom\/install\/callback/);
   assert.equal(db.authorizations[0].authorizationStatus, "active");
@@ -184,6 +190,9 @@ test("formal transition revives the original cancelled tenant and retires only i
   assert.deepEqual(db.authorizations, active);
   assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
   await assert.rejects(service.installAuthorization("fresh-formal", { tenantBindingState: state }), /STATE_USED/);
+  const replay = await callback.GET(callbackRequest(redirectState, state, "replayed-formal"));
+  assert.match(replay.headers.get("location"), /INVALID_BINDING_STATE/);
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 1);
   exchangeCorp = "corp-b";
   await assert.rejects(notify("other-tenant-code"), /BROWSER_AUTHORIZATION_REQUIRED/);
 });
@@ -211,17 +220,43 @@ test("formal session requires explicit Tencent success before saving an intent",
 
 test("formal state requires correct cookie/signature, lifetime and Suite; wrong Corp cannot change the original binding", async () => {
   historicalTestInstallation();
-  const { state } = await beginFormal(), before = structuredClone(db.authorizations);
+  const { state, redirectState } = await beginFormal(), before = structuredClone(db.authorizations);
   const expired = states.createWecomFormalInstallState({ suiteId, corpId }, Date.now() - 601000);
-  for (const req of [callbackRequest(state, ""), callbackRequest(state + "x"), callbackRequest(expired)]) {
+  const forged = state.slice(0, -1) + (state.endsWith("a") ? "b" : "a");
+  const changed = (redirectState[0] === "a" ? "b" : "a") + redirectState.slice(1);
+  const duplicate = callbackRequest(redirectState, state);
+  duplicate.nextUrl.searchParams.append("state", "second");
+  for (const req of [
+    callbackRequest(redirectState, ""), callbackRequest("", state), callbackRequest(state, state),
+    callbackRequest(redirectState, redirectState), callbackRequest(changed, state), duplicate,
+    callbackRequest(redirectState + "_", state), callbackRequest("a".repeat(129), state),
+    callbackRequest(states.wecomFormalRedirectState(expired), expired),
+    callbackRequest(states.wecomFormalRedirectState(forged), forged)
+  ]) {
     assert.match((await callback.GET(req)).headers.get("location"), /INVALID_INSTALL/);
   }
+  assert.equal(db.intents.at(-1).claimedAuthCodeHash, null);
   const wrongSuite = states.createWecomFormalInstallState({ suiteId: "other", corpId });
   await assert.rejects(service.installAuthorization("wrong-suite-formal", { tenantBindingState: wrongSuite }), /STATE_INVALID/);
   assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 0);
   exchangeCorp = "wrong-corp";
   await assert.rejects(service.installAuthorization("wrong-corp-formal", { tenantBindingState: state }), /TARGET_MISMATCH/);
   assert.deepEqual(db.authorizations, before); assert.equal(db.intents[0].outcome, "test_pending");
+});
+
+test("formal redirects cannot be paired with a different session or another tenant's cookie", async () => {
+  historicalTestInstallation(); addIndependentEnterprise();
+  const first = await beginFormal(), next = await beginFormal();
+  identityTenant = "tenant-b";
+  const other = await beginFormal();
+  const before = structuredClone(db);
+  assert.ok(first.redirectState !== next.redirectState);
+  for (const [source, session] of [[first, next], [first, other], [other, first]]) {
+    const result = await callback.GET(callbackRequest(source.redirectState, session.state));
+    assert.match(result.headers.get("location"), /INVALID_INSTALL/);
+  }
+  assert.equal(calls.filter(call => call.pathname.endsWith("get_permanent_code")).length, 0);
+  assert.deepEqual(db, before);
 });
 
 test("formal conversion refuses old staged codes even with a newly signed browser state", async () => {

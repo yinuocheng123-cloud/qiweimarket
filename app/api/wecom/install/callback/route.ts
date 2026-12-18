@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
-import { verifyWecomBrowserState, verifiedWecomTestInstallBinding, verifiedWecomFormalInstallBinding, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
+import { verifyWecomBrowserState, verifiedWecomTestInstallBinding, verifiedWecomFormalInstallBinding, matchesWecomFormalRedirectState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
 import { installAuthorization, logWecomAuthorizationFailure, wecomAuthorizationRequiresReauthorization, wecomTenantBindingFailureCode } from "@/lib/wecom/authorization-service";
 
 export const dynamic = "force-dynamic";
@@ -12,15 +12,18 @@ export async function GET(request: NextRequest) {
   const state = request.nextUrl.searchParams.get("state") || "";
   const cookieState = request.cookies.get(WECOM_INSTALL_STATE_COOKIE)?.value || "";
   const testInstall = state.startsWith("test_install.") ? verifiedWecomTestInstallBinding(state) : null;
-  const formalInstall = state.startsWith("formal_install.") ? verifiedWecomFormalInstallBinding(state) : null;
+  const formalInstall = cookieState.startsWith("formal_install.") ? verifiedWecomFormalInstallBinding(cookieState) : null;
+  const stateMismatch = formalInstall
+    ? request.nextUrl.searchParams.getAll("state").length !== 1 || !matchesWecomFormalRedirectState(state, cookieState)
+    : state !== cookieState;
   const tenantInstall = !!testInstall || !!formalInstall || (state.startsWith("tenant_install.") && verifyWecomBrowserState(state, "tenant_install"));
   const legacyInstall = !tenantInstall && verifyWecomBrowserState(state, "install");
-  if (!authCode || state !== cookieState || (!tenantInstall && !legacyInstall)) {
+  if (!authCode || stateMismatch || (!tenantInstall && !legacyInstall)) {
     return NextResponse.redirect(`${appOrigin}/wecom/status?code=INVALID_INSTALL`, 302);
   }
   let status = tenantInstall ? "AUTHORIZED_EXISTING_TENANT" : "AUTHORIZED";
   try {
-    await installAuthorization(authCode, tenantInstall ? { tenantBindingState: state } : undefined);
+    await installAuthorization(authCode, tenantInstall ? { tenantBindingState: cookieState } : undefined);
   } catch (error) {
     const bindingFailure = wecomTenantBindingFailureCode(error);
     status = bindingFailure === "WECOM_CORPID_BOUND_TO_OTHER_ENTERPRISE" ? "CORPID_CONFLICT"

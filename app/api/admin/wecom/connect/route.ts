@@ -4,7 +4,7 @@ import { AuthenticationRequiredError, requirePlatformImpersonationIdentity } fro
 import { getPreAuthCode, setTestAuthorizationSession, setFormalAuthorizationSession } from "@/lib/wecom/provider-client";
 import { prisma } from "@/lib/prisma";
 import { thirdPartyConfiguration } from "@/lib/wecom/configuration";
-import { createWecomBrowserState, createWecomTestInstallState, createWecomFormalInstallState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
+import { createWecomBrowserState, createWecomTestInstallState, createWecomFormalInstallState, wecomFormalRedirectState, WECOM_INSTALL_STATE_COOKIE } from "@/lib/wecom/browser-state";
 import { createWecomTenantBindingIntent } from "@/lib/wecom/tenant-binding-intent";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
     target.searchParams.set("suite_id", suiteId);
     target.searchParams.set("pre_auth_code", preAuthCode);
     target.searchParams.set("redirect_uri", `${appOrigin}/api/wecom/install/callback`);
-    target.searchParams.set("state", state);
+    target.searchParams.set("state", formalInstall ? wecomFormalRedirectState(state) : state);
     const response = NextResponse.redirect(target, 302);
     response.cookies.set(WECOM_INSTALL_STATE_COOKIE, state, {
       httpOnly: true,

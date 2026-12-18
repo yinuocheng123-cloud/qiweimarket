@@ -18,6 +18,17 @@ export function createWecomFormalInstallState(binding: { suiteId: string; corpId
   return `${payload}.${createHmac("sha256", secret()).update(payload).digest("base64url")}`;
 }
 
+// Keep the full signed binding in the HttpOnly cookie. Only this domain-separated
+// MAC goes to WeCom, independent of the length or alphabet of either identifier.
+export function wecomFormalRedirectState(signedState: string) {
+  return createHmac("sha256", secret()).update("formal_install:redirect:").update(signedState).digest("hex");
+}
+
+export function matchesWecomFormalRedirectState(value: string, signedState: string) {
+  return /^[0-9a-f]{64}$/.test(value)
+    && timingSafeEqual(Buffer.from(value), Buffer.from(wecomFormalRedirectState(signedState)));
+}
+
 export function verifiedWecomFormalInstallBinding(state: string, now = Date.now()): { suiteId: string; corpId: string } | null {
   if (!verifyWecomBrowserState(state, "formal_install", now)) return null;
   try {
