@@ -236,6 +236,15 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
 const CONFIG_GATE = 'v1.4.41-zhengmu-config-test';
+const CONFIG_LOCK = 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties';
+// Resolve the exact reviewed tool from the sealed package inventory, never from the candidate diff.
+function configTool(lock) {
+  assert.equal(require('node:crypto').createHash('sha256').update(lock).digest('hex'),
+    '226bfc7c305b8848fda7de04670a66de852ced92ee9bd1ddc6f4e0b27323ae7e', 'unexpected shared-host inventory');
+  const entry = lock.match(/^dependency\.431\.name=(tools\/[\w-]+\.js)$/m);
+  assert.ok(entry, 'missing reviewed transformation tool');
+  return 'deployment/shared-host/' + entry[1];
+}
 function profileForVersion(version) {
   if (version === CONFIG_GATE) return {
     version,
@@ -243,9 +252,17 @@ function profileForVersion(version) {
     application: '724816fd97cb36620f86976a2d452ce5463cca23',
     files: [
       'deployment/shared-host/tests/topology-recovery-chain.test.js',
-      'deployment/shared-host/tools/nginx-upstream-transform.js',
+      configTool(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', CONFIG_LOCK), 'utf8')),
       'docs/version-history/2026-12-19-zhengmu-same-image.md',
       'docs/version-history/INDEX.md',
+    ],
+    registration: 'ad3082d66d624a4a24860983174439bdd11d5451',
+    correctionFiles: [
+      CONFIG_LOCK,
+      'docs/version-history/2026-12-19-zhengmu-config-gate.md',
+      'docs/version-history/INDEX.md',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js',
     ],
     registrationFiles: [
       '.github/workflows/v1-ci.yml',
@@ -872,16 +889,20 @@ function verifyCommittedCandidate(run, version) {
   assert.equal(run('git', ['diff', '--name-only', 'HEAD']).trim(), '', 'commit tracked changes before artifact scope validation');
   run('git', ['merge-base', '--is-ancestor', baseline, 'HEAD']);
   run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
-  // Compare the reviewed four-file commit separately from its gate-only child.
+  // Check the reviewed four files, original registration and lock correction separately.
   const reviewed = version === CONFIG_GATE ? selected.application : 'HEAD';
   const names = run('git', ['diff', '--name-only', baseline, reviewed]).trim().split(/\r?\n/).filter(Boolean);
   assertScope(names, version, baseline);
   if (version === CONFIG_GATE) {
     assert.equal(run('git', ['rev-parse', reviewed + '^@']).trim(), baseline, 'unexpected parent of the reviewed change');
-    assert.equal(run('git', ['rev-parse', 'HEAD^@']).trim(), reviewed, 'registration must directly follow the reviewed change');
-    const registration = run('git', ['diff', '--no-renames', '--name-only', reviewed, 'HEAD']).trim().split(/\r?\n/);
+    assert.equal(run('git', ['rev-parse', selected.registration + '^@']).trim(), reviewed, 'registration must directly follow the reviewed change');
+    assert.equal(run('git', ['rev-parse', 'HEAD^@']).trim(), selected.registration, 'correction must directly follow registration');
+    const registration = run('git', ['diff', '--no-renames', '--name-only', reviewed, selected.registration]).trim().split(/\r?\n/);
     assert.deepEqual(registration.sort(), selected.registrationFiles, 'unexpected gate registration files');
-    // The index is the only overlapping path. Its existing entries must stay byte-identical.
+    const correction = run('git', ['diff', '--no-renames', '--name-only', selected.registration, 'HEAD']).trim().split(/\r?\n/);
+    assert.deepEqual(correction.sort(), selected.correctionFiles, 'unexpected lock correction files');
+    configTool(run('git', ['show', 'HEAD:' + CONFIG_LOCK]));
+    // Only the first index entry may differ from the reviewed four-file commit.
     const index = ':docs/version-history/INDEX.md';
     const previous = run('git', ['show', reviewed + index]);
     const current = run('git', ['show', 'HEAD' + index]);

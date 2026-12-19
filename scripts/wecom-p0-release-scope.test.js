@@ -648,16 +648,31 @@ test('Zhengmu configuration pins the live parent and separates the four reviewed
     'scripts/wecom-p0-release-scope.test.js',
   ];
   const index = git('show', p.application + ':docs/version-history/INDEX.md');
-  const runner = ({ parent = p.application, delta = registration, original = index } = {}) => (cmd, args) => {
+  const correction = [
+    'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties',
+    'docs/version-history/2026-12-19-zhengmu-config-gate.md',
+    'docs/version-history/INDEX.md',
+    'scripts/wecom-p0-release-scope.js',
+    'scripts/wecom-p0-release-scope.test.js',
+  ];
+  assert.equal(p.registration, 'ad3082d66d624a4a24860983174439bdd11d5451');
+  const inventory = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', correction[0]), 'utf8');
+  const runner = ({ parent = p.registration, delta = registration, patch = correction, lock = inventory, original = index } = {}) => (cmd, args) => {
     assert.equal(cmd, 'git');
     if (args[1] === 'HEAD^@') return parent;
-    if (args.includes('--no-renames')) return delta.join('\n');
+    if (args.includes('--no-renames')) return (args.at(-1) === 'HEAD' ? patch : delta).join('\n');
+    if (args[1] === 'HEAD:' + correction[0]) return lock;
     if (args[1] === 'HEAD:docs/version-history/INDEX.md') return '- [ZHENGMU_CONFIG_GATE_20261219](2026-12-19-zhengmu-config-gate.md) 本地精确绑定现网基线和四文件变更，九条历史指纹已逐项核对。\n' + original;
     if (args.includes('HEAD')) return '';
     return git(...args);
   };
   assert.equal(verifyCommittedCandidate(runner(), p.version).files, 4);
-  assert.throws(() => verifyCommittedCandidate(runner({ parent: p.baseline }), p.version), /directly follow/);
+  assert.throws(() => verifyCommittedCandidate(runner({ parent: p.application }), p.version), /directly follow/);
+  assert.throws(() => verifyCommittedCandidate(runner({ lock: git('show', p.registration + ':' + correction[0]) }), p.version), /unexpected shared-host inventory/);
+  assert.throws(() => verifyCommittedCandidate(runner({ lock: inventory.replace('431.name=', '431.name=extra-') }), p.version), /unexpected shared-host inventory/);
+  for (const patch of [correction.slice(1), [...correction, files[0]], [...correction, '.gitleaksignore'], [...correction, registration[0]]]) {
+    assert.throws(() => verifyCommittedCandidate(runner({ patch }), p.version), /lock correction files/);
+  }
   for (const delta of [registration.slice(1), [...registration, files[0]], [...registration, 'prisma/schema.prisma']]) {
     assert.throws(() => verifyCommittedCandidate(runner({ delta }), p.version), /gate registration files/);
   }
