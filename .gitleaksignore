@@ -6,3 +6,19 @@ c963b6094aab9c557d61d9b04a320086bdb86240:integrations/wecom-datazone/artifacts/m
 0e674d07abfb42e5cd98d3fee951ddaef55a4b7f:scripts/wecom-p0-release-scope.js:generic-api-key:121
 # Synthetic example.invalid user; production forbidden and loopback DB required.
 8889a5e13099aa12285c24059c77854feb62f41d:scripts/weapon-scenario-browser.js:generic-api-key:18
+# Verified SDK binary SHA256 in four historical manifests; exact fingerprints only.
+1f316d1c28119732534dacbdbbf4b2f3120b7821:integrations/wecom-datazone/artifacts/marketclaw-datazone-panel-sample-b67fef4-local.tar.manifest.json:generic-api-key:15
+135232bc5e746850138eef71c7118726f8cf97d1:integrations/wecom-datazone/artifacts/marketclaw-datazone-source-markers-70dd8a3-local.tar.manifest.json:generic-api-key:15
+4ccf6bfdda080e6c3b52d1fac607e291ce7b72cd:docs/acceptance/2026-11-17-datazone-pilot/candidate-manifest.json:generic-api-key:15
+4ccf6bfdda080e6c3b52d1fac607e291ce7b72cd:integrations/wecom-datazone/artifacts/marketclaw-datazone-pr111-pilot-2c65de8-local.tar.manifest.json:generic-api-key:15
+
+# Verified source-file SHA256 values in the historical OAuth CI scope check, not credentials.
+12b0d93f0fe45b769d07806fa441907f2db1f715:.github/workflows/v1-ci.yml:generic-api-key:155
+# SHA-256 of the referenced migration SQL with its checked CRLF serialization.
+a4e4294e7e9342e7b776b6ba18732b3c73349dd9:scripts/release-no-database-migration.cjs:generic-api-key:15
+# SHA-256 of the preserved OAuth snapshot script in the handoff manifest.
+9b866e785aa7dc347ec6de4dc974166c8bd024d2:docs/acceptance/marketclaw-handoff-20261203/workspaces/customer-loop-20261122/files/docs/version-history/2026-11-29-pr118-oauth-safe-diagnostics.json:generic-api-key:61
+# Git blob ID of the reviewed OAuth observability file at the pinned application.
+d8526ba25dd37e6b564c8d4504e5ad85d1ff90db:scripts/oauth-diagnostics-release-scope.json:generic-api-key:9
+# SHA-256 of the exact pre-edit OAuth source retained in provider-detail-20261129/before.json.
+9b866e785aa7dc347ec6de4dc974166c8bd024d2:docs/acceptance/marketclaw-handoff-20261203/workspaces/customer-loop-20261122/files/docs/version-history/2026-11-29-pr118-oauth-safe-diagnostics.json:generic-api-key:53

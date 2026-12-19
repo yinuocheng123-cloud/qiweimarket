@@ -235,7 +235,55 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-mobile-reply-levels-restored.md',
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
+const CONFIG_GATE = 'v1.4.41-zhengmu-config-test';
+const CONFIG_LOCK = 'deployment/shared-host/RUNTIME_DEPENDENCY_LOCK.properties';
+// Resolve the exact reviewed tool from the sealed package inventory, never from the candidate diff.
+function configTool(lock) {
+  assert.equal(require('node:crypto').createHash('sha256').update(lock).digest('hex'),
+    '226bfc7c305b8848fda7de04670a66de852ced92ee9bd1ddc6f4e0b27323ae7e', 'unexpected shared-host inventory');
+  const entry = lock.match(/^dependency\.431\.name=(tools\/[\w-]+\.js)$/m);
+  assert.ok(entry, 'missing reviewed transformation tool');
+  return 'deployment/shared-host/' + entry[1];
+}
 function profileForVersion(version) {
+  if (version === CONFIG_GATE) return {
+    version,
+    baseline: 'c82003a79d247e2bdf5bdafa3591206ed958cca1',
+    application: '724816fd97cb36620f86976a2d452ce5463cca23',
+    files: [
+      'deployment/shared-host/tests/topology-recovery-chain.test.js',
+      configTool(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', CONFIG_LOCK), 'utf8')),
+      'docs/version-history/2026-12-19-zhengmu-same-image.md',
+      'docs/version-history/INDEX.md',
+    ],
+    registration: 'ad3082d66d624a4a24860983174439bdd11d5451',
+    correction: '1d8c6127a6f05668c43742f47a8afffd9a71a992',
+    contractFiles: [
+      'docs/version-history/2026-12-19-zhengmu-config-gate.md',
+      'docs/version-history/INDEX.md',
+      'scripts/customer-context-acceptance.js',
+      'scripts/rc11-api-state-tenant-contract-acceptance.js',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js',
+    ],
+    correctionFiles: [
+      CONFIG_LOCK,
+      'docs/version-history/2026-12-19-zhengmu-config-gate.md',
+      'docs/version-history/INDEX.md',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js',
+    ],
+    registrationFiles: [
+      '.github/workflows/v1-ci.yml',
+      '.github/workflows/v1-release-gate.yml',
+      '.gitleaksignore',
+      'docs/version-history/2026-12-19-zhengmu-config-gate.md',
+      'docs/version-history/INDEX.md',
+      'scripts/security-patch-contract.test.js',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js',
+    ],
+  };
   if (version === 'v1.4.39-yuanpei-current-reply-test') return require("./yuanpei-current-reply-release-scope.json");
   if (version === 'v1.4.38-pr115-staging-test') return require('./pr115-customer-loop-scope.json');
   if (version === 'v1.4.34-yuanpei-customer-foundation-test') return require('./yuanpei-customer-foundation-scope.json');
@@ -850,8 +898,29 @@ function verifyCommittedCandidate(run, version) {
   assert.equal(run('git', ['diff', '--name-only', 'HEAD']).trim(), '', 'commit tracked changes before artifact scope validation');
   run('git', ['merge-base', '--is-ancestor', baseline, 'HEAD']);
   run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
-  const names = run('git', ['diff', '--name-only', baseline, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+  // Verify the original four files and each subsequent gate-only commit independently.
+  const reviewed = version === CONFIG_GATE ? selected.application : 'HEAD';
+  const names = run('git', ['diff', '--name-only', baseline, reviewed]).trim().split(/\r?\n/).filter(Boolean);
   assertScope(names, version, baseline);
+  if (version === CONFIG_GATE) {
+    assert.equal(run('git', ['rev-parse', reviewed + '^@']).trim(), baseline, 'unexpected parent of the reviewed change');
+    assert.equal(run('git', ['rev-parse', selected.registration + '^@']).trim(), reviewed, 'registration must directly follow the reviewed change');
+    assert.equal(run('git', ['rev-parse', selected.correction + '^@']).trim(), selected.registration, 'correction must directly follow registration');
+    assert.equal(run('git', ['rev-parse', 'HEAD^@']).trim(), selected.correction, 'contract must directly follow correction');
+    const registration = run('git', ['diff', '--no-renames', '--name-only', reviewed, selected.registration]).trim().split(/\r?\n/);
+    assert.deepEqual(registration.sort(), selected.registrationFiles, 'unexpected gate registration files');
+    const correction = run('git', ['diff', '--no-renames', '--name-only', selected.registration, selected.correction]).trim().split(/\r?\n/);
+    assert.deepEqual(correction.sort(), selected.correctionFiles, 'unexpected lock correction files');
+    const contract = run('git', ['diff', '--no-renames', '--name-only', selected.correction, 'HEAD']).trim().split(/\r?\n/);
+    assert.deepEqual(contract.sort(), selected.contractFiles, 'unexpected sidebar contract files');
+    configTool(run('git', ['show', 'HEAD:' + CONFIG_LOCK]));
+    // Only the first index entry may differ from the reviewed four-file commit.
+    const index = ':docs/version-history/INDEX.md';
+    const previous = run('git', ['show', reviewed + index]);
+    const current = run('git', ['show', 'HEAD' + index]);
+    assert.match(current.split('\n')[0], /^- \[ZHENGMU_CONFIG_GATE_20261219\]\(2026-12-19-zhengmu-config-gate\.md\) [^\r\n]+$/);
+    assert.equal(current.slice(current.indexOf('\n') + 1), previous, 'reviewed index content changed');
+  }
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',

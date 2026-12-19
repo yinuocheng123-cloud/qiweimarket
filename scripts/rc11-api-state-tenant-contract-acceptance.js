@@ -110,7 +110,8 @@ async function main() {
     // and require exact server-tenant checks at that boundary rather than old JSX.
     for (const [route, tab] of [["reply", "reply"], ["customer-sandbox", "advisor"], ["advisor", "advisor"], ["arsenal", "arsenal"], ["action-log", "followup"]]) {
       const page = fs.readFileSync(path.join(root, `app/wecom-sidebar/${route}/page.tsx`), "utf8");
-      assert.ok(page.includes(`<WecomSalesPage tab="${tab}" searchParams={searchParams}`));
+      const entryTarget = route === "customer-sandbox" ? ' entryTarget="customer-sandbox"' : "";
+      assert.ok(page.includes(`<WecomSalesPage tab="${tab}"${entryTarget} searchParams={searchParams}`));
     }
     const shared = fs.readFileSync(path.join(root, "components/wecom-sales-page.tsx"), "utf8");
     assert.match(shared, /import \{ requireWorkspacePageIdentity \} from "@\/lib\/auth\/workspace-page-identity"/);
@@ -145,7 +146,7 @@ async function main() {
     const returnTo = "/wecom-sidebar/customer-sandbox";
     assert.equal(await pageBoundary.requireWorkspacePageIdentity(returnTo), enterpriseIdentity);
     pageScenario = "invalid-session";
-    await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === `/login?redirect=${encodeURIComponent(returnTo)}`);
+    await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === "/wecom?target=customer-sandbox");
     pageScenario = "platform";
     await assert.rejects(pageBoundary.requireWorkspacePageIdentity(returnTo), error => error instanceof PageRedirect && error.location === "/platform");
     pageScenario = "delegated-admin";
