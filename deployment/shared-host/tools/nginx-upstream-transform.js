@@ -13,10 +13,21 @@ const EXPECTED_LOCATIONS = 22;
 const NAMED_VHOST_SHA256 = "4857a9898a8b8abc10eb7f6067c7b6efbae9dcf7a0c493f28c65b648f5d2ea4b";
 // Same complete route set; only the historical server-level test challenge is off.
 const APPLICATION_AUTH_VHOST_SHA256 = "c434b388e3264802476e1b6fd768056c072c8f8b59e9f29bd013282476751f9e";
-const VHOST_PROFILES = Object.freeze({ [NAMED_VHOST_SHA256]: "NAMED_RC11_V1", [APPLICATION_AUTH_VHOST_SHA256]: "APPLICATION_AUTH_V1" });
+const DATAZONE_VHOST_SHA256 = "c937d50a21c5d11b542c1ee1c4fc583a66392875f0e1a8e62ed8a2b5d233ff11";
+const VHOST_PROFILES = Object.freeze({
+  [NAMED_VHOST_SHA256]: "NAMED_RC11_V1",
+  [APPLICATION_AUTH_VHOST_SHA256]: "APPLICATION_AUTH_V1",
+  [DATAZONE_VHOST_SHA256]: "DATAZONE_V1",
+});
 const NAMED_INCLUDES = Object.freeze({
   "marketclaw-preprod-cnas-63883d14.conf": "dc7eaa4181b5cd41f0b066c79e9fdb2b1619a350f6cd5be264944dc099539fac",
   "marketclaw-preprod-v0140-rc3-137b924.conf": "cf0a1e627a95b8c0dc153948b54fa699ab8af457a53cb88257e1eb553b2d6882",
+});
+
+// The third include belongs only to this exact reviewed vhost.
+const DATAZONE_INCLUDES = Object.freeze({
+  ...NAMED_INCLUDES,
+  "marketclaw-datazone-debug.conf": "bb51c738f19cec488244bc710d3973934dee811d7d092bc74df78bf73ab83373",
 });
 
 function readExactFile(file) {
@@ -70,7 +81,8 @@ function verifyNamedSources(vhost, upstream, expectedHash, migratedHash) {
   // duplicate absence, literal include origins, and unrelated preserved routes.
   // No whitespace normalization, count-only check, parser fallback or auto-detect.
   if (hash(readExactFile(vhost)) !== expectedHash) throw new Error("NAMED_RC11_V1 complete vhost contract mismatch");
-  for (const [name, digest] of Object.entries(NAMED_INCLUDES)) {
+  const includes = expectedHash === DATAZONE_VHOST_SHA256 ? DATAZONE_INCLUDES : NAMED_INCLUDES;
+  for (const [name, digest] of Object.entries(includes)) {
     if (hash(readExactFile(path.join(directory, "includes", name))) !== digest) throw new Error("NAMED_RC11_V1 include contract mismatch");
   }
 }
@@ -133,4 +145,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { transform, inlineFor, NAMED, EXPECTED_LOCATIONS, verifyNamed, verifyNamedSources, readExactFile, requireTopologyState, NAMED_VHOST_SHA256, APPLICATION_AUTH_VHOST_SHA256, NAMED_INCLUDES };
+module.exports = { transform, inlineFor, NAMED, EXPECTED_LOCATIONS, verifyNamed, verifyNamedSources, readExactFile, requireTopologyState, NAMED_VHOST_SHA256, APPLICATION_AUTH_VHOST_SHA256, DATAZONE_VHOST_SHA256, NAMED_INCLUDES };
