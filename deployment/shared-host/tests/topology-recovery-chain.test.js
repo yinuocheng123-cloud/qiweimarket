@@ -11,12 +11,15 @@ const profile = path.resolve(__dirname, "..");
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "marketclaw-recovery-chain-"));
 const fixture = createFixture(path.join(temporary, "site"));
 const applicationAuth = process.argv.includes("--application-auth");
+const sameImage = process.argv.includes("--datazone-same-image");
+assert.ok(!(applicationAuth && sameImage), "select one site profile");
+const activeId = (sameImage ? "1" : "3").repeat(64);
 const shell = process.platform === "win32" ? "C:\\Program Files\\Git\\bin\\sh.exe" : "sh";
 const shellPath = value => process.platform === "win32" ? value.replace(/^([A-Za-z]):/, (_, d) => `/${d.toLowerCase()}`).replace(/\\/g, "/") : value;
 const env = { ...process.env, ...fixture.env,
   MARKETCLAW_ACTIVE_PORT: "3212", MARKETCLAW_ROLLBACK_PORT: "3212", MARKETCLAW_CANDIDATE_PORT: "3213", MARKETCLAW_OCCUPIED_DARK_PORT: "3210",
   MARKETCLAW_ACTIVE_APP_CONTAINER: "active-app", MARKETCLAW_ACTIVE_CADDY_CONTAINER: "active-caddy", MARKETCLAW_OCCUPIED_DARK_CADDY_CONTAINER: "dark-caddy",
-  MARKETCLAW_ACTIVE_IMAGE_ID: `sha256:${"3".repeat(64)}`, MARKETCLAW_ACTIVE_STORAGE_VOLUME: "marketclaw-storage",
+  MARKETCLAW_ACTIVE_IMAGE_ID: `sha256:${activeId}`, MARKETCLAW_ACTIVE_STORAGE_VOLUME: "marketclaw-storage",
   MARKETCLAW_ROLLBACK_APPROVED: "SWITCH_MARKETCLAW_ONLY_TO_VERIFIED_ROLLBACK",
   MARKETCLAW_NGINX_EVIDENCE_ROOT: shellPath(path.join(temporary, "evidence")), MARKETCLAW_DRY_RUN: "false",
   MARKETCLAW_DEPLOYMENT_PHASE: "acceptance", MARKETCLAW_EXPECTED_ACTIVE_PORT: "3213",
@@ -41,7 +44,7 @@ stub("docker", `case "$*" in
   *'.HostConfig.PortBindings'*active-caddy) printf '[{"HostIp":"127.0.0.1","HostPort":"3212"}]\\n' ;;
   *'.HostConfig.PortBindings'*dark-caddy) printf '[{"HostIp":"127.0.0.1","HostPort":"3210"}]\\n' ;;
   *'.HostConfig.PortBindings'*candidate-caddy) printf '[{"HostIp":"127.0.0.1","HostPort":"3213"}]\\n' ;;
-  *'{{.Image}} active-app') printf 'sha256:${"3".repeat(64)}\\n' ;;
+  *'{{.Image}} active-app') printf 'sha256:${activeId}\\n' ;;
   *'{{.Image}} candidate-app'|*'{{.Id}}'*) printf 'sha256:${"1".repeat(64)}\\n' ;;
   *'.Mounts'*) printf 'marketclaw-storage\\n' ;;
   *'ps -q app') printf 'candidate-app\\n' ;;
@@ -65,6 +68,49 @@ Object.assign(env, {
 });
 const invoke = (entry, args = [], overrides = {}) => spawnSync(shell, ["-c", 'PATH="$1:$PATH"; export PATH; shift; exec sh "$@"', "recovery-chain", shellPath(bin), shellPath(path.join(profile, "scripts", entry)), ...args], {env: {...env, ...overrides}, encoding: "utf8", timeout: 60000});
 const gate = (phase, expected) => spawnSync(shell, ["-c", 'PATH="$1:$PATH"; export PATH; . "$2/scripts/common.sh"; profile_dir="$2"; verify_topology_vhost', "recovery-gate", shellPath(bin), shellPath(profile)], {env: {...env, MARKETCLAW_DEPLOYMENT_PHASE: phase, MARKETCLAW_EXPECTED_ACTIVE_PORT: expected}, encoding: "utf8"});
+if (sameImage) {
+  // Reconstruct the observed site from the existing fixture. No live service is contacted.
+  const { applicationAuthConfig } = require("../tools/nginx-application-auth");
+  const { DATAZONE_VHOST_SHA256, NAMED_INCLUDES, verifyNamedSources } = require("../tools/nginx-upstream-transform");
+  const current = applicationAuthConfig(Buffer.from(fixture.named)).toString("utf8").replace(
+    "    location = / {\n        return 302 /wecom-sidebar/customer-sandbox;\n    }\n\n    location = /api/wecom/events",
+    "    include /www/server/panel/vhost/nginx/includes/marketclaw-datazone-debug.conf;\n\n    location = /api/wecom/events");
+  const extra = `location = /wecom/datazone/debug-event {
+    auth_basic off;
+    proxy_hide_header Cache-Control;
+    add_header Cache-Control "no-store, max-age=0" always;
+    proxy_pass http://127.0.0.1:3260;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_set_header Connection "";
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+    client_max_body_size 1m;
+}
+`;
+  const file = path.join(path.dirname(fixture.vhost), "includes", "marketclaw-datazone-debug.conf");
+  const verify = () => verifyNamedSources(fixture.vhost, fixture.upstream, DATAZONE_VHOST_SHA256, DATAZONE_VHOST_SHA256);
+  assert.equal(crypto.createHash("sha256").update(current).digest("hex"), DATAZONE_VHOST_SHA256);
+  fs.writeFileSync(fixture.vhost, current);
+  assert.throws(verify, {code: "ENOENT"});
+  fs.writeFileSync(file, extra);
+  verify();
+  for (const source of [fixture.vhost, file, ...Object.keys(NAMED_INCLUDES).map(k => path.join(path.dirname(file), k))]) {
+    const bytes = fs.readFileSync(source);
+    fs.appendFileSync(source, " ");
+    assert.throws(verify, /contract mismatch/);
+    fs.writeFileSync(source, bytes);
+  }
+  assert.throws(() => verifyNamedSources(fixture.vhost, fixture.upstream, fixture.env.MARKETCLAW_TOPOLOGY_VHOST_SHA256, DATAZONE_VHOST_SHA256), /identity mismatch/);
+  fixture.named = current;
+  env.MARKETCLAW_TOPOLOGY_VHOST_SHA256 = env.MARKETCLAW_MIGRATED_VHOST_SHA256 = DATAZONE_VHOST_SHA256;
+  env.MARKETCLAW_RELEASE_TAG = env.MARKETCLAW_RELEASE_ID = "v1.4.41";
+  env.MARKETCLAW_EXPECTED_REVISION = "c82003a79d247e2bdf5bdafa3591206ed958cca1";
+  console.log("datazoneSources=PASS missingIncludeRejected=true exactVhostAndThreeIncludes=true mixedIdentityRejected=true");
+}
 if (applicationAuth) {
   const original = fs.readFileSync(fixture.vhost);
   const settings = {MARKETCLAW_APPLICATION_AUTH_APPROVED:"REMOVE_MARKETCLAW_TEST_CHALLENGE", MARKETCLAW_DEPLOYMENT_PHASE:"pre-cutover", MARKETCLAW_EXPECTED_ACTIVE_PORT:"3212"};
@@ -99,6 +145,19 @@ assert.equal(gate("post-cutover", "3213").status, 0); positive++;
 // implementation emits none; still proceed to its ORIGINAL failing observation.
 const sealed = switched.stdout.match(/rollbackSnapshot=VERIFIED id=(\S+) sha256=([a-f0-9]{64})/);
 if (sealed) Object.assign(env, {MARKETCLAW_ROLLBACK_SNAPSHOT_ID: sealed[1], MARKETCLAW_ROLLBACK_SNAPSHOT_SHA256: sealed[2]});
+if (sameImage) {
+  assert.ok(sealed, "same-image cutover must seal the original rollback target");
+  for (const phase of ["acceptance", "rollback"]) {
+    const result = gate(phase, "3213");
+    assert.equal(result.status, 0, result.stderr);
+  }
+  const rollback = invoke("nginx-atomic.sh", ["rollback-verified"], {MARKETCLAW_DEPLOYMENT_PHASE: "rollback", MARKETCLAW_EXPECTED_ACTIVE_PORT: "3213"});
+  assert.equal(rollback.status, 0, rollback.stdout + rollback.stderr);
+  assert.equal(fs.readFileSync(fixture.upstream, "utf8"), good);
+  assert.equal(gate("post-rollback", "3212").status, 0);
+  assert.equal(fs.readFileSync(fixture.vhost, "utf8"), fixture.named);
+  console.log("sameImageCutover=PASS rollback=PASS hostDoubles=true");
+}
 fs.writeFileSync(fixture.upstream, bad); fs.writeFileSync(log, "");
 const recovered = invoke("observe.sh", [shellPath(snapshot)]);
 console.log(`recoveryRegressionEvidence=${temporary}\n${recovered.stdout}${recovered.stderr}`);
@@ -164,7 +223,7 @@ for (const entry of ["rollback.sh", "observe.sh"]) {
   assert.equal(fs.readFileSync(fixture.upstream, "utf8"), bad); positive++;
 }
 fs.writeFileSync(fixture.upstream, good);
-for (const tag of ["v1.0.0", "v1.0.0-rc11"]) for (const entry of ["backup.sh", "deploy.sh", "snapshot.sh"]) {
+for (const tag of (sameImage ? ["v1.4.41"] : ["v1.0.0", "v1.0.0-rc11"])) for (const entry of ["backup.sh", "deploy.sh", "snapshot.sh"]) {
   const result = invoke(entry, entry === "deploy.sh" ? [] : ["--source", "verified-active"], {MARKETCLAW_DRY_RUN: "true", MARKETCLAW_DEPLOYMENT_PHASE: "predeploy", MARKETCLAW_EXPECTED_ACTIVE_PORT: "3212", MARKETCLAW_RELEASE_TAG: tag, MARKETCLAW_RELEASE_ID: tag});
   assert.equal(result.status, 0, result.stderr); assert.match(result.stdout, /dryRun=true/); positive++;
 }
