@@ -49,7 +49,8 @@ function sourceContracts() {
   // foreign-ID denial requirements at that shared boundary, not the removed JSX.
   for (const [route, tab] of [["reply", "reply"], ["advisor", "advisor"], ["customer-sandbox", "advisor"], ["arsenal", "arsenal"], ["action-log", "followup"]]) {
     const source = read(`app/wecom-sidebar/${route}/page.tsx`);
-    assert.ok(source.includes(`<WecomSalesPage tab="${tab}" searchParams={searchParams}`));
+    const entryTarget = route === "customer-sandbox" ? ' entryTarget="customer-sandbox"' : "";
+    assert.ok(source.includes(`<WecomSalesPage tab="${tab}"${entryTarget} searchParams={searchParams}`));
   }
   const page = read("components/wecom-sales-page.tsx");
   assert.match(page, /await requireWorkspacePageIdentity\(/);

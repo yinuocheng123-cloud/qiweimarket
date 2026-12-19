@@ -257,6 +257,15 @@ function profileForVersion(version) {
       'docs/version-history/INDEX.md',
     ],
     registration: 'ad3082d66d624a4a24860983174439bdd11d5451',
+    correction: '1d8c6127a6f05668c43742f47a8afffd9a71a992',
+    contractFiles: [
+      'docs/version-history/2026-12-19-zhengmu-config-gate.md',
+      'docs/version-history/INDEX.md',
+      'scripts/customer-context-acceptance.js',
+      'scripts/rc11-api-state-tenant-contract-acceptance.js',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js',
+    ],
     correctionFiles: [
       CONFIG_LOCK,
       'docs/version-history/2026-12-19-zhengmu-config-gate.md',
@@ -889,18 +898,21 @@ function verifyCommittedCandidate(run, version) {
   assert.equal(run('git', ['diff', '--name-only', 'HEAD']).trim(), '', 'commit tracked changes before artifact scope validation');
   run('git', ['merge-base', '--is-ancestor', baseline, 'HEAD']);
   run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
-  // Check the reviewed four files, original registration and lock correction separately.
+  // Verify the original four files and each subsequent gate-only commit independently.
   const reviewed = version === CONFIG_GATE ? selected.application : 'HEAD';
   const names = run('git', ['diff', '--name-only', baseline, reviewed]).trim().split(/\r?\n/).filter(Boolean);
   assertScope(names, version, baseline);
   if (version === CONFIG_GATE) {
     assert.equal(run('git', ['rev-parse', reviewed + '^@']).trim(), baseline, 'unexpected parent of the reviewed change');
     assert.equal(run('git', ['rev-parse', selected.registration + '^@']).trim(), reviewed, 'registration must directly follow the reviewed change');
-    assert.equal(run('git', ['rev-parse', 'HEAD^@']).trim(), selected.registration, 'correction must directly follow registration');
+    assert.equal(run('git', ['rev-parse', selected.correction + '^@']).trim(), selected.registration, 'correction must directly follow registration');
+    assert.equal(run('git', ['rev-parse', 'HEAD^@']).trim(), selected.correction, 'contract must directly follow correction');
     const registration = run('git', ['diff', '--no-renames', '--name-only', reviewed, selected.registration]).trim().split(/\r?\n/);
     assert.deepEqual(registration.sort(), selected.registrationFiles, 'unexpected gate registration files');
-    const correction = run('git', ['diff', '--no-renames', '--name-only', selected.registration, 'HEAD']).trim().split(/\r?\n/);
+    const correction = run('git', ['diff', '--no-renames', '--name-only', selected.registration, selected.correction]).trim().split(/\r?\n/);
     assert.deepEqual(correction.sort(), selected.correctionFiles, 'unexpected lock correction files');
+    const contract = run('git', ['diff', '--no-renames', '--name-only', selected.correction, 'HEAD']).trim().split(/\r?\n/);
+    assert.deepEqual(contract.sort(), selected.contractFiles, 'unexpected sidebar contract files');
     configTool(run('git', ['show', 'HEAD:' + CONFIG_LOCK]));
     // Only the first index entry may differ from the reviewed four-file commit.
     const index = ':docs/version-history/INDEX.md';

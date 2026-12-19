@@ -1,4 +1,4 @@
-- [ZHENGMU_CONFIG_GATE_20261219](2026-12-19-zhengmu-config-gate.md) 首版扫描通过，修正清单和精确路径绑定，待正式审查。
+- [ZHENGMU_CONFIG_GATE_20261219](2026-12-19-zhengmu-config-gate.md) 清单和精确路径检查通过，复用客户沙盘原测试，正式门禁待通过。
 - [ZHENGMU_SAME_IMAGE_GATE_20261219](2026-12-19-zhengmu-same-image.md) 同镜像切换和回退本地演练通过，应用未升级，配置未上线。
 - [MARKETCLAW_15_GROUNDED_REPLY_20261204](2026-12-04-marketclaw-15-grounded-reply.md) 三档销售草稿采用能回答当前问题的资料，修复原配工艺模板误引，本地闭环通过。
 - [MARKETCLAW_15_KNOWLEDGE_GROUNDING_20261203](2026-12-03-marketclaw-15-knowledge-grounding.md) 本地核对销售分析采用的企业资料、引用段落和证据不足标记。
