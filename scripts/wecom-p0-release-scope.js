@@ -235,7 +235,29 @@ const MOBILE_V1412_FILES = [...MOBILE_V1411_FILES,
   'docs/version-history/2026-10-11-mobile-reply-levels-restored.md',
   'docs/version-history/2026-10-11-marketclaw-v1412-release.md'
 ].sort();
+const CONFIG_GATE = 'v1.4.41-zhengmu-config-test';
 function profileForVersion(version) {
+  if (version === CONFIG_GATE) return {
+    version,
+    baseline: 'c82003a79d247e2bdf5bdafa3591206ed958cca1',
+    application: '724816fd97cb36620f86976a2d452ce5463cca23',
+    files: [
+      'deployment/shared-host/tests/topology-recovery-chain.test.js',
+      'deployment/shared-host/tools/nginx-upstream-transform.js',
+      'docs/version-history/2026-12-19-zhengmu-same-image.md',
+      'docs/version-history/INDEX.md',
+    ],
+    registrationFiles: [
+      '.github/workflows/v1-ci.yml',
+      '.github/workflows/v1-release-gate.yml',
+      '.gitleaksignore',
+      'docs/version-history/2026-12-19-zhengmu-config-gate.md',
+      'docs/version-history/INDEX.md',
+      'scripts/security-patch-contract.test.js',
+      'scripts/wecom-p0-release-scope.js',
+      'scripts/wecom-p0-release-scope.test.js',
+    ],
+  };
   if (version === 'v1.4.39-yuanpei-current-reply-test') return require("./yuanpei-current-reply-release-scope.json");
   if (version === 'v1.4.38-pr115-staging-test') return require('./pr115-customer-loop-scope.json');
   if (version === 'v1.4.34-yuanpei-customer-foundation-test') return require('./yuanpei-customer-foundation-scope.json');
@@ -850,8 +872,22 @@ function verifyCommittedCandidate(run, version) {
   assert.equal(run('git', ['diff', '--name-only', 'HEAD']).trim(), '', 'commit tracked changes before artifact scope validation');
   run('git', ['merge-base', '--is-ancestor', baseline, 'HEAD']);
   run('git', ['merge-base', '--is-ancestor', selected.application, 'HEAD']);
-  const names = run('git', ['diff', '--name-only', baseline, 'HEAD']).trim().split(/\r?\n/).filter(Boolean);
+  // Compare the reviewed four-file commit separately from its gate-only child.
+  const reviewed = version === CONFIG_GATE ? selected.application : 'HEAD';
+  const names = run('git', ['diff', '--name-only', baseline, reviewed]).trim().split(/\r?\n/).filter(Boolean);
   assertScope(names, version, baseline);
+  if (version === CONFIG_GATE) {
+    assert.equal(run('git', ['rev-parse', reviewed + '^@']).trim(), baseline, 'unexpected parent of the reviewed change');
+    assert.equal(run('git', ['rev-parse', 'HEAD^@']).trim(), reviewed, 'registration must directly follow the reviewed change');
+    const registration = run('git', ['diff', '--no-renames', '--name-only', reviewed, 'HEAD']).trim().split(/\r?\n/);
+    assert.deepEqual(registration.sort(), selected.registrationFiles, 'unexpected gate registration files');
+    // The index is the only overlapping path. Its existing entries must stay byte-identical.
+    const index = ':docs/version-history/INDEX.md';
+    const previous = run('git', ['show', reviewed + index]);
+    const current = run('git', ['show', 'HEAD' + index]);
+    assert.match(current.split('\n')[0], /^- \[ZHENGMU_CONFIG_GATE_20261219\]\(2026-12-19-zhengmu-config-gate\.md\) [^\r\n]+$/);
+    assert.equal(current.slice(current.indexOf('\n') + 1), previous, 'reviewed index content changed');
+  }
   // The fixed app image remains usable only while its runtime/build inputs are unchanged.
   assert.equal(run('git', ['diff', '--name-only', selected.application, 'HEAD', '--', 'app', 'components', 'lib', 'prisma',
     'Dockerfile', 'package.json', 'package-lock.json', 'next.config.ts', 'next.config.mjs', 'proxy.ts', 'tsconfig.json',

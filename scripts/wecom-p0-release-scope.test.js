@@ -623,3 +623,66 @@ test('unified entry candidate preserves the accepted application and exact revie
   assert.throws(() => verifyCommittedCandidate(runner('', 'marketclaw_master.md'), p.version), /commit tracked changes/);
   for (const ancestor of [p.baseline, p.application]) assert.throws(() => verifyCommittedCandidate(runner('', '', ancestor), p.version), /missing reviewed ancestor/);
 });
+
+test('Zhengmu configuration pins the live parent and separates the four reviewed paths from gate registration', () => {
+  const git = (...args) => require('node:child_process').execFileSync('git', args, { encoding: 'utf8' });
+  const p = profileForVersion('v1.4.41-zhengmu-config-test');
+  assert.equal(p.baseline, 'c82003a79d247e2bdf5bdafa3591206ed958cca1');
+  assert.equal(p.application, '724816fd97cb36620f86976a2d452ce5463cca23');
+  assert.equal(git('rev-parse', p.application + '^@').trim(), p.baseline);
+  const files = git('diff', '--no-renames', '--name-only', p.baseline, p.application).trim().split(/\r?\n/);
+  assert.equal(files.length, 4);
+  assertScope(files, p.version, p.baseline);
+  assert.throws(() => assertScope(files.slice(1), p.version, p.baseline));
+  assert.throws(() => assertScope([...files, 'app/page.tsx'], p.version, p.baseline));
+  assert.throws(() => assertScope(files, p.version, p.application), /incorrect reviewed baseline/);
+
+  const registration = [
+    '.github/workflows/v1-ci.yml',
+    '.github/workflows/v1-release-gate.yml',
+    '.gitleaksignore',
+    'docs/version-history/2026-12-19-zhengmu-config-gate.md',
+    'docs/version-history/INDEX.md',
+    'scripts/security-patch-contract.test.js',
+    'scripts/wecom-p0-release-scope.js',
+    'scripts/wecom-p0-release-scope.test.js',
+  ];
+  const index = git('show', p.application + ':docs/version-history/INDEX.md');
+  const runner = ({ parent = p.application, delta = registration, original = index } = {}) => (cmd, args) => {
+    assert.equal(cmd, 'git');
+    if (args[1] === 'HEAD^@') return parent;
+    if (args.includes('--no-renames')) return delta.join('\n');
+    if (args[1] === 'HEAD:docs/version-history/INDEX.md') return '- [ZHENGMU_CONFIG_GATE_20261219](2026-12-19-zhengmu-config-gate.md) 本地精确绑定现网基线和四文件变更，九条历史指纹已逐项核对。\n' + original;
+    if (args.includes('HEAD')) return '';
+    return git(...args);
+  };
+  assert.equal(verifyCommittedCandidate(runner(), p.version).files, 4);
+  assert.throws(() => verifyCommittedCandidate(runner({ parent: p.baseline }), p.version), /directly follow/);
+  for (const delta of [registration.slice(1), [...registration, files[0]], [...registration, 'prisma/schema.prisma']]) {
+    assert.throws(() => verifyCommittedCandidate(runner({ delta }), p.version), /gate registration files/);
+  }
+  assert.throws(() => verifyCommittedCandidate(runner({ original: index + 'changed' }), p.version), /index content changed/);
+});
+
+test('Zhengmu configuration selects only the dedicated dispatch and nine reviewed fingerprints', () => {
+  const git = (...args) => require('node:child_process').execFileSync('git', args, { encoding: 'utf8' });
+  const reviewed = '724816fd97cb36620f86976a2d452ce5463cca23';
+  const selector = "(github.event_name == 'workflow_dispatch' && github.repository == 'yinuocheng123-cloud/qiweimarket' && github.ref == 'refs/heads/codex/zhengmu-v1441-config-gate') && 'v1.4.41-zhengmu-config-test' || ";
+  const read = f => require('node:fs').readFileSync(require('node:path').join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+  for (const [name, count] of [['v1-ci.yml', 2], ['v1-release-gate.yml', 1]]) {
+    const path = '.github/workflows/' + name;
+    const parts = read(path).split(selector);
+    assert.equal(parts.length - 1, count);
+    assert.ok(parts.slice(0, -1).every(s => s.endsWith('$' + '{{ ')));
+    assert.equal(parts.join(''), git('show', reviewed + ':' + path).replace(/\r\n/g, '\n'));
+  }
+  const original = git('show', reviewed + ':.gitleaksignore').replace(/\r\n/g, '\n');
+  const current = read('.gitleaksignore');
+  assert.ok(current.startsWith(original));
+  const added = current.slice(original.length).split('\n').filter(line => line && !line.startsWith('#'));
+  assert.equal(added.length, 9);
+  assert.equal(new Set(added).size, 9);
+  for (const line of added) assert.match(line, /^[0-9a-f]{40}:[\w./-]+:generic-api-key:[1-9]\d*$/);
+  assert.equal(require('node:crypto').createHash('sha256').update(added.join('\n')).digest('hex'),
+    '7c90ba2689bc9aba8abdbb3e85216fb394ebd3b44f5bd53ecdfb3919c24ecf9b');
+});

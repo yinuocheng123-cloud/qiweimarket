@@ -1,3 +1,4 @@
+- [ZHENGMU_CONFIG_GATE_20261219](2026-12-19-zhengmu-config-gate.md) 本地精确绑定现网基线和四文件变更，九条历史指纹已逐项核对。
 - [ZHENGMU_SAME_IMAGE_GATE_20261219](2026-12-19-zhengmu-same-image.md) 同镜像切换和回退本地演练通过，应用未升级，配置未上线。
 - [MARKETCLAW_15_GROUNDED_REPLY_20261204](2026-12-04-marketclaw-15-grounded-reply.md) 三档销售草稿采用能回答当前问题的资料，修复原配工艺模板误引，本地闭环通过。
 - [MARKETCLAW_15_KNOWLEDGE_GROUNDING_20261203](2026-12-03-marketclaw-15-knowledge-grounding.md) 本地核对销售分析采用的企业资料、引用段落和证据不足标记。
